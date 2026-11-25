@@ -5,9 +5,12 @@ plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.android)
   alias(libs.plugins.compose.compiler)
+  alias(libs.plugins.roborazzi)
 }
 
 android {
+  // Screenshot testy na JVM (Robolectric + Roborazzi): ./gradlew :app:recordRoborazziDebug
+  testOptions { unitTests { isIncludeAndroidResources = true } }
   namespace = "cz.druheoci"
   compileSdk = 36
 
@@ -64,6 +67,15 @@ android {
 kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
 
 dependencies {
+  testImplementation(libs.junit)
+  testImplementation(libs.robolectric)
+  testImplementation(libs.roborazzi)
+  testImplementation(libs.roborazzi.compose)
+  testImplementation(libs.androidx.test.junit)
+  testImplementation(platform(libs.androidx.compose.bom))
+  testImplementation(libs.androidx.compose.ui.test.junit4)
+  debugImplementation(platform(libs.androidx.compose.bom))
+  debugImplementation(libs.androidx.compose.ui.test.manifest)
   implementation(project(":core"))
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.androidx.activity.compose)
