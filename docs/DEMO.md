@@ -44,7 +44,7 @@ Aplikace musí být **na obrazovce** (nebo zapnutá služba na pozadí), jinak �
 - [ ] **Těsně před nástupem: Nastavení → Pro vývojáře → „Připravit demo“.** Vynuluje zaplacené platby (jinak O2 může hlásit „Tuto platbu jste už zaplatila“), Přehled a nahlášené účty, nastaví vždy otisk, mikrofon telefonu a zdroj fotky brýle. Pak **jeden zkušební průchod scény A** a znovu „Připravit demo“.
 - [ ] **Mikrofon: telefon** (čistý zvuk, žádné přepínání Bluetooth). Marie drží telefon v ruce – stejně je potřeba na otisk.
 - [ ] **Platby hlasem bez otisku: vypnuto** (Nastavení → Platby hlasem → Vždy otisk). Věta pitche „hlas je záměr, podpis je otisk“ musí platit.
-- [ ] **Platba přes Payments API ČS: vypnout** (Pro vývojáře → „Platit přes API Spořitelny“), v demu platí demo banka – neověřené API na pódiu ne.
+- [ ] **Platba přes Payments API ČS je vypnutá** – „Připravit demo“ ji vypíná sám (kontrola: Pro vývojáře → „Platit přes API Spořitelny“ vypnuto). V demu platí demo banka.
 - [ ] Rekvizity vytištěné (`print/rekvizity.pdf`, 100 %, QR ≥ 8 cm), nálepka na kartonovém automatu.
 - [ ] Telefon: jas naplno, nerušit zapnout, obrazovka nezhasíná (aplikace drží displej).
 
