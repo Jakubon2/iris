@@ -81,3 +81,42 @@ fun CsasConnectRow(session: CsasSession, loggedIn: Boolean, onConnect: () -> Uni
     }
   }
 }
+
+/**
+ * Podpis platby v Georgi (federovaná autorizace ČS, sandbox). Stav platby se zjišťuje pollingem
+ * v CsasBank; obrazovka zmizí sama, když platba doběhne. „Zrušit“ = platba se nezaplatí.
+ */
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+fun CsasSignScreen(url: String, onClose: () -> Unit) {
+  Surface(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Text(
+          "Potvrďte platbu v Georgi (sandbox)",
+          fontSize = 22.sp,
+          fontWeight = FontWeight.Bold,
+          modifier = Modifier.semantics { heading() },
+      )
+      AndroidView(
+          modifier = Modifier.fillMaxWidth().weight(1f),
+          factory = { ctx ->
+            WebView(ctx).apply {
+              settings.javaScriptEnabled = true
+              settings.domStorageEnabled = true
+              webViewClient =
+                  object : WebViewClient() {
+                    // Návrat na registrovanou adresu po podpisu nenačítat (localhost na telefonu neběží).
+                    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                        request.url.toString().startsWith(CsasSession.REDIRECT_URI)
+                  }
+              loadUrl(url)
+            }
+          },
+      )
+      Text("Až platbu potvrdíte, aplikace to pozná sama.", fontSize = 16.sp)
+      OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp)) {
+        Text("Zrušit platbu", fontSize = 18.sp)
+      }
+    }
+  }
+}

@@ -12,6 +12,7 @@ import cz.druheoci.bank.AppActions
 import cz.druheoci.bank.BiometricAuthorizer
 import cz.druheoci.bank.RuntimeReportedAccounts
 import cz.druheoci.bank.csas.CsasAccountData
+import cz.druheoci.bank.csas.CsasBank
 import cz.druheoci.bank.csas.CsasSession
 import cz.druheoci.bank.csas.CsasAtmFinder
 import cz.druheoci.bank.csas.CsasTransparentAccounts
@@ -79,6 +80,8 @@ data class Settings(
     val contactPhone: String = "",
     /** „Kde je bankomat?“ z pevné demo polohy (Brandejsovo nám., Praha 6), ne z GPS. */
     val demoLocation: Boolean = true,
+    /** Platba přes ČS Payments API (sandbox) – jen když je účet Spořitelny připojený; jinak falešná banka. */
+    val payViaCsas: Boolean = true,
 )
 
 /** Demo poloha: asi 250 m od bankomatu ČS pro nevidomé na Brandejsově náměstí (Praha 6 – Suchdol). */
@@ -87,7 +90,7 @@ val DEMO_LOCATION = 50.1358 to 14.3765
 /**
  * Ruční wiring (AppContainer) + držení toku platby. Při změně nastavení se tok sestaví znovu,
  * ale historie plateb a nahlášené účty jsou sdílené (dvojí platba funguje napříč interakcemi).
- * Banka je VŽDY falešná.
+ * Banka: falešná, nebo po připojení účtu ČS Payments API (sandbox) s pádem na falešnou.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -126,6 +129,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   private val csasAccounts: CsasAccountData? =
       csas?.let { s -> CsasAccountData(s.apiKey, { s.accessToken() }, s.sandbox) }
   private val fakeAccounts = FakeAccountData()
+
+  /** Platba a kontrola zůstatku přes ČS Payments API; při chybě před podpisem padá na FakeBank. */
+  private val csasBank: CsasBank? =
+      csas?.let { s -> CsasBank(s, csasAccounts, bank) { _settings.value.payViaCsas } }
+  /** URL podpisu platby v Georgi (sandbox), null = nic k podpisu. */
+  val csasSignUrl: StateFlow<String?> = csasBank?.signUrl ?: MutableStateFlow(null)
+
+  fun onCsasSignClosed() {
+    csasBank?.onSignScreenClosed()
+  }
 
   /**
    * Data účtu: po přihlášení ke Spořitelně ze sandboxu, jinak (a při jakékoli chybě API) demo data,
@@ -227,8 +240,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         guardian = guardian,
         voice = voice,
         authorizer = authorizer,
-        bank = bank,
+        bank = csasBank ?: bank,
         phrases = phrases,
+        fundsCheck = csasBank,
         // Brýle nepřipojené nebo bez fotky → pokračovat kamerou telefonu.
         fallbackPhotos = if (s.camera == CameraMode.GLASSES) phoneCamera else null,
         actions = actions,

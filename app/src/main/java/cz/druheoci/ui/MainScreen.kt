@@ -107,7 +107,11 @@ fun MainScreen(vm: MainViewModel, onRegisterGlasses: () -> Unit, onConnectGlasse
 
   MaterialTheme(colorScheme = AppColors) {
     val session = vm.csas
-    if (csasLogin && session != null) {
+    val signUrl by vm.csasSignUrl.collectAsState()
+    val pendingSign = signUrl
+    if (pendingSign != null) {
+      CsasSignScreen(url = pendingSign, onClose = vm::onCsasSignClosed)
+    } else if (csasLogin && session != null) {
       CsasLoginScreen(
           session = session,
           onCode = {
@@ -235,6 +239,7 @@ private fun cardModel(state: FlowState): CardModel =
           )
       is FlowState.AwaitingBiometric -> CardModel("Přiložte prst k senzoru", state.request)
       is FlowState.Paying -> CardModel("Platím…", state.request)
+      is FlowState.AwaitingBankSignature -> CardModel("Potvrďte platbu v Georgi", state.request)
       is FlowState.Done -> CardModel("Zaplaceno", state.request, tone = CardTone.OK, body = "Doklad ${state.transactionId}")
       is FlowState.Warned ->
           CardModel(
@@ -473,6 +478,9 @@ private fun DeveloperSection(vm: MainViewModel, onRegisterGlasses: () -> Unit, o
     Toggle("Otisk prstu", s.biometric) { v -> vm.update { it.copy(biometric = v) } }
     Toggle("Demo režim (titulky pro projektor)", s.demoMode) { v -> vm.update { it.copy(demoMode = v) } }
     Toggle("Demo poloha: Brandejsovo nám., Praha 6", s.demoLocation) { v -> vm.update { it.copy(demoLocation = v) } }
+    if (vm.csas != null) {
+      Toggle("Platit přes API Spořitelny (sandbox)", s.payViaCsas) { v -> vm.update { it.copy(payViaCsas = v) } }
+    }
     OutlinedTextField(
         value = s.contactPhone,
         onValueChange = { v -> vm.update { it.copy(contactPhone = v) } },
