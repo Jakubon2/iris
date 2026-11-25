@@ -60,6 +60,7 @@ class MainActivity : FragmentActivity() {
       }
 
   private var wearablesInitialized = false
+  private val mediaClaim by lazy { cz.druheoci.glasses.MediaButtonClaim(this) { vm.glasses.externalTap() } }
 
   private fun initWearables() {
     if (wearablesInitialized) return
@@ -126,8 +127,14 @@ class MainActivity : FragmentActivity() {
 
   override fun onResume() {
     super.onResume()
+    mediaClaim.claim()
     grantedPermissions.value = grantedNow()
     if (wearablesInitialized) vm.glasses.onAppResumed()
+  }
+
+  override fun onPause() {
+    mediaClaim.release()
+    super.onPause()
   }
 
   override fun onNewIntent(intent: Intent) {
@@ -137,6 +144,7 @@ class MainActivity : FragmentActivity() {
   }
 
   override fun onDestroy() {
+    mediaClaim.destroy()
     vm.attach(null)
     super.onDestroy()
   }

@@ -463,6 +463,9 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
     camera = null
   }
 
+  /** Ťuknutí z jiného zdroje (mediální tlačítko brýlí). Stejný debounce jako pauza session. */
+  fun externalTap() = onDeviceTap()
+
   private fun onDeviceTap() {
     val now = System.currentTimeMillis()
     if (now - lastTapMs < 1_000) return

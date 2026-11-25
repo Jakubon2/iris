@@ -1,0 +1,98 @@
+package cz.druheoci.glasses
+
+import android.content.Context
+import android.content.Intent
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.os.Build
+import android.util.Log
+import android.view.KeyEvent
+
+/**
+ * Ťuknutí na dotykovou plochu brýlí pošle telefonu i mediální povel „přehrát/pozastavit“ (AVRCP).
+ * Android ho doručí aplikaci, která naposledy přehrávala zvuk a má aktivní MediaSession – jinak
+ * třeba Spotify. Dokud je aplikace v popředí, držíme vlastní aktivní MediaSession ve stavu PLAYING
+ * a krátce „přehrajeme“ ticho, takže povel přijde k nám a místo hudby spustí kontrolu platby.
+ */
+class MediaButtonClaim(context: Context, private val onTap: () -> Unit) {
+  private val session =
+      MediaSession(context, "DruheOci").apply {
+        setCallback(
+            object : MediaSession.Callback() {
+              override fun onMediaButtonEvent(mediaButtonIntent: Intent): Boolean {
+                val event =
+                    if (Build.VERSION.SDK_INT >= 33) mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+                    else @Suppress("DEPRECATION") mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
+                if (event?.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                  Log.i(TAG, "mediální tlačítko z brýlí: ${KeyEvent.keyCodeToString(event.keyCode)}")
+                  onTap()
+                }
+                return true // spotřebovat – nepustit dál k jiné aplikaci
+              }
+
+              override fun onPlay() = onTap()
+
+              override fun onPause() = onTap()
+            })
+        setPlaybackState(
+            PlaybackState.Builder()
+                .setActions(PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE)
+                .setState(PlaybackState.STATE_PLAYING, 0, 1f)
+                .build())
+      }
+
+  /** Volat v onResume. */
+  fun claim() {
+    session.isActive = true
+    playSilence()
+  }
+
+  /** Volat v onPause – mimo aplikaci ať ťuknutí ovládá hudbu jako obvykle. */
+  fun release() {
+    session.isActive = false
+  }
+
+  fun destroy() = session.release()
+
+  /** 300 ms ticha: Android posílá mediální tlačítka aplikaci, která naposledy přehrávala. */
+  private fun playSilence() {
+    try {
+      val rate = 16_000
+      val samples = ShortArray(rate * 3 / 10)
+      val track =
+          AudioTrack.Builder()
+              .setAudioAttributes(
+                  AudioAttributes.Builder()
+                      .setUsage(AudioAttributes.USAGE_MEDIA)
+                      .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                      .build())
+              .setAudioFormat(
+                  AudioFormat.Builder()
+                      .setSampleRate(rate)
+                      .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                      .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                      .build())
+              .setTransferMode(AudioTrack.MODE_STATIC)
+              .setBufferSizeInBytes(samples.size * 2)
+              .build()
+      track.write(samples, 0, samples.size)
+      track.setNotificationMarkerPosition(samples.size)
+      track.setPlaybackPositionUpdateListener(
+          object : AudioTrack.OnPlaybackPositionUpdateListener {
+            override fun onMarkerReached(t: AudioTrack) = t.release()
+
+            override fun onPeriodicNotification(t: AudioTrack) {}
+          })
+      track.play()
+    } catch (e: Exception) {
+      Log.w(TAG, "ticho pro MediaSession selhalo: ${e.javaClass.simpleName}")
+    }
+  }
+
+  companion object {
+    private const val TAG = "DruheOci"
+  }
+}
