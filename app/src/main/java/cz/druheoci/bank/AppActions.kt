@@ -24,6 +24,13 @@ class RuntimeReportedAccounts : ReportedAccounts {
   }
 
   override suspend fun isReported(iban: String): Boolean = Iban.normalize(iban) in reported
+
+  fun reset() {
+    synchronized(reported) {
+      reported.clear()
+      reported += DemoData.reported.map(Iban::normalize)
+    }
+  }
 }
 
 /**

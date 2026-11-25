@@ -240,6 +240,10 @@ private fun DeveloperSection(vm: MainViewModel, callbacks: AppCallbacks) {
     Toggle("Demo poloha: Brandejsovo nám., Praha 6", s.demoLocation) { v -> vm.update { it.copy(demoLocation = v) } }
     if (vm.csas != null) Toggle("Platit přes API Spořitelny (sandbox)", s.payViaCsas) { v -> vm.update { it.copy(payViaCsas = v) } }
     LatencyPanel(timings)
+    androidx.compose.material3.Button(
+        onClick = vm::prepareDemo,
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text("Připravit demo (vynulovat platby, vždy otisk, mikrofon telefonu)") }
     SecondaryButton("Znovu spustit průvodce", vm::restartOnboarding)
     SecondaryButton("Smazat přehled", vm.historyStore::clear)
   }

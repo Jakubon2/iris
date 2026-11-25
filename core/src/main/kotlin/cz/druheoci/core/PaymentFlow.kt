@@ -350,7 +350,14 @@ class PaymentFlow(
       // Fotka a poslech souběžně. Poslech bez tlačítek (tlačítka patří k otázkám „Zaplatit?“).
       val listening = async { runCatching { voice.listen(smartListenMs) }.getOrNull() }
       val tc = clock()
-      val photo = withTimeoutOrNull(captureTimeoutMs) { runCatching { source.capture() }.getOrNull() }
+      val photoJob = async { withTimeoutOrNull(captureTimeoutMs) { runCatching { source.capture() }.getOrNull() } }
+      // Žádné dlouhé ticho: když uživatel nic neřekl a fotka ještě není, ozvat se („Moment, dívám se.“).
+      val filler = launch {
+        val heard = listening.await()
+        if (photoJob.isActive && heard?.text.isNullOrBlank()) say(phrases.working)
+      }
+      val photo = photoJob.await()
+      filler.cancel()
       record("fotka", clock() - tc)
       val qr =
           photo?.let {

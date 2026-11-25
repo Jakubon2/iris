@@ -102,7 +102,7 @@ data class Settings(
     /** Platba přes ČS Payments API (sandbox) – jen když je účet Spořitelny připojený; jinak falešná banka. */
     val payViaCsas: Boolean = true,
     /** Malé platby známým příjemcům jen hlasem do tohoto limitu (Kč). 0 = vždy otisk. */
-    val voiceOnlyLimitKc: Int = 500,
+    val voiceOnlyLimitKc: Int = 0,
     /** Ranní přehled při prvním připojení brýlí za den. */
     val morningBriefing: Boolean = true,
 )
@@ -126,7 +126,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                   runCatching { DemoData.Scenario.valueOf(settingsPrefs.getString("scenario", null)!!) }
                       .getOrDefault(DemoData.Scenario.O2),
               glassesMic = settingsPrefs.getBoolean("glassesMic", true),
-              voiceOnlyLimitKc = settingsPrefs.getInt("voiceOnlyLimitKc", 500),
+              voiceOnlyLimitKc = settingsPrefs.getInt("voiceOnlyLimitKc", 0),
               morningBriefing = settingsPrefs.getBoolean("morningBriefing", true),
           ))
   val settings: StateFlow<Settings> = _settings.asStateFlow()
@@ -467,6 +467,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _running.value = false
           }
         }
+  }
+
+  /**
+   * „Připravit demo“ (před pitchem): vynuluje zaplacené platby, Přehled a nahlášené účty, nastaví
+   * vždy otisk, mikrofon telefonu (čistý zvuk), zdroj fotky brýle a vypne ranní přehled.
+   */
+  fun prepareDemo() {
+    stop()
+    ledger.clear()
+    historyStore.clear()
+    history.reset(today())
+    reported.reset()
+    update {
+      it.copy(
+          camera = CameraMode.GLASSES,
+          voiceOnlyLimitKc = 0,
+          glassesMic = false,
+          morningBriefing = false,
+          demoMode = false,
+      )
+    }
+    androidVoice.useGlassesMic = false
+    Log.i(TAG, "Demo připraveno: platby, Přehled a nahlášené účty vynulovány")
   }
 
   fun stop() {

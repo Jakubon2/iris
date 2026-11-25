@@ -69,6 +69,14 @@ class FakePaymentHistory(payments: List<PastPayment>) : PaymentHistory {
   override suspend fun record(payment: PastPayment) {
     payments += payment
   }
+
+  /** Vrátí historii do výchozího stavu demo dat (před pitchem – jinak O2 hlásí „už zaplaceno“). */
+  fun reset(today: LocalDate = LocalDate.now()) {
+    synchronized(payments) {
+      payments.clear()
+      payments += DemoData.history(today)
+    }
+  }
 }
 
 /** Akce po varování jen zaznamená (testy, režim bez telefonu). */
