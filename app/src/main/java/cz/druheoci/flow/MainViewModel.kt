@@ -85,7 +85,7 @@ enum class CameraMode(val label: String) {
 
 data class Settings(
     /** Experimentální mikrofon brýlí (SCO). Výchozí: mikrofon telefonu, zvuk do brýlí v plné kvalitě. */
-    val glassesMic: Boolean = false,
+    val glassesMic: Boolean = true,
     val camera: CameraMode = CameraMode.GLASSES,
     val scenario: DemoData.Scenario = DemoData.Scenario.O2,
     /** false = čtečka QR se nepoužije a vrátí rovnou zvolený scénář. */
@@ -125,7 +125,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
               scenario =
                   runCatching { DemoData.Scenario.valueOf(settingsPrefs.getString("scenario", null)!!) }
                       .getOrDefault(DemoData.Scenario.O2),
-              glassesMic = settingsPrefs.getBoolean("glassesMic", false),
+              glassesMic = settingsPrefs.getBoolean("glassesMic", true),
               voiceOnlyLimitKc = settingsPrefs.getInt("voiceOnlyLimitKc", 500),
               morningBriefing = settingsPrefs.getBoolean("morningBriefing", true),
           ))
@@ -339,7 +339,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         fundsCheck =
             object : cz.druheoci.core.FundsCheck {
               override suspend fun hasFunds(request: PaymentRequest): Boolean? {
-                csasBank?.let { b -> runCatching { b.hasFunds(request) }.getOrNull()?.let { return it } }
+                csasBank?.let { b -> kotlinx.coroutines.withTimeoutOrNull(700) { runCatching { b.hasFunds(request) }.getOrNull() }?.let { return it } }
                 val amount = request.amountMinor ?: return null
                 return runCatching { accountData.balance().availableMinor >= amount }.getOrNull()
               }
@@ -641,6 +641,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
   // Init až na konci: všechny vlastnosti výše už jsou inicializované (collect na Main.immediate běží hned).
   init {
+    androidVoice.useGlassesMic = _settings.value.glassesMic
     viewModelScope.launch { merge(button.taps, glasses.taps).collect { onTap() } }
     viewModelScope.launch {
       var logged = 0

@@ -497,7 +497,7 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
 
   companion object {
     private const val TAG = "DruheOci"
-    private const val IDLE_STOP_MS = 45_000L
+    private const val IDLE_STOP_MS = 180_000L
     private val RETRY_DELAYS_MS = longArrayOf(2_000, 5_000, 10_000, 10_000, 10_000)
     private val ALIVE = setOf(DeviceSessionState.IDLE, DeviceSessionState.STARTING, DeviceSessionState.STARTED, DeviceSessionState.PAUSED)
     private val NEEDS_USER =

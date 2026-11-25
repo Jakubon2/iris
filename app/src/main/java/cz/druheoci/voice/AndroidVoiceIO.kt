@@ -118,8 +118,12 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
    */
   @Volatile var useGlassesMic: Boolean = false
 
+  /** Bluetooth potřebuje chvilku po probuzení, jinak je první věta („Moment.“) potichu / useknutá. */
+  @Volatile private var warmUntil = 0L
+
   fun beginInteraction() {
     output.begin()
+    warmUntil = System.currentTimeMillis() + WARMUP_MS
     if (!useGlassesMic) {
       usingSco = false
       scoPending = false
@@ -229,6 +233,7 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
   override suspend fun speak(text: String, slow: Boolean) {
     if (!ttsReady.await()) return
     ensureRoute()
+    (warmUntil - System.currentTimeMillis()).takeIf { it > 0 }?.let { delay(it) }
     tts.setSpeechRate(if (slow) 0.75f else 0.85f)
     tts.playSilentUtterance(150, TextToSpeech.QUEUE_ADD, null)
     val id = UUID.randomUUID().toString()
@@ -268,6 +273,12 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
             return outcome.heard
           }
           is Outcome.Failure -> {
+            val partial = _partialText.value
+            if (outcome.code == SpeechRecognizer.ERROR_NO_MATCH && !partial.isNullOrBlank()) {
+              Log.i(TAG, "rozpoznávání: NO_MATCH, ale průběžně zachyceno – použiji přepis")
+              _listenState.value = ListenState.HEARD
+              return IntentClassifier.classify(listOf(partial))
+            }
             Log.i(TAG, "rozpoznávání: pokus $attempt, chyba ${outcome.code} ${errorName(outcome.code)} po ${outcome.elapsedMs} ms (posloucháno: ${outcome.wasListening})")
             val early = outcome.elapsedMs < EARLY_ERROR_MS || !outcome.wasListening
             if (attempt < MAX_ATTEMPTS && (early || outcome.code in RETRYABLE)) {
@@ -487,6 +498,7 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
 
   companion object {
     private const val TAG = "DruheOci"
+    private const val WARMUP_MS = 400L
     private const val GOOGLE_APP = "com.google.android.googlequicksearchbox"
     private val CZECH = Locale.forLanguageTag("cs-CZ")
     private const val MAX_ATTEMPTS = 4
