@@ -147,6 +147,18 @@ sealed interface PaymentResult {
 
 interface Bank {
   suspend fun pay(request: PaymentRequest): PaymentResult
+
+  /**
+   * Platba, která může potřebovat podpis v bance (např. federovaná autorizace v Georgi).
+   * Implementace zavolá [onBankSignature] ve chvíli, kdy čeká na potvrzení klientem, a vrátí se až
+   * s konečným výsledkem. Výchozí: bez podpisu v bance.
+   */
+  suspend fun pay(request: PaymentRequest, onBankSignature: suspend () -> Unit): PaymentResult = pay(request)
+}
+
+/** Kontrola dostatku peněz na účtu před platbou. null = nevíme (pokračuje se). */
+interface FundsCheck {
+  suspend fun hasFunds(request: PaymentRequest): Boolean?
 }
 
 // ---------- akce mimo platbu (D) ----------

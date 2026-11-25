@@ -35,6 +35,9 @@ sealed interface FlowState {
 
   data class Paying(val request: PaymentRequest) : FlowState
 
+  /** Banka čeká na potvrzení platby klientem (podpis v Georgi). */
+  data class AwaitingBankSignature(val request: PaymentRequest) : FlowState
+
   data class Done(val request: PaymentRequest, val transactionId: String) : FlowState
 
   /** Strážce zastavil platbu (nahlášený účet). Nikdy nevede k platbě. Čeká se na „Chcete zavolat…?“. */
@@ -89,6 +92,8 @@ class PaymentFlow(
     /** Poloha (lat, lng) pro „Kde je bankomat?“; null = poloha nedostupná. */
     private val location: (suspend () -> Pair<Double, Double>?)? = null,
     private val atmFinder: AtmFinder? = null,
+    /** Kontrola dostatku peněz před otázkou; null = nekontroluje se. */
+    private val fundsCheck: FundsCheck? = null,
 ) {
   private val _state = MutableStateFlow<FlowState>(FlowState.Idle)
   val state: StateFlow<FlowState> = _state.asStateFlow()
@@ -255,6 +260,14 @@ class PaymentFlow(
     if (risk.level == RiskLevel.UNUSUAL_AMOUNT || risk.level == RiskLevel.DUPLICATE) voice.tone(Tone.WARNING)
     if (request.source == PaymentSource.INVOICE_TEXT) say(phrases.invoiceFromText)
 
+    val funds = fundsCheck
+    if (funds != null) {
+      val tf = clock()
+      val enough = runCatching { funds.hasFunds(request) }.getOrNull()
+      record("kontrola zůstatku", clock() - tf)
+      if (enough == false) return fail(phrases.insufficientFunds)
+    }
+
     record("ťuknutí → otázka", clock() - t0)
     if (!askForConsent(request, risk)) {
       say(phrases.cancelled)
@@ -275,7 +288,11 @@ class PaymentFlow(
 
     _state.value = FlowState.Paying(request)
     val tb = clock()
-    val result = bank.pay(request)
+    val result =
+        bank.pay(request) {
+          _state.value = FlowState.AwaitingBankSignature(request)
+          say(phrases.confirmInGeorge)
+        }
     record("banka", clock() - tb)
     when (result) {
       is PaymentResult.Paid -> {

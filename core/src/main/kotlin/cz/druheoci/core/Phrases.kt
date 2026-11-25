@@ -26,6 +26,8 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
   val noPhoto = "Brýle nepořídily fotku. Ťukněte a zkuste to znovu."
   val disconnected = "Brýle nejsou připojené, fotím telefonem."
   val glassesNotConnected = "Brýle nejsou připojené. Připojte je v aplikaci, nebo použijte kameru telefonu."
+  val insufficientFunds = "Na účtu nemáte na tuto platbu dost peněz. Nic jsem nezaplatila."
+  val confirmInGeorge = "Potvrďte prosím platbu v Georgi."
   val working = "Moment, dívám se."
   val noPaymentMade = "Dobře. Nic jsem nezaplatila."
   val fraudReported = "Děkuji, účet jsem nahlásila bance."
