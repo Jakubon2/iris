@@ -14,9 +14,9 @@ Jak projekt spustit je v `README.md`.
 | # | Milník | Vlastník | Termín | Stav |
 |---|--------|----------|--------|------|
 | M0 | Kontrakt `:core` + fakes commitnuté, projekt se builduje | B + D | St dopoledne | ✅ `:core` hotový, 32 JVM testů |
-| M1 | Brýle v dev režimu, registrace aplikace, test ťuknutí | A | St | kód hotový (`DatGlasses`), ověřit na brýlích |
+| M1 | Brýle v dev režimu, registrace aplikace, test ťuknutí | A | St | ✅ registrace a připojení na Pixelu 10 (St 25. 11.); ťuknutí neověřeno |
 | M1b | SpeechRecognizer poslouchá mikrofon brýlí (SCO) | C | St | kód hotový (`AndroidVoiceIO`), ověřit |
-| M2 | **Fotka z brýlí se zobrazí v aplikaci** (go/no-go) | A | Čt večer | |
+| M2 | **Fotka z brýlí se zobrazí v aplikaci** (go/no-go) | A | Čt večer | ✅ St 25. 11.: fotka z brýlí → QR O2 → hlas → otisk → „Zaplaceno“ (FakeBank) – **GO** |
 | M3 | Fotka s QR → SPAYD → Strážce → text v aplikaci | B | Čt | ✅ v režimu Vzorový obrázek |
 | M4 | Dialog scény A hlasem přes brýle | C | Čt | |
 | M5 | Celý tok: ťuknutí → hlas → otisk → „Zaplaceno“; scéna B varuje | D | Čt večer | ✅ logika v `PaymentFlow` (testy), ověřit na telefonu |
