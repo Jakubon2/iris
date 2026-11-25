@@ -75,6 +75,8 @@ data class AppCallbacks(
     val connectGlasses: () -> Unit,
     val fixGlasses: (GlassesIssue) -> Unit,
     val openActivity: (Intent) -> Unit,
+    /** Služba na pozadí (ťuknutí na brýle i se zhasnutým telefonem). null = zatím nezapojeno. */
+    val setBackgroundService: ((Boolean) -> Unit)? = null,
 )
 
 enum class Tab(val label: String, val icon: ImageVector) {
@@ -151,17 +153,19 @@ fun HomeScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -> Un
   val voiceError by vm.voiceError.collectAsState()
   val lastAlert by vm.lastAlert.collectAsState()
   val state: FlowState = if (calling) FlowState.CallingContact(profile.contactDative) else flowState
+  val spoken = Bridge.spoken(state)
 
+  Box(Modifier.fillMaxSize()) {
   Column(
       Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
       verticalArrangement = Arrangement.spacedBy(18.dp),
   ) {
-    Header(profile.userName)
+    Header(profile.userName, Modifier.demoDoubleTapStart(vm))
     StatusRow(vm, callbacks, onCsasLogin, onOpenSettings)
     IssueBanner(vm, callbacks)
     SampleModeBanner(vm)
 
-    MainActionButton(running) { if (running) vm.stop() else vm.button.tap() }
+    MainActionButton(running) { if (running) vm.stop() else Bridge.tap(vm) }
 
     ListenIndicator(
         listening = listen == ListenState.LISTENING,
@@ -170,7 +174,8 @@ fun HomeScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -> Un
         error = if (listen == ListenState.ERROR) voiceError else null,
     )
 
-    StateCard(cardModel(state, profile.contactDative, profile.feminine))
+    if (spoken != null) SpokenCard(spoken.first, spoken.second)
+    else StateCard(cardModel(state, profile.contactDative, profile.feminine))
     when (state) {
       is FlowState.Asking -> AnswerButtons(vm::answer)
       is FlowState.Warned ->
@@ -185,17 +190,21 @@ fun HomeScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -> Un
 
     SecondaryButton("Zeptat se banky", vm::askBank)
     Text(
-        "Například: „Kolik mám na účtu?“, „Kolik jsem tento měsíc utratila?“, „Kde je bankomat?“",
+        "Nebo stačí ťuknout a zeptat se: „Kolik mám na účtu?“, „Kolik jsem tento měsíc utratila za jídlo?“, „Kde je bankomat?“",
         style = MaterialTheme.typography.bodyMedium,
         color = LocalSemantic.current.muted,
     )
+    SecondaryButton("Ranní přehled", onClick = { Bridge.briefing(vm) })
+    GestureHelp()
     Captions(captions, profile.userName)
     Spacer(Modifier.height(8.dp))
+  }
+  HiddenDemoCorners(vm)
   }
 }
 
 @Composable
-private fun Header(userName: String) {
+private fun Header(userName: String, titleModifier: Modifier = Modifier) {
   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
     Box(
         Modifier.size(48.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
@@ -204,7 +213,7 @@ private fun Header(userName: String) {
       EyesMark(MaterialTheme.colorScheme.onPrimary)
     }
     Column {
-      Text("Druhé oči", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.semantics { heading() })
+      Text("Druhé oči", style = MaterialTheme.typography.headlineLarge, modifier = titleModifier.semantics { heading() })
       Text("Dobrý den, ${userName.ifBlank { "vítejte" }}", style = MaterialTheme.typography.bodyLarge, color = LocalSemantic.current.muted)
     }
   }
@@ -230,14 +239,23 @@ private fun MainActionButton(running: Boolean, onClick: () -> Unit) {
           Modifier.fillMaxWidth().defaultMinSize(minHeight = 132.dp).semantics {
             contentDescription =
                 if (running) "Zastavit. Ukončí právě probíhající kontrolu."
-                else "Zkontrolovat platbu. Podívejte se na QR kód nebo fakturu, aplikace ji přečte a zkontroluje příjemce."
+                else "Ťukněte na brýle nebo sem. Podívejte se na QR kód, fakturu nebo dopis, nebo se rovnou na něco zeptejte."
           },
       shape = MaterialTheme.shapes.extraLarge,
       colors = ButtonDefaults.buttonColors(containerColor = if (running) s.danger else MaterialTheme.colorScheme.primary),
   ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-      Text(if (running) "Zastavit" else "Zkontrolovat platbu", style = MaterialTheme.typography.displaySmall)
-      if (!running) Text("nebo ťukněte na brýle", style = MaterialTheme.typography.bodyLarge)
+      Text(
+          if (running) "Zastavit" else "Ťukněte na brýle nebo sem",
+          style = MaterialTheme.typography.headlineMedium,
+          textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+      )
+      if (!running)
+          Text(
+              "Podívejte se na QR kód, dopis, nebo se zeptejte",
+              style = MaterialTheme.typography.bodyLarge,
+              textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+          )
     }
   }
 }

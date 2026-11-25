@@ -72,25 +72,50 @@ fun DemoScreen(vm: MainViewModel) {
             )
           }
         }
-        Column(Modifier.padding(28.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-          Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            EyesMark(DemoAccent, 36.dp)
-            Text("Druhé oči", color = DemoAccent, style = MaterialTheme.typography.headlineLarge)
+        val spoken = Bridge.spoken(state)
+        // Na projektoru (na šířku) dva sloupce: vlevo výsledek, vpravo titulky.
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+          val wide = maxWidth > 720.dp
+          val left: @Composable () -> Unit = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+              EyesMark(DemoAccent, 36.dp)
+              Text(
+                  "Druhé oči",
+                  color = DemoAccent,
+                  style = MaterialTheme.typography.headlineLarge,
+                  modifier = Modifier.demoDoubleTapStart(vm),
+              )
+            }
+            ListenIndicator(listen == ListenState.LISTENING, listen == ListenState.PREPARING, partial, null)
+            if (spoken != null) SpokenCard(spoken.first, spoken.second, dark = true)
+            else if (state !is FlowState.Idle) StateCard(cardModel(state, profile.contactDative, profile.feminine), big = true)
+            if (state is FlowState.Asking) AnswerButtons(vm::answer, big = false)
           }
-          ListenIndicator(listen == ListenState.LISTENING, listen == ListenState.PREPARING, partial, null)
-          if (state !is FlowState.Idle) StateCard(cardModel(state, profile.contactDative, profile.feminine), big = true)
-          if (captions.isEmpty()) Text("Ťukněte na brýle…", color = Color(0xFFCFD8DC), style = MaterialTheme.typography.displaySmall)
-          Captions(captions, profile.userName, dark = true, big = true)
-          if (state is FlowState.Asking) AnswerButtons(vm::answer, big = false)
-          Spacer(Modifier.height(80.dp))
+          val right: @Composable () -> Unit = {
+            if (captions.isEmpty()) Text("Ťukněte na brýle…", color = Color(0xFFCFD8DC), style = MaterialTheme.typography.displaySmall)
+            Captions(captions, profile.userName, dark = true, big = true)
+          }
+          if (wide) {
+            Row(Modifier.padding(28.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+              Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) { left() }
+              Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) { right() }
+            }
+          } else {
+            Column(Modifier.padding(28.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+              left()
+              right()
+            }
+          }
         }
+        Spacer(Modifier.height(80.dp))
       }
+      HiddenDemoCorners(vm)
       Row(Modifier.align(Alignment.BottomEnd).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(onClick = { vm.update { it.copy(demoMode = false) } }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
           Text("Ukončit demo", color = Color(0xFFCFD8DC))
         }
         Button(
-            onClick = { if (running) vm.stop() else vm.button.tap() },
+            onClick = { if (running) vm.stop() else Bridge.tap(vm) },
             modifier = Modifier.defaultMinSize(minHeight = 48.dp),
             colors = ButtonDefaults.buttonColors(containerColor = DemoAccent, contentColor = DemoBackground),
         ) {

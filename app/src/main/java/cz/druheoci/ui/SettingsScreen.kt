@@ -92,6 +92,44 @@ fun SettingsScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -
       ) { v -> vm.updateProfile { it.copy(familyAlerts = v) } }
     }
 
+    Section("Platby hlasem") {
+      val limit = Bridge.voiceLimit(s)
+      Text(
+          "Platby hlasem bez otisku do:",
+          style = MaterialTheme.typography.titleSmall,
+      )
+      FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        listOf(0, 200, 500, 1000).forEach { kc ->
+          FilterChip(
+              selected = (limit ?: 500) == kc,
+              enabled = limit != null,
+              onClick = { Bridge.setVoiceLimit(vm, kc) },
+              label = { Text(if (kc == 0) "Vždy otisk" else "$kc Kč") },
+          )
+        }
+      }
+      Text(
+          "Jen známým příjemcům. Nahlášené, nové a neobvyklé platby vždy s otiskem prstu." +
+              if (limit == null) " (Funkce se zapne v příští verzi.)" else "",
+          style = MaterialTheme.typography.bodyMedium,
+          color = LocalSemantic.current.muted,
+      )
+    }
+
+    Section("Na pozadí") {
+      val running = Bridge.serviceState(vm)?.collectAsState()?.value
+      val setter = callbacks.setBackgroundService
+      Toggle(
+          "Fungovat i se zhasnutým telefonem",
+          running ?: false,
+          when {
+            setter == null -> "Zatím nezapojeno – aplikace musí být na obrazovce."
+            running == true -> "Běží. Ťuknutí na brýle funguje i s telefonem v kapse."
+            else -> "Ťuknutí na brýle bude fungovat i s telefonem v kapse (trvalé oznámení)."
+          },
+      ) { v -> setter?.invoke(v) }
+    }
+
     Section("Přístupnost") {
       Toggle("Pomalejší řeč", p.slowSpeech) { v -> vm.updateProfile { it.copy(slowSpeech = v) } }
       Toggle("Velké písmo", p.largeText) { v -> vm.updateProfile { it.copy(largeText = v) } }

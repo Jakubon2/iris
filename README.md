@@ -58,6 +58,9 @@ elektřina (neobvyklá částka). V nastavení jde vypnout hlas (odpovídá se t
 
 ## Demo režim
 
+Scénář pitche, příprava telefonu, zrcadlení přes scrcpy a skrytý ovladač: **[docs/DEMO.md](docs/DEMO.md)**.
+
+
 Velké titulky („Druhé oči: …“ / „Marie: …“) pro zrcadlení telefonu na projektor. Porota brýle neslyší,
 proto titulky a zvuk i do sálu.
 
