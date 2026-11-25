@@ -30,12 +30,28 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
   val noPaymentMade = "Dobře. Nic jsem nezaplatila."
   val fraudReported = "Děkuji, účet jsem nahlásila bance."
   val invoiceFromText = "Faktura nemá QR kód, údaje jsem přečetla z textu."
-  val askBankPrompt = "Na co se chcete zeptat? Například kolik mám na účtu."
+  val askBankPrompt = "Na co se chcete zeptat? Například kolik mám na účtu, nebo kde je bankomat."
   val bankUnavailable = "Přehled účtu teď není k dispozici."
   val bankNotUnderstood: String
-    get() = "Tomu nerozumím. Zeptejte se, kolik máte na účtu, nebo kolik jste tento měsíc ${if (user.feminine) "utratila" else "utratil"}."
+    get() = "Tomu nerozumím. Zeptejte se, kolik máte na účtu, kolik jste tento měsíc ${if (user.feminine) "utratila" else "utratil"}, nebo kde je bankomat."
 
   fun calling(contactDative: String) = "Volám $contactDative."
+
+  val noLocation = "Nevím, kde jste. Povolte prosím polohu."
+  val noAtm = "V okolí jsem žádný bankomat nenašla."
+
+  /** „Nejbližší bankomat pro nevidomé je asi dvě stě metrů, Brandejsovo náměstí 496/8, Praha 6. Otevřeno nonstop.“ */
+  fun atm(a: Atm): String {
+    val kind = if (a.forBlind) "Nejbližší bankomat pro nevidomé" else "Nejbližší bankomat"
+    val hours =
+        when {
+          a.hoursText == null -> ""
+          a.hoursText == "nonstop" -> " Otevřeno nonstop."
+          else -> " Otevřeno ${a.hoursText}."
+        }
+    val closed = if (a.openNow == false) " Teď je zavřeno." else ""
+    return "$kind je ${Czech.distance(a.distanceM)}, ${a.address}, ${a.city}.$hours$closed"
+  }
 
   fun balance(b: Balance) = "Na účtu máte ${Czech.amount(b.availableMinor, b.currency)}."
 
@@ -68,8 +84,13 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
     return q
   }
 
-  private fun baseQuestion(req: PaymentRequest, risk: RiskAssessment): String =
-      when (risk.level) {
+  private fun baseQuestion(req: PaymentRequest, risk: RiskAssessment): String {
+    // Transparentní účet z veřejného registru: tady banka smí říct, komu účet patří.
+    val v = risk.verified
+    if (v != null && (risk.level == RiskLevel.NEW_RECIPIENT || risk.level == RiskLevel.KNOWN)) {
+      return "Platba ${amount(req)} na transparentní účet ${v.name}. Majitele účtu ověřila banka. Zaplatit?"
+    }
+    return when (risk.level) {
         RiskLevel.KNOWN -> {
           val who = req.recipientName?.let { "pro $it" } ?: "na účet, který ${ending(req)}"
           val history =
@@ -93,6 +114,7 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
         }
         RiskLevel.REPORTED -> warning()
       }
+  }
 
   fun warning(): String {
     val call = user.trustedContactDative?.let { " Chcete zavolat $it?" } ?: ""

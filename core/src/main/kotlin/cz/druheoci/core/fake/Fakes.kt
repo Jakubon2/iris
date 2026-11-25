@@ -135,3 +135,22 @@ class FakeBank(private val limitMinor: Long = 5_000_000, private val delayMs: Lo
     return PaymentResult.Paid("FAKE-" + UUID.randomUUID().toString().take(8).uppercase())
   }
 }
+
+/** Registr transparentních účtů pro vývoj bez klíče: jen demo sbírka. */
+class FakeVerifiedAccounts(
+    private val accounts: Map<String, String> = mapOf(DemoData.CHARITY_IBAN to DemoData.CHARITY_NAME),
+) : cz.druheoci.core.VerifiedAccounts {
+  override suspend fun lookup(iban: String): cz.druheoci.core.VerifiedAccount? {
+    val n = Iban.normalize(iban)
+    val name = accounts.entries.firstOrNull { Iban.normalize(it.key) == n }?.value ?: return null
+    return cz.druheoci.core.VerifiedAccount(n, name, "demo data")
+  }
+}
+
+/** Bankomat pro vývoj bez klíče: ČS, Brandejsovo náměstí (v sandboxu skutečně FOR_BLIND_ATM). */
+class FakeAtmFinder(
+    private val atm: cz.druheoci.core.Atm? =
+        cz.druheoci.core.Atm("Česká spořitelna", "Brandejsovo náměstí 496/8", "Praha 6", 240, true, true, "nonstop"),
+) : cz.druheoci.core.AtmFinder {
+  override suspend fun nearest(lat: Double, lng: Double, forBlind: Boolean): cz.druheoci.core.Atm? = atm
+}

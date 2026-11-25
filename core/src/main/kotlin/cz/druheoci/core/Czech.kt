@@ -110,4 +110,16 @@ object Czech {
     val c = if (currency == "CZK") "Kč" else currency
     return "$whole,$cents $c"
   }
+
+  /** Vzdálenost pro řeč: 5 → „hned vedle“, 240 → „asi dvě stě padesát metrů“, 1800 → „asi dva kilometry“. */
+  fun distance(meters: Int): String {
+    if (meters < 30) return "hned vedle"
+    if (meters < 1000) {
+      val m = ((meters + 25) / 50 * 50).coerceAtLeast(50).toLong()
+      return "asi ${number(m)} ${form(m, "metr", "metry", "metrů")}"
+    }
+    val km = ((meters + 500) / 1000).toLong()
+    if (km == 1L) return "asi kilometr"
+    return "asi ${number(km)} ${form(km, "kilometr", "kilometry", "kilometrů")}"
+  }
 }

@@ -86,6 +86,9 @@ class PaymentFlow(
     private val history: PaymentHistory? = null,
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val now: () -> LocalDateTime = { LocalDateTime.now() },
+    /** Poloha (lat, lng) pro „Kde je bankomat?“; null = poloha nedostupná. */
+    private val location: (suspend () -> Pair<Double, Double>?)? = null,
+    private val atmFinder: AtmFinder? = null,
 ) {
   private val _state = MutableStateFlow<FlowState>(FlowState.Idle)
   val state: StateFlow<FlowState> = _state.asStateFlow()
@@ -184,6 +187,7 @@ class PaymentFlow(
     val data = accountData
     val heard = listenOrButton()
     heard.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
+    if (heard.intent == VoiceIntent.ATM) return answerAtm()
     if (data == null) return fail(phrases.bankUnavailable)
     val text =
         when (heard.intent) {
@@ -200,6 +204,18 @@ class PaymentFlow(
           }
         }
     _state.value = FlowState.BankAnswer(text, data.sourceLabel)
+    say(text)
+  }
+
+  /** „Kde je bankomat?“ – preferuje bankomat pro nevidomé (persona), data z ČS Places API. */
+  private suspend fun answerAtm() {
+    val finder = atmFinder ?: return fail(phrases.bankUnavailable)
+    val pos = location?.invoke() ?: return fail(phrases.noLocation)
+    val t = clock()
+    val atm = finder.nearest(pos.first, pos.second, forBlind = true) ?: return fail(phrases.noAtm)
+    record("bankomat", clock() - t)
+    val text = phrases.atm(atm)
+    _state.value = FlowState.BankAnswer(text, "Places API České spořitelny")
     say(text)
   }
 
@@ -342,7 +358,7 @@ class PaymentFlow(
         VoiceIntent.NO, VoiceIntent.CANCEL -> return false
         VoiceIntent.REPEAT -> prompt = question
         VoiceIntent.DETAILS -> prompt = phrases.details(request) + " " + question
-        VoiceIntent.UNCLEAR, VoiceIntent.TIMEOUT, VoiceIntent.BALANCE, VoiceIntent.SPENDING -> {
+        VoiceIntent.UNCLEAR, VoiceIntent.TIMEOUT, VoiceIntent.BALANCE, VoiceIntent.SPENDING, VoiceIntent.ATM -> {
           unclear++
           prompt = if (unclear >= 2) phrases.useButtons else phrases.onlyYesNo
         }

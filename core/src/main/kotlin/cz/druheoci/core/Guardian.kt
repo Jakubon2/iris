@@ -16,6 +16,8 @@ class Guardian(
     private val history: PaymentHistory,
     private val reported: ReportedAccounts,
     private val today: () -> LocalDate = { LocalDate.now() },
+    /** Veřejný registr transparentních účtů (volitelný). Úroveň rizika nemění, jen doplní ověřené jméno. */
+    private val verified: VerifiedAccounts? = null,
 ) {
   suspend fun assess(req: PaymentRequest): RiskAssessment {
     val iban = Iban.normalize(req.iban)
@@ -34,7 +36,15 @@ class Guardian(
               req.amountMinor > UNUSUAL_FACTOR * typical -> RiskLevel.UNUSUAL_AMOUNT
           else -> RiskLevel.KNOWN
         }
-    return RiskAssessment(level, last, typical, monthly, duplicate)
+    val verifiedAccount =
+        try {
+          verified?.lookup(iban)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          null
+        }
+    return RiskAssessment(level, last, typical, monthly, duplicate, verifiedAccount)
   }
 
   private fun findDuplicate(req: PaymentRequest, past: List<PastPayment>): PastPayment? {

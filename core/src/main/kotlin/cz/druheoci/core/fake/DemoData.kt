@@ -17,11 +17,21 @@ object DemoData {
   val HANDYMAN_IBAN = Iban.czech("0100", "19", "4455667788")
   val ENERGY_IBAN = Iban.czech("0300", "", "7788990011")
 
+  /**
+   * Skutečný transparentní účet z registru ČS (veřejná data, sandbox Transparent accounts API v3):
+   * „Nadační fond Evy Matějkové“, CZ80 0800 0000 0000 0618 9422. Jediný demo účet, u kterého banka
+   * smí říct, komu patří – je ve veřejném registru.
+   */
+  val CHARITY_IBAN = "CZ8008000000000006189422"
+  const val CHARITY_NAME = "Nadační fond Evy Matějkové"
+
   enum class Scenario(val title: String, val expected: RiskLevel) {
     O2("Složenka O2 (známý příjemce)", RiskLevel.KNOWN),
     PARKING_SCAM("Parkovací automat s podvrženým QR", RiskLevel.REPORTED),
     HANDYMAN("Faktura řemeslníka (nový příjemce)", RiskLevel.NEW_RECIPIENT),
     ENERGY_UNUSUAL("Elektřina s neobvyklou částkou", RiskLevel.UNUSUAL_AMOUNT),
+    /** Nový příjemce, ale ověřený v registru transparentních účtů (RiskAssessment.verified). */
+    CHARITY("Sbírka – ověřený transparentní účet", RiskLevel.NEW_RECIPIENT),
   }
 
   fun request(s: Scenario, today: LocalDate = LocalDate.now()): PaymentRequest {
@@ -39,6 +49,10 @@ object DemoData {
               PaymentRequest(
                   iban = HANDYMAN_IBAN, amountMinor = 350_000, recipientName = "Instalatér Novák",
                   variableSymbol = "20261125", message = "Oprava kohoutku")
+          Scenario.CHARITY ->
+              PaymentRequest(
+                  iban = CHARITY_IBAN, amountMinor = 50_000, recipientName = CHARITY_NAME,
+                  message = "Dar")
           Scenario.ENERGY_UNUSUAL ->
               PaymentRequest(
                   iban = ENERGY_IBAN, amountMinor = 1_200_000, recipientName = "Energie Praha",

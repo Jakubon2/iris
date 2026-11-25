@@ -11,6 +11,7 @@ object IntentClassifier {
   private val BALANCE = setOf("zustatek", "zustatku", "kolik mam", "na uctu", "stav uctu")
   private val SPENDING =
       setOf("utratil", "utratila", "utratila jsem", "utrata", "utraty", "vydaje", "vydaju", "kolik jsem zaplatil", "kolik jsem zaplatila", "kolik jsem platil", "kolik jsem platila")
+  private val ATM = setOf("bankomat", "bankomatu", "bankomaty", "vybrat penize", "hotovost", "hotovosti")
   private val YES = setOf("ano", "jo", "jojo", "zaplatit", "zaplat", "zaplatte", "potvrzuji", "potvrdit", "souhlasim", "plat")
 
   fun classify(text: String?): VoiceIntent {
@@ -21,6 +22,7 @@ object IntentClassifier {
     return when {
       has(CANCEL) -> VoiceIntent.CANCEL
       has(NO) -> VoiceIntent.NO
+      has(ATM) -> VoiceIntent.ATM
       has(SPENDING) -> VoiceIntent.SPENDING
       has(BALANCE) -> VoiceIntent.BALANCE
       has(REPEAT) -> VoiceIntent.REPEAT

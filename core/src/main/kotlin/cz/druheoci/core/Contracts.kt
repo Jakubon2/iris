@@ -98,14 +98,24 @@ data class RiskAssessment(
     val paidMonthly: Boolean,
     /** Stejná platba (účet + částka + VS) už byla zaplacena – kdy. */
     val duplicateOf: PastPayment? = null,
+    /** Účet je ve veřejném registru (transparentní účet) – banka SMÍ říct, komu patří. */
+    val verified: VerifiedAccount? = null,
 )
+
+/** Účet z veřejného registru transparentních účtů. */
+data class VerifiedAccount(val iban: String, val name: String, val source: String)
+
+interface VerifiedAccounts {
+  /** null = účet v registru není (nebo registr není dostupný). */
+  suspend fun lookup(iban: String): VerifiedAccount?
+}
 
 // ---------- hlas (C) ----------
 
 enum class Tone { LISTENING, GOT_IT, WARNING, SUCCESS, ERROR }
 
 /** Záměr z odpovědi. Pojmenováno VoiceIntent, aby se to nepletlo s android.content.Intent. */
-enum class VoiceIntent { YES, NO, REPEAT, DETAILS, CANCEL, UNCLEAR, TIMEOUT, BALANCE, SPENDING }
+enum class VoiceIntent { YES, NO, REPEAT, DETAILS, CANCEL, UNCLEAR, TIMEOUT, BALANCE, SPENDING, ATM }
 
 /** Co uživatel řekl (pro titulky) a jak jsme to pochopili. */
 data class Heard(val intent: VoiceIntent, val text: String? = null)
@@ -167,6 +177,26 @@ interface AccountData {
   suspend fun balance(): Balance
 
   suspend fun transactions(from: LocalDate, to: LocalDate): List<AccountTransaction>
+}
+
+// ---------- bankomaty (ČS Places API nebo fake) ----------
+
+data class Atm(
+    val name: String,
+    val address: String,
+    val city: String,
+    val distanceM: Int,
+    /** Bankomat s hlasovým výstupem pro nevidomé (flag FOR_BLIND_ATM). */
+    val forBlind: Boolean,
+    /** null = nevíme. */
+    val openNow: Boolean?,
+    /** Např. „nonstop“ nebo „denně 07:00–22:00“. */
+    val hoursText: String?,
+)
+
+interface AtmFinder {
+  /** Nejbližší bankomat; forBlind = preferovat bankomat pro nevidomé. */
+  suspend fun nearest(lat: Double, lng: Double, forBlind: Boolean): Atm?
 }
 
 // ---------- měření latence ----------
