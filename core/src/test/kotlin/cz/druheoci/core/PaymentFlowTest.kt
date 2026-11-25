@@ -303,4 +303,25 @@ class PaymentFlowTest {
     assertIs<FlowState.Cancelled>(s.flow.state.value)
     assertTrue(s.voice.spoken.last().startsWith("Tomu nerozumím."))
   }
+
+  @Test
+  fun `pomale bryle - po 3 s vyfoti telefon`() = runTest {
+    val slowGlasses = TestPhotos(GlassesState.READY, captureMs = 20_000)
+    val phone = TestPhotos(GlassesState.READY, captureMs = 200)
+    val s = Setup(DemoData.Scenario.O2, listOf(VoiceIntent.YES), photos = slowGlasses, fallback = phone, clock = virtualClock())
+    s.flow.run()
+    assertIs<FlowState.Done>(s.flow.state.value)
+    assertEquals(1, phone.captures)
+    assertTrue(s.flow.timings.value.any { it.phase == "brýle nestihly → telefon" && it.ms in 3_000..3_500 })
+  }
+
+  @Test
+  fun `rychle bryle - telefon se nepouzije`() = runTest {
+    val glasses = TestPhotos(GlassesState.READY, captureMs = 800)
+    val phone = TestPhotos(GlassesState.READY, captureMs = 200)
+    val s = Setup(DemoData.Scenario.O2, listOf(VoiceIntent.YES), photos = glasses, fallback = phone, clock = virtualClock())
+    s.flow.run()
+    assertIs<FlowState.Done>(s.flow.state.value)
+    assertEquals(0, phone.captures)
+  }
 }

@@ -336,6 +336,23 @@ class PaymentFlow(
         null
       }
 
+  /**
+   * Fotka z brýlí; když do [GLASSES_FAST_MS] nepřijde (nebo selže), okamžitě vyfotí telefon (pokud je
+   * k dispozici). Na pódiu nesmí být 8 s ticha kvůli pomalému startu kamery brýlí.
+   */
+  private suspend fun captureWithFallback(source: PhotoSource): Photo? {
+    val fallback = fallbackPhotos
+    if (source !== photos || fallback == null) {
+      return withTimeoutOrNull(captureTimeoutMs) { runCatching { source.capture() }.getOrNull() }
+    }
+    val t0 = clock()
+    val fromGlasses = withTimeoutOrNull(GLASSES_FAST_MS) { runCatching { source.capture() }.getOrNull() }
+    if (fromGlasses != null) return fromGlasses
+    record("brýle nestihly → telefon", clock() - t0)
+    val left = (captureTimeoutMs - (clock() - t0)).coerceAtLeast(1_500)
+    return withTimeoutOrNull(left) { runCatching { fallback.capture() }.getOrNull() }
+  }
+
   private suspend fun smartInternal() {
     val t0 = clock()
     _state.value = FlowState.Listening
@@ -350,7 +367,7 @@ class PaymentFlow(
       // Fotka a poslech souběžně. Poslech bez tlačítek (tlačítka patří k otázkám „Zaplatit?“).
       val listening = async { runCatching { voice.listen(smartListenMs) }.getOrNull() }
       val tc = clock()
-      val photoJob = async { withTimeoutOrNull(captureTimeoutMs) { runCatching { source.capture() }.getOrNull() } }
+      val photoJob = async { captureWithFallback(source) }
       // Žádné dlouhé ticho: když uživatel nic neřekl a fotka ještě není, ozvat se („Moment, dívám se.“).
       val filler = launch {
         val heard = listening.await()
@@ -502,7 +519,7 @@ class PaymentFlow(
       say(phrases.working)
     }
     val tc = clock()
-    val photo = withTimeoutOrNull(captureTimeoutMs) { source.capture() }
+    val photo = captureWithFallback(source)
     record("fotka", clock() - tc)
     val result =
         if (photo == null) null
@@ -597,5 +614,6 @@ class PaymentFlow(
     private const val MAX_TURNS = 6
     private const val MAX_CAPTIONS = 12
     const val WORKING_AFTER_MS = 1_200L
+    const val GLASSES_FAST_MS = 3_000L
   }
 }
