@@ -20,6 +20,9 @@ android {
     // Developer Mode v Meta AI: atestace se nepoužívá, oba placeholdery stačí "0".
     manifestPlaceholders["mwdat_application_id"] = "0"
     manifestPlaceholders["mwdat_client_token"] = "0"
+
+    // Jen ARM (skutečné telefony). Zmenší APK, x86 by bylo potřeba jen pro emulátor.
+    ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
   }
 
   buildFeatures { compose = true }
