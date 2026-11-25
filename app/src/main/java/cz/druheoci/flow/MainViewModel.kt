@@ -83,6 +83,8 @@ enum class CameraMode(val label: String) {
 }
 
 data class Settings(
+    /** Experimentální mikrofon brýlí (SCO). Výchozí: mikrofon telefonu, zvuk do brýlí v plné kvalitě. */
+    val glassesMic: Boolean = false,
     val camera: CameraMode = CameraMode.PHONE_SAMPLE,
     val scenario: DemoData.Scenario = DemoData.Scenario.O2,
     /** false = čtečka QR se nepoužije a vrátí rovnou zvolený scénář. */
@@ -219,8 +221,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val old = _settings.value
     val new = change(old)
     if (new == old) return
-    val rebuild = new.copy(demoMode = old.demoMode, contactPhone = old.contactPhone) != old
+    val rebuild = new.copy(demoMode = old.demoMode, contactPhone = old.contactPhone, glassesMic = old.glassesMic) != old
     _settings.value = new
+    androidVoice.useGlassesMic = new.glassesMic
     if (!rebuild) return
     stop()
     viewModelScope.launch {
@@ -278,6 +281,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       stop()
       return
     }
+    val cam = _settings.value.camera
+    if (cam == CameraMode.GLASSES || cam == CameraMode.MOCK_GLASSES) glasses.prewarm()
     launchInteraction { it.run() }
   }
 

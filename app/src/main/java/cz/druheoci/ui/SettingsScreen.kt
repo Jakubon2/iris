@@ -187,6 +187,11 @@ private fun DeveloperSection(vm: MainViewModel, callbacks: AppCallbacks) {
     Toggle("Číst QR z fotky (ML Kit)", s.realQrReader) { v -> vm.update { it.copy(realQrReader = v) } }
     Toggle("Bez QR číst text faktury (OCR)", s.readInvoices) { v -> vm.update { it.copy(readInvoices = v) } }
     Toggle("Hlas (TTS a rozpoznávání)", s.voice) { v -> vm.update { it.copy(voice = v) } }
+    Toggle(
+        "Mikrofon brýlí (experiment)",
+        s.glassesMic,
+        "Vypnuto: zvuk do brýlí v plné kvalitě, poslouchá telefon. Zapnuto: telefonní Bluetooth, horší zvuk.",
+    ) { v -> vm.update { it.copy(glassesMic = v) } }
     Toggle("Otisk prstu", s.biometric) { v -> vm.update { it.copy(biometric = v) } }
     Toggle("Demo režim (titulky pro projektor)", s.demoMode) { v -> vm.update { it.copy(demoMode = v) } }
     Toggle("Demo poloha: Brandejsovo nám., Praha 6", s.demoLocation) { v -> vm.update { it.copy(demoLocation = v) } }

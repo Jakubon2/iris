@@ -367,6 +367,18 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
     dropSession()
   }
 
+  /**
+   * Rozběhne kameru brýlí hned při ťuknutí (souběžně s větou „Poslouchám“), aby capture() nečekal
+   * na start streamu (na Pixelu 10 + Ray-Ban Meta to bylo ~7 s).
+   */
+  fun prewarm() {
+    val s = session ?: return
+    if (s.state.value != DeviceSessionState.STARTED) return
+    stopJob?.cancel()
+    if (camera == null) addCamera(s)
+    scheduleStop()
+  }
+
   override suspend fun capture(): Photo? {
     val s = session
     if (s == null) {
@@ -482,7 +494,7 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
 
   companion object {
     private const val TAG = "DruheOci"
-    private const val IDLE_STOP_MS = 20_000L
+    private const val IDLE_STOP_MS = 45_000L
     private val RETRY_DELAYS_MS = longArrayOf(2_000, 5_000, 10_000, 10_000, 10_000)
     private val ALIVE = setOf(DeviceSessionState.IDLE, DeviceSessionState.STARTING, DeviceSessionState.STARTED, DeviceSessionState.PAUSED)
     private val NEEDS_USER =

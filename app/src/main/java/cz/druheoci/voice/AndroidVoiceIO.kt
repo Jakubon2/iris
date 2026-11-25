@@ -108,7 +108,20 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
   }
 
   /** Zavolat při ťuknutí: přepne zvuk na brýle (pokud jsou připojené jako Bluetooth headset). */
+  /**
+   * false (výchozí) = řeč do brýlí v plné kvalitě (Bluetooth A2DP), poslouchá mikrofon telefonu.
+   * true = experimentální mikrofon brýlí přes SCO (telefonní kvalita, přepnutí zvuku).
+   */
+  @Volatile var useGlassesMic: Boolean = false
+
   fun beginInteraction() {
+    if (!useGlassesMic) {
+      usingSco = false
+      scoPending = false
+      applyAudioAttributes()
+      _status.value = "Zvuk: brýle/sluchátka, mikrofon: telefon."
+      return
+    }
     usingSco = routeToBluetooth()
     scoPending = usingSco
     applyAudioAttributes()
@@ -238,7 +251,9 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
     _partialText.value = null
     _lastErrorText.value = null
     val deadline = System.currentTimeMillis() + timeoutMs + LISTEN_GRACE_MS
-    var config = RecognizerConfig(preferOffline = true, onDevice = false)
+    val plan = recognizerPlan()
+    var planIndex = 0
+    var config = plan[0]
     var attempt = 1
     try {
       while (true) {
@@ -256,7 +271,15 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
             Log.i(TAG, "rozpoznávání: pokus $attempt, chyba ${outcome.code} ${errorName(outcome.code)} po ${outcome.elapsedMs} ms (posloucháno: ${outcome.wasListening})")
             val early = outcome.elapsedMs < EARLY_ERROR_MS || !outcome.wasListening
             if (attempt < MAX_ATTEMPTS && (early || outcome.code in RETRYABLE)) {
-              config = nextConfig(config, outcome.code)
+              if (outcome.code in AUDIO_ERRORS && usingSco) {
+                Log.i(TAG, "rozpoznávání: chyba zvuku přes Bluetooth → zkouším mikrofon telefonu")
+                fallBackToPhone("Mikrofon brýlí nefungoval, poslouchám telefonem.")
+              }
+              // Další služba z plánu (jazyková chyba = tahle služba češtinu neumí); když už žádná není,
+              // jazyková chyba je konečná, jiné rané chyby zkusíme na stejné službě znovu.
+              val langError = outcome.code == ERR_LANGUAGE_NOT_SUPPORTED || outcome.code == ERR_LANGUAGE_UNAVAILABLE
+              if (planIndex + 1 < plan.size) planIndex++ else if (langError) return finalFailure(outcome)
+              config = plan[planIndex]
               attempt++
               continue
             }
@@ -269,6 +292,26 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
         _listenState.value = ListenState.IDLE
       }
     }
+  }
+
+  /**
+   * Pořadí rozpoznávačů. Na Pixelu je výchozí služba „Speech Services“ v telefonu, která češtinu
+   * nemusí mít staženou (chyba 12). Rozpoznávač aplikace Google umí češtinu online.
+   */
+  private fun recognizerPlan(): List<RecognizerConfig> {
+    val services =
+        context.packageManager
+            .queryIntentServices(Intent(android.speech.RecognitionService.SERVICE_INTERFACE), 0)
+            .map { android.content.ComponentName(it.serviceInfo.packageName, it.serviceInfo.name) }
+    val google = services.filter { it.packageName == GOOGLE_APP }
+    val others = services.filter { it.packageName != GOOGLE_APP }
+    Log.i(TAG, "rozpoznávání: služby ${services.joinToString { it.packageName }}")
+    val plan = mutableListOf<RecognizerConfig>()
+    google.forEach { plan += RecognizerConfig(preferOffline = false, onDevice = false, component = it) }
+    plan += RecognizerConfig(preferOffline = false, onDevice = false)
+    others.forEach { plan += RecognizerConfig(preferOffline = false, onDevice = false, component = it) }
+    plan += RecognizerConfig(preferOffline = true, onDevice = false)
+    return plan.distinct()
   }
 
   /** Druhý pokus: online místo offline, on-device při chybějícím jazyce, telefon místo Bluetooth při chybě zvuku. */
@@ -305,7 +348,7 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
     _listenState.value = ListenState.ERROR
   }
 
-  private data class RecognizerConfig(val preferOffline: Boolean, val onDevice: Boolean)
+  private data class RecognizerConfig(val preferOffline: Boolean, val onDevice: Boolean, val component: android.content.ComponentName? = null)
 
   private sealed interface Outcome {
     data class Result(val heard: Heard) : Outcome
@@ -318,6 +361,7 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
         _listenState.value = ListenState.PREPARING
         val sr =
             if (config.onDevice && Build.VERSION.SDK_INT >= 33) SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+            else if (config.component != null) SpeechRecognizer.createSpeechRecognizer(context, config.component)
             else SpeechRecognizer.createSpeechRecognizer(context)
         recognizer = sr
         val startedAt = System.currentTimeMillis()
@@ -387,7 +431,7 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
           sr.cancel()
           sr.destroy()
         }
-        Log.i(TAG, "rozpoznávání: start (offline=${config.preferOffline}, onDevice=${config.onDevice}, bluetooth=$usingSco)")
+        Log.i(TAG, "rozpoznávání: start (služba=${config.component?.packageName ?: if (config.onDevice) "on-device" else "výchozí"}, offline=${config.preferOffline}, bluetooth=$usingSco)")
         sr.startListening(intent)
       }
 
@@ -415,8 +459,9 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
 
   companion object {
     private const val TAG = "DruheOci"
+    private const val GOOGLE_APP = "com.google.android.googlequicksearchbox"
     private val CZECH = Locale.forLanguageTag("cs-CZ")
-    private const val MAX_ATTEMPTS = 2
+    private const val MAX_ATTEMPTS = 4
     private const val EARLY_ERROR_MS = 1_000L
     private const val LISTEN_GRACE_MS = 4_000L
     private const val SCO_WAIT_MS = 1_500L
