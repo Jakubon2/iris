@@ -8,6 +8,8 @@ import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -51,6 +53,23 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
   /** Stav pro ladicí panel (který mikrofon, jestli je český hlas). */
   val status: StateFlow<String> = _status
 
+  private val _listenState = MutableStateFlow(ListenState.IDLE)
+  /** Stav poslechu pro UI. */
+  val listenState: StateFlow<ListenState> = _listenState
+
+  private val _partialText = MutableStateFlow<String?>(null)
+  /** Průběžný přepis toho, co uživatel říká (a nakonec výsledek). */
+  val partialText: StateFlow<String?> = _partialText
+
+  private val _lastErrorText = MutableStateFlow<String?>(null)
+  /** Poslední chyba rozpoznávání česky, s radou co udělat. null = bez chyby. */
+  val lastErrorText: StateFlow<String?> = _lastErrorText
+
+  private val mainHandler = Handler(Looper.getMainLooper())
+
+  /** SCO je zapnuté, ale ještě nevíme, jestli je zařízení opravdu aktivní. */
+  @Volatile private var scoPending = false
+
   private val tts: TextToSpeech =
       TextToSpeech(context.applicationContext) { code ->
         if (code != TextToSpeech.SUCCESS) {
@@ -91,13 +110,53 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
   /** Zavolat při ťuknutí: přepne zvuk na brýle (pokud jsou připojené jako Bluetooth headset). */
   fun beginInteraction() {
     usingSco = routeToBluetooth()
+    scoPending = usingSco
+    applyAudioAttributes()
+    _status.value = if (usingSco) "Mikrofon a zvuk: přepínám na Bluetooth (brýle)…" else "Mikrofon a zvuk: telefon."
+  }
+
+  private fun applyAudioAttributes() {
     val attrs =
         AudioAttributes.Builder()
             .setUsage(if (usingSco) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_ASSISTANT)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
             .build()
     tts.setAudioAttributes(attrs)
-    _status.value = if (usingSco) "Mikrofon a zvuk: Bluetooth (brýle)." else "Mikrofon a zvuk: telefon."
+  }
+
+  /**
+   * Počká, až je Bluetooth (SCO) opravdu aktivní (max 1,5 s). Jinak by se usekl začátek věty
+   * a rozpoznávač by dostal ticho. Když se nepodaří, vrátí zvuk do telefonu.
+   */
+  private suspend fun ensureRoute() {
+    if (!scoPending) return
+    val start = System.currentTimeMillis()
+    while (System.currentTimeMillis() - start < SCO_WAIT_MS) {
+      if (scoActive()) {
+        scoPending = false
+        _status.value = "Mikrofon a zvuk: Bluetooth (brýle)."
+        Log.i(TAG, "LATENCE Bluetooth SCO aktivní: ${System.currentTimeMillis() - start} ms")
+        delay(SCO_SETTLE_MS)
+        return
+      }
+      delay(100)
+    }
+    scoPending = false
+    Log.w(TAG, "Bluetooth SCO se do ${SCO_WAIT_MS} ms neaktivovalo → telefon")
+    fallBackToPhone("Bluetooth se nepřipojil, zvuk i mikrofon jsou v telefonu.")
+  }
+
+  private fun scoActive(): Boolean =
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        audio.communicationDevice?.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+      } else {
+        @Suppress("DEPRECATION") audio.isBluetoothScoOn
+      }
+
+  private fun fallBackToPhone(statusText: String) {
+    endInteraction()
+    applyAudioAttributes()
+    _status.value = statusText
   }
 
   fun endInteraction() {
@@ -135,12 +194,13 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
       }
 
   override suspend fun tone(tone: Tone) {
+    ensureRoute()
     val (type, ms) =
         when (tone) {
           Tone.LISTENING -> ToneGenerator.TONE_PROP_BEEP to 150
           Tone.GOT_IT -> ToneGenerator.TONE_PROP_ACK to 200
           Tone.WARNING -> ToneGenerator.TONE_CDMA_HIGH_L to 700
-          Tone.SUCCESS -> ToneGenerator.TONE_PROP_BEEP2 to 300
+          Tone.SUCCESS -> ToneGenerator.TONE_CDMA_CONFIRM to 350
           Tone.ERROR -> ToneGenerator.TONE_PROP_NACK to 300
         }
     val stream = if (usingSco) AudioManager.STREAM_VOICE_CALL else AudioManager.STREAM_MUSIC
@@ -155,6 +215,7 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
 
   override suspend fun speak(text: String, slow: Boolean) {
     if (!ttsReady.await()) return
+    ensureRoute()
     tts.setSpeechRate(if (slow) 0.75f else 0.85f)
     tts.playSilentUtterance(300, TextToSpeech.QUEUE_ADD, null)
     val id = UUID.randomUUID().toString()
@@ -169,70 +230,182 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
   }
 
   override suspend fun listen(timeoutMs: Long): Heard {
-    if (!SpeechRecognizer.isRecognitionAvailable(context)) return Heard(VoiceIntent.UNCLEAR, null)
-    return withContext(Dispatchers.Main) {
-      withTimeoutOrNull(timeoutMs + 4_000) { recognizeOnce(timeoutMs) } ?: Heard(VoiceIntent.TIMEOUT)
+    if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+      setError("V telefonu není dostupné rozpoznávání řeči (aplikace Google / Speech Services).")
+      return Heard(VoiceIntent.UNCLEAR, null)
+    }
+    ensureRoute()
+    _partialText.value = null
+    _lastErrorText.value = null
+    val deadline = System.currentTimeMillis() + timeoutMs + LISTEN_GRACE_MS
+    var config = RecognizerConfig(preferOffline = true, onDevice = false)
+    var attempt = 1
+    try {
+      while (true) {
+        val left = deadline - System.currentTimeMillis()
+        if (left <= 0) return Heard(VoiceIntent.TIMEOUT).also { _listenState.value = ListenState.IDLE }
+        val outcome =
+            withContext(Dispatchers.Main) { withTimeoutOrNull(left) { recognizeOnce(timeoutMs, config) } }
+                ?: return Heard(VoiceIntent.TIMEOUT).also { _listenState.value = ListenState.IDLE }
+        when (outcome) {
+          is Outcome.Result -> {
+            _listenState.value = ListenState.HEARD
+            return outcome.heard
+          }
+          is Outcome.Failure -> {
+            Log.i(TAG, "rozpoznávání: pokus $attempt, chyba ${outcome.code} ${errorName(outcome.code)} po ${outcome.elapsedMs} ms (posloucháno: ${outcome.wasListening})")
+            val early = outcome.elapsedMs < EARLY_ERROR_MS || !outcome.wasListening
+            if (attempt < MAX_ATTEMPTS && (early || outcome.code in RETRYABLE)) {
+              config = nextConfig(config, outcome.code)
+              attempt++
+              continue
+            }
+            return finalFailure(outcome)
+          }
+        }
+      }
+    } finally {
+      if (_listenState.value == ListenState.PREPARING || _listenState.value == ListenState.LISTENING) {
+        _listenState.value = ListenState.IDLE
+      }
     }
   }
 
-  private suspend fun recognizeOnce(timeoutMs: Long): Heard = suspendCancellableCoroutine { cont ->
-    val sr = SpeechRecognizer.createSpeechRecognizer(context)
-    recognizer = sr
-    fun finish(h: Heard) {
-      if (cont.isActive) cont.resume(h)
-      sr.destroy()
-      if (recognizer === sr) recognizer = null
+  /** Druhý pokus: online místo offline, on-device při chybějícím jazyce, telefon místo Bluetooth při chybě zvuku. */
+  private fun nextConfig(current: RecognizerConfig, code: Int): RecognizerConfig {
+    if (code in AUDIO_ERRORS && usingSco) {
+      Log.i(TAG, "rozpoznávání: chyba zvuku přes Bluetooth → zkouším mikrofon telefonu")
+      fallBackToPhone("Mikrofon brýlí nefungoval, poslouchám telefonem.")
     }
-    sr.setRecognitionListener(
-        object : RecognitionListener {
-          override fun onResults(results: Bundle) {
-            val list = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
-            finish(IntentClassifier.classify(list))
-          }
+    val langError = code == ERR_LANGUAGE_NOT_SUPPORTED || code == ERR_LANGUAGE_UNAVAILABLE
+    val onDevice =
+        langError && !current.onDevice && Build.VERSION.SDK_INT >= 33 &&
+            SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+    return RecognizerConfig(preferOffline = false, onDevice = onDevice)
+  }
 
-          override fun onError(error: Int) {
-            val intent =
-                when (error) {
-                  SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> VoiceIntent.TIMEOUT
-                  else -> VoiceIntent.UNCLEAR
-                }
-            Log.i(TAG, "rozpoznávání: chyba $error")
-            finish(Heard(intent))
-          }
-
-          override fun onReadyForSpeech(params: Bundle?) {}
-
-          override fun onBeginningOfSpeech() {}
-
-          override fun onRmsChanged(rmsdB: Float) {}
-
-          override fun onBufferReceived(buffer: ByteArray?) {}
-
-          override fun onEndOfSpeech() {}
-
-          override fun onPartialResults(partialResults: Bundle?) {}
-
-          override fun onEvent(eventType: Int, params: Bundle?) {}
-        })
+  private fun finalFailure(f: Outcome.Failure): Heard {
     val intent =
-        Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-          putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-          putExtra(RecognizerIntent.EXTRA_LANGUAGE, "cs-CZ")
-          putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-          putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
-          putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1_200L)
-          putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, timeoutMs.coerceAtMost(4_000))
+        when (f.code) {
+          SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> VoiceIntent.TIMEOUT
+          SpeechRecognizer.ERROR_NO_MATCH -> VoiceIntent.UNCLEAR
+          else -> {
+            setError(errorText(f.code))
+            VoiceIntent.UNCLEAR
+          }
         }
-    cont.invokeOnCancellation {
-      sr.cancel()
-      sr.destroy()
+    if (intent != VoiceIntent.UNCLEAR || f.code == SpeechRecognizer.ERROR_NO_MATCH) {
+      _listenState.value = ListenState.IDLE
     }
-    sr.startListening(intent)
+    return Heard(intent)
+  }
+
+  private fun setError(text: String) {
+    _lastErrorText.value = text
+    _listenState.value = ListenState.ERROR
+  }
+
+  private data class RecognizerConfig(val preferOffline: Boolean, val onDevice: Boolean)
+
+  private sealed interface Outcome {
+    data class Result(val heard: Heard) : Outcome
+
+    data class Failure(val code: Int, val elapsedMs: Long, val wasListening: Boolean) : Outcome
+  }
+
+  private suspend fun recognizeOnce(timeoutMs: Long, config: RecognizerConfig): Outcome =
+      suspendCancellableCoroutine { cont ->
+        _listenState.value = ListenState.PREPARING
+        val sr =
+            if (config.onDevice && Build.VERSION.SDK_INT >= 33) SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+            else SpeechRecognizer.createSpeechRecognizer(context)
+        recognizer = sr
+        val startedAt = System.currentTimeMillis()
+        var listening = false
+        fun finish(o: Outcome) {
+          if (cont.isActive) cont.resume(o)
+          sr.destroy()
+          if (recognizer === sr) recognizer = null
+        }
+        sr.setRecognitionListener(
+            object : RecognitionListener {
+              override fun onReadyForSpeech(params: Bundle?) {
+                listening = true
+                _listenState.value = ListenState.LISTENING
+                // Signál „mluvte teď“ až když rozpoznávač opravdu poslouchá.
+                beep(ToneGenerator.TONE_PROP_BEEP2, 180)
+              }
+
+              override fun onResults(results: Bundle) {
+                val list = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+                if (list.isEmpty()) {
+                  finish(Outcome.Failure(SpeechRecognizer.ERROR_NO_MATCH, System.currentTimeMillis() - startedAt, listening))
+                } else {
+                  _partialText.value = list.first()
+                  finish(Outcome.Result(IntentClassifier.classify(list)))
+                }
+              }
+
+              override fun onError(error: Int) {
+                finish(Outcome.Failure(error, System.currentTimeMillis() - startedAt, listening))
+              }
+
+              override fun onPartialResults(partialResults: Bundle?) {
+                partialResults
+                    ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    ?.firstOrNull()
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { _partialText.value = it }
+              }
+
+              override fun onEndOfSpeech() {
+                // Krátký tón „slyšela jsem“ – uživatel ví, že může přestat mluvit.
+                beep(ToneGenerator.TONE_PROP_ACK, 90)
+              }
+
+              override fun onBeginningOfSpeech() {}
+
+              override fun onRmsChanged(rmsdB: Float) {}
+
+              override fun onBufferReceived(buffer: ByteArray?) {}
+
+              override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+        val intent =
+            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+              putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+              putExtra(RecognizerIntent.EXTRA_LANGUAGE, "cs-CZ")
+              putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "cs-CZ")
+              putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, config.preferOffline)
+              putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+              putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+              putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1_200L)
+              putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1_000L)
+              putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, timeoutMs.coerceAtMost(1_500))
+            }
+        cont.invokeOnCancellation {
+          sr.cancel()
+          sr.destroy()
+        }
+        Log.i(TAG, "rozpoznávání: start (offline=${config.preferOffline}, onDevice=${config.onDevice}, bluetooth=$usingSco)")
+        sr.startListening(intent)
+      }
+
+  /** Krátký tón bez čekání (z callbacků rozpoznávače); stejný výstup jako řeč. */
+  private fun beep(type: Int, ms: Int) {
+    try {
+      val gen = ToneGenerator(if (usingSco) AudioManager.STREAM_VOICE_CALL else AudioManager.STREAM_MUSIC, 90)
+      gen.startTone(type, ms)
+      mainHandler.postDelayed({ gen.release() }, ms + 100L)
+    } catch (e: Exception) {
+      Log.w(TAG, "tón selhal: ${e.javaClass.simpleName}")
+    }
   }
 
   override fun stop() {
     tts.stop()
     recognizer?.cancel()
+    _listenState.value = ListenState.IDLE
   }
 
   fun shutdown() {
@@ -243,5 +416,60 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
   companion object {
     private const val TAG = "DruheOci"
     private val CZECH = Locale.forLanguageTag("cs-CZ")
+    private const val MAX_ATTEMPTS = 2
+    private const val EARLY_ERROR_MS = 1_000L
+    private const val LISTEN_GRACE_MS = 4_000L
+    private const val SCO_WAIT_MS = 1_500L
+    private const val SCO_SETTLE_MS = 250L
+
+    // Konstanty z API 31+ jako čísla, ať jdou porovnat i na starších verzích.
+    private const val ERR_SERVER_DISCONNECTED = 11
+    private const val ERR_LANGUAGE_NOT_SUPPORTED = 12
+    private const val ERR_LANGUAGE_UNAVAILABLE = 13
+
+    private val AUDIO_ERRORS = setOf(SpeechRecognizer.ERROR_AUDIO, SpeechRecognizer.ERROR_CLIENT)
+    private val RETRYABLE =
+        setOf(
+            ERR_LANGUAGE_UNAVAILABLE,
+            ERR_LANGUAGE_NOT_SUPPORTED,
+            SpeechRecognizer.ERROR_CLIENT,
+            SpeechRecognizer.ERROR_RECOGNIZER_BUSY,
+            ERR_SERVER_DISCONNECTED,
+            SpeechRecognizer.ERROR_AUDIO,
+        )
+
+    fun errorName(code: Int): String =
+        when (code) {
+          SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "NETWORK_TIMEOUT"
+          SpeechRecognizer.ERROR_NETWORK -> "NETWORK"
+          SpeechRecognizer.ERROR_AUDIO -> "AUDIO"
+          SpeechRecognizer.ERROR_SERVER -> "SERVER"
+          SpeechRecognizer.ERROR_CLIENT -> "CLIENT"
+          SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "SPEECH_TIMEOUT"
+          SpeechRecognizer.ERROR_NO_MATCH -> "NO_MATCH"
+          SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "RECOGNIZER_BUSY"
+          SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "INSUFFICIENT_PERMISSIONS"
+          10 -> "TOO_MANY_REQUESTS"
+          ERR_SERVER_DISCONNECTED -> "SERVER_DISCONNECTED"
+          ERR_LANGUAGE_NOT_SUPPORTED -> "LANGUAGE_NOT_SUPPORTED"
+          ERR_LANGUAGE_UNAVAILABLE -> "LANGUAGE_UNAVAILABLE"
+          14 -> "CANNOT_CHECK_SUPPORT"
+          15 -> "CANNOT_LISTEN_TO_DOWNLOAD_EVENTS"
+          else -> "UNKNOWN"
+        }
+
+    /** Česky a s radou, co udělat. */
+    fun errorText(code: Int): String =
+        when (code) {
+          ERR_LANGUAGE_NOT_SUPPORTED, ERR_LANGUAGE_UNAVAILABLE ->
+              "Rozpoznávání češtiny není v telefonu stažené. Nastavení → Systém → Jazyky → Rozpoznávání řeči na zařízení → přidat češtinu. Zatím odpovídejte tlačítky."
+          SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Aplikace nemá povolený mikrofon. Povolte ho v Nastavení aplikace."
+          SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT, SpeechRecognizer.ERROR_SERVER, ERR_SERVER_DISCONNECTED ->
+              "Rozpoznávání řeči potřebuje internet nebo staženou češtinu. Zkontrolujte připojení."
+          SpeechRecognizer.ERROR_AUDIO -> "Mikrofon nejde použít. Zkuste brýle odpojit a znovu připojit, nebo odpovídejte tlačítky."
+          SpeechRecognizer.ERROR_RECOGNIZER_BUSY, SpeechRecognizer.ERROR_CLIENT, 10 ->
+              "Rozpoznávání řeči je zaneprázdněné. Zkuste to za chvíli, nebo odpovídejte tlačítky."
+          else -> "Rozpoznávání řeči selhalo (${errorName(code)}). Odpovídejte prosím tlačítky."
+        }
   }
 }
