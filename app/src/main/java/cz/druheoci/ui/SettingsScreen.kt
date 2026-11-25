@@ -139,6 +139,11 @@ fun SettingsScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -
       }
     }
 
+    Section("Koncept: Strážce v bankovní aplikaci") {
+      Text("Ukázka, jak by Strážce žil jako funkce bankovní aplikace (např. George). Jen koncept.", style = MaterialTheme.typography.bodyLarge)
+      BigButton("Otevřít koncept", { cz.druheoci.ui.concept.ConceptNav.open = true })
+    }
+
     Section("Účet České spořitelny") {
       val session = vm.csas
       val loggedIn by (session?.loggedIn ?: remember { MutableStateFlow(false) }).collectAsState()

@@ -108,6 +108,7 @@ fun MainScreen(vm: MainViewModel, callbacks: AppCallbacks) {
               },
               onClose = { csasLogin = false },
           )
+      cz.druheoci.ui.concept.ConceptNav.open -> cz.druheoci.ui.concept.BankConceptScreen(vm)
       !profile.onboardingDone -> Onboarding(vm, callbacks, onCsasLogin = { csasLogin = true })
       settings.demoMode -> DemoScreen(vm)
       else ->

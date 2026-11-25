@@ -111,6 +111,9 @@ fun DemoScreen(vm: MainViewModel) {
       }
       HiddenDemoCorners(vm)
       Row(Modifier.align(Alignment.BottomEnd).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(onClick = { cz.druheoci.ui.concept.ConceptNav.open = true }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
+          Text("Koncept v bance", color = Color(0xFFCFD8DC))
+        }
         TextButton(onClick = { vm.update { it.copy(demoMode = false) } }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
           Text("Ukončit demo", color = Color(0xFFCFD8DC))
         }
