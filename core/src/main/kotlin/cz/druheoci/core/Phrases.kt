@@ -34,6 +34,7 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
   val invoiceFromText = "Faktura nemá QR kód, údaje jsem přečetla z textu."
   val askBankPrompt = "Na co se chcete zeptat? Například kolik mám na účtu, nebo kde je bankomat."
   val bankUnavailable = "Přehled účtu teď není k dispozici."
+  val askBankRetry = "Nerozuměla jsem. Zkuste to prosím znovu."
   val bankNotUnderstood: String
     get() = "Tomu nerozumím. Zeptejte se, kolik máte na účtu, kolik jste tento měsíc ${if (user.feminine) "utratila" else "utratil"}, nebo kde je bankomat."
 

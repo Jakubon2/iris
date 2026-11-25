@@ -289,8 +289,16 @@ class PaymentFlowTest {
   }
 
   @Test
+  fun `dotaz na banku - napoprve nerozumi, napodruhe zustatek`() = runTest {
+    val s = Setup(DemoData.Scenario.O2, listOf(VoiceIntent.UNCLEAR, VoiceIntent.BALANCE))
+    s.flow.askBank()
+    assertIs<FlowState.BankAnswer>(s.flow.state.value)
+    assertTrue("Nerozuměla jsem. Zkuste to prosím znovu." in s.voice.spoken)
+  }
+
+  @Test
   fun `dotaz na banku - nerozumim`() = runTest {
-    val s = Setup(DemoData.Scenario.O2, listOf(VoiceIntent.UNCLEAR))
+    val s = Setup(DemoData.Scenario.O2, listOf(VoiceIntent.UNCLEAR, VoiceIntent.TIMEOUT))
     s.flow.askBank()
     assertIs<FlowState.Cancelled>(s.flow.state.value)
     assertTrue(s.voice.spoken.last().startsWith("Tomu nerozumím."))

@@ -190,8 +190,14 @@ class PaymentFlow(
     voice.tone(Tone.LISTENING)
     say(phrases.askBankPrompt)
     val data = accountData
-    val heard = listenOrButton()
+    var heard = listenOrButton()
     heard.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
+    // Jedna nejasná odpověď (šum, rozpoznávač nestihl začít) ještě neznamená konec – zeptat se znovu.
+    if (heard.intent == VoiceIntent.UNCLEAR || heard.intent == VoiceIntent.TIMEOUT) {
+      say(phrases.askBankRetry)
+      heard = listenOrButton()
+      heard.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
+    }
     if (heard.intent == VoiceIntent.ATM) return answerAtm()
     if (data == null) return fail(phrases.bankUnavailable)
     val text =
