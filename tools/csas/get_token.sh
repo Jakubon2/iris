@@ -30,7 +30,9 @@ urlenc() { python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv
 auth_url() {
   need CSAS_CLIENT_ID; need CSAS_REDIRECT_URI
   local type="$1"
-  echo "${IDP}/auth?client_id=$(urlenc "$CSAS_CLIENT_ID")&redirect_uri=$(urlenc "$CSAS_REDIRECT_URI")&response_type=${type}&access_type=offline&state=druheoci"
+  # access_type=offline (refresh token) jde jen s response_type=code, s implicit tokem ho sandbox odmítne.
+  local extra=""; [[ "$type" == "code" ]] && extra="&access_type=offline"
+  echo "${IDP}/auth?client_id=$(urlenc "$CSAS_CLIENT_ID")&redirect_uri=$(urlenc "$CSAS_REDIRECT_URI")&response_type=${type}${extra}&state=druheoci"
 }
 
 verify() {
