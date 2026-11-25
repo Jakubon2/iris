@@ -17,6 +17,10 @@
     <!-- Služba na pozadí: ťuknutí na brýle i se zhasnutým telefonem -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <!-- Android 14+: typ connectedDevice vyžaduje jedno z „prerekvizitních“ oprávnění. CHANGE_NETWORK_STATE je
+         normální (udělené vždy), takže služba naběhne i bez BLUETOOTH_CONNECT a startForeground nesmí selhat –
+         služba spuštěná přes startForegroundService bez startForeground = pád aplikace. -->
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- Potvrzení platby otiskem, když je telefon zamčený -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />

@@ -40,13 +40,18 @@ class PhoneCameraPhotoSource(
         val capture = bind() ?: return@withContext null
         val started = System.currentTimeMillis()
         val photo = suspendCancellableCoroutine { cont ->
+          try {
           capture.takePicture(
               ContextCompat.getMainExecutor(context),
               object : ImageCapture.OnImageCapturedCallback() {
                 override fun onCaptureSuccess(image: ImageProxy) {
+                  // Výjimka v callbacku by běžela na hlavním vlákně mimo korutinu = pád aplikace.
                   val p =
                       try {
                         toPhoto(image)
+                      } catch (e: Exception) {
+                        Log.w(TAG, "Fotku telefonem nelze přečíst", e)
+                        null
                       } finally {
                         image.close()
                       }
@@ -58,6 +63,10 @@ class PhoneCameraPhotoSource(
                   if (cont.isActive) cont.resume(null)
                 }
               })
+          } catch (e: Exception) {
+            Log.w(TAG, "takePicture: ${e.javaClass.simpleName}")
+            if (cont.isActive) cont.resume(null)
+          }
         }
         Log.i(TAG, "LATENCE fotka telefonem: ${System.currentTimeMillis() - started} ms")
         photo
@@ -65,6 +74,12 @@ class PhoneCameraPhotoSource(
 
   private suspend fun bind(): ImageCapture? {
     val owner = lifecycleOwner() ?: return null.also { _state.value = GlassesState.ERROR }
+    // Aktivita na pozadí (služba, zamčený telefon): CameraX by kameru neotevřel a fotka by visela
+    // až do timeoutu. Rovnou null → tok to ohlásí.
+    if (!owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+      Log.i(TAG, "Kamera telefonu: aplikace není na obrazovce")
+      return null
+    }
     imageCapture?.let { if (boundTo === owner) return it }
     val provider = providerFuture()
     val ic =
@@ -88,7 +103,14 @@ class PhoneCameraPhotoSource(
 
   private suspend fun providerFuture(): ProcessCameraProvider = suspendCancellableCoroutine { cont ->
     val f = ProcessCameraProvider.getInstance(context)
-    f.addListener({ cont.resume(f.get()) }, ContextCompat.getMainExecutor(context))
+    // f.get() hodí ExecutionException, když CameraX nejde inicializovat – v listeneru by to byl pád.
+    f.addListener(
+        {
+          runCatching { f.get() }
+              .onSuccess { if (cont.isActive) cont.resume(it) }
+              .onFailure { if (cont.isActive) cont.resumeWith(Result.failure(it)) }
+        },
+        ContextCompat.getMainExecutor(context))
   }
 
   private fun toPhoto(image: ImageProxy): Photo {

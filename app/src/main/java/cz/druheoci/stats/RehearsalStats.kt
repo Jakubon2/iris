@@ -85,7 +85,8 @@ class RehearsalStats(context: Context) {
   private fun load(): List<Attempt> =
       runCatching {
             val arr = JSONArray(prefs.getString(KEY, "[]"))
-            (0 until arr.length()).map { i ->
+            // Po položkách: starý/poškozený záznam (např. přejmenovaný enum) se přeskočí, ne celá statistika.
+            (0 until arr.length()).mapNotNull { i -> runCatching {
               val o = arr.getJSONObject(i)
               fun ms(k: String) = o.optLong(k, -1).takeIf { it >= 0 }
               Attempt(
@@ -100,7 +101,7 @@ class RehearsalStats(context: Context) {
                   userAnswerMs = ms("answer"),
                   detail = o.optString("detail"),
               )
-            }
+            }.getOrNull() }
           }
           .getOrDefault(emptyList())
 

@@ -55,7 +55,10 @@ class ProfileStore(context: Context) {
         .apply()
   }
 
-  private fun load(): Profile {
+  /** Klíč uložený s jiným typem (starší verze) by getBoolean/getString shodil → výchozí profil. */
+  private fun load(): Profile = runCatching { loadUnsafe() }.getOrDefault(Profile())
+
+  private fun loadUnsafe(): Profile {
     val d = Profile()
     return Profile(
         userName = prefs.getString("userName", d.userName) ?: d.userName,

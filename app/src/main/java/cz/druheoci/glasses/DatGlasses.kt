@@ -98,6 +98,11 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
   /** Sleduje registraci v Meta AI a stav brýlí. Volat po Wearables.initialize. */
   fun observe() {
     if (observeJobs.isNotEmpty()) return
+    // Volání Wearables.* před initialize shodí aplikaci (např. „Propojit v Meta AI“ bez oprávnění Bluetooth).
+    if (!WearablesInit.initialized) {
+      Log.i(TAG, "brýle: SDK není inicializované, sledování odloženo")
+      return
+    }
     observeJobs =
         listOf(
             scope.launch {
@@ -157,8 +162,19 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
 
   /** Otevře Meta AI, kde uživatel aplikaci povolí. Návrat přes schéma druheoci://. */
   fun register(activity: Activity) {
+    if (!WearablesInit.ensure(activity)) {
+      showError("Nejdřív povolte Bluetooth (zařízení v okolí) v oprávněních aplikace.")
+      return
+    }
+    observe()
     _state.value = GlassesState.REGISTERING
-    Wearables.startRegistration(activity)
+    // Otevírá Meta AI – když není nainstalovaná nebo aktivita končí, nesmí to shodit aplikaci.
+    try {
+      Wearables.startRegistration(activity)
+    } catch (e: Exception) {
+      Log.w(TAG, "startRegistration: ${e.javaClass.simpleName}")
+      showError("Aplikaci Meta AI se nepodařilo otevřít.")
+    }
   }
 
   /**
@@ -184,6 +200,11 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
    * requestPermission spouští Wearables.RequestPermissionContract z aktivity.
    */
   suspend fun connect(requestPermission: suspend (Permission) -> PermissionStatus) {
+    if (!WearablesInit.initialized) {
+      showError("Nejdřív povolte Bluetooth (zařízení v okolí) v oprávněních aplikace.")
+      return
+    }
+    observe()
     if (!checkPermission()) {
       permissionGranted = requestPermission(Permission.CAMERA) == PermissionStatus.Granted
       if (!permissionGranted) {
@@ -198,6 +219,7 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
 
   /** Zahodí mrtvou session a vytvoří novou (bez dotazu na oprávnění – ten dělá [connect]). */
   fun reconnect() {
+    if (!WearablesInit.initialized) return
     retryJob?.cancel()
     retryAttempt = 0
     scope.launch {
@@ -224,6 +246,15 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
 
   /** Tlačítko „Opravit“ u hlášky: otevře správné místo v Meta AI. */
   fun openFix(activity: Activity, issue: GlassesIssue) {
+    if (!WearablesInit.ensure(activity)) return
+    try {
+      openFixUnsafe(activity, issue)
+    } catch (e: Exception) {
+      Log.w(TAG, "openFix($issue): ${e.javaClass.simpleName}")
+    }
+  }
+
+  private fun openFixUnsafe(activity: Activity, issue: GlassesIssue) {
     when (issue) {
       GlassesIssue.APP_UPDATE_REQUIRED ->
           Wearables.openDATGlassesAppUpdate(activity).onFailure { e, _ -> Log.w(TAG, "openDATGlassesAppUpdate: $e") }
@@ -238,6 +269,7 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
   }
 
   private suspend fun checkPermission(): Boolean {
+    if (!WearablesInit.initialized) return false
     permissionGranted =
         try {
           Wearables.checkPermissionStatus(Permission.CAMERA).getOrDefault(PermissionStatus.Denied) ==
@@ -248,7 +280,18 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
     return permissionGranted
   }
 
+  /** createSession/start můžou hodit výjimku (brýle odpojené, SDK v nečekaném stavu) – nesmí shodit aplikaci. */
   private fun openSession() {
+    try {
+      openSessionUnsafe()
+    } catch (e: Exception) {
+      Log.w(TAG, "openSession: ${e.javaClass.simpleName}")
+      session = null
+      scheduleReconnect()
+    }
+  }
+
+  private fun openSessionUnsafe() {
     if (session != null) return
     _state.value = GlassesState.CONNECTING
     Wearables.createSession(AutoDeviceSelector())

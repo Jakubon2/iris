@@ -380,7 +380,7 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
         fun finish(o: Outcome) {
           unmuteEarcons()
           if (cont.isActive) cont.resume(o)
-          sr.destroy()
+          runCatching { sr.destroy() } // může přijít i po zrušení, které ho už zničilo
           if (recognizer === sr) recognizer = null
         }
         sr.setRecognitionListener(
@@ -445,9 +445,12 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
               putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, timeoutMs.coerceAtMost(1_500))
             }
         cont.invokeOnCancellation {
-          unmuteEarcons()
-          sr.cancel()
-          sr.destroy()
+          // Handler zrušení může běžet na jiném vlákně; SpeechRecognizer smí jen na hlavním (jinak výjimka).
+          mainHandler.post {
+            unmuteEarcons()
+            runCatching { sr.cancel() }
+            runCatching { sr.destroy() }
+          }
         }
         Log.i(TAG, "rozpoznávání: start (služba=${config.component?.packageName ?: if (config.onDevice) "on-device" else "výchozí"}, offline=${config.preferOffline}, bluetooth=$usingSco)")
         muteEarcons()
@@ -483,9 +486,13 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
   }
 
   override fun stop() {
-    tts.stop()
-    recognizer?.cancel()
-    unmuteEarcons()
+    runCatching { tts.stop() }
+    // Zastavení z jiného vlákna (služba, MediaSession) – rozpoznávač jen na hlavním vlákně.
+    val r = recognizer
+    mainHandler.post {
+      runCatching { r?.cancel() }
+      unmuteEarcons()
+    }
     _listenState.value = ListenState.IDLE
   }
 

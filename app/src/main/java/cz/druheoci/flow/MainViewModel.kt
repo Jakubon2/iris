@@ -131,6 +131,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
           ))
   val settings: StateFlow<Settings> = _settings.asStateFlow()
 
+  /**
+   * Pojistka proti pádu: nezachycená výjimka v kterékoli korutině (síť, SDK brýlí, rozpoznávání)
+   * se jen zaloguje a aplikace běží dál. Stejný Job jako viewModelScope (zrušení funguje stejně).
+   */
+  private val safeScope =
+      kotlinx.coroutines.CoroutineScope(
+          viewModelScope.coroutineContext +
+              kotlinx.coroutines.CoroutineExceptionHandler { _, e -> Log.e(TAG, "nezachycená chyba v korutině", e) })
+
   private var activityRef: WeakReference<FragmentActivity>? = null
 
   /** Aktivita je na obrazovce (onResume…onPause). Mimo ni = telefon v kapse / zamčený. */
@@ -141,7 +150,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   /** Běží služba na pozadí (ťuknutí funguje i se zhasnutým telefonem). */
   val serviceRunning: StateFlow<Boolean> = _serviceRunning.asStateFlow()
 
-  val glasses = DatGlasses(viewModelScope)
+  val glasses = DatGlasses(safeScope)
 
   /** Gesta dotykové plochy brýlí přes AVRCP: 1× / 2× / 3× ťuknutí (ne Spotify). */
   private val mediaClaim by lazy {
@@ -241,7 +250,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   /** Návrat z přihlášení ke Spořitelně (WebView zachytil https://localhost/callback?code=…). */
   fun onCsasCode(code: String) {
     val s = csas ?: return
-    viewModelScope.launch { s.exchangeCode(code) }
+    safeScope.launch { s.exchangeCode(code) }
   }
 
   private val biometricAuthorizer = BiometricAuthorizer { activityRef?.get() }
@@ -287,6 +296,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     activityRef = activity?.let { WeakReference(it) }
   }
 
+  /** Odpojit aktivitu jen tehdy, když je to ta připojená (viz MainActivity.onDestroy). */
+  fun detach(activity: FragmentActivity) {
+    if (activityRef?.get() === activity) activityRef = null
+  }
+
   fun update(change: (Settings) -> Settings) {
     val old = _settings.value
     val new = change(old)
@@ -306,9 +320,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     Log.i(TAG, "Zdroj fotky: ${new.camera.label}")
     if (!rebuild) return
     stop()
-    viewModelScope.launch {
+    safeScope.launch {
       if (new.camera == CameraMode.MOCK_GLASSES) {
         mock.enable(new.scenario)
+        cz.druheoci.glasses.WearablesInit.markInitializedByMock()
         glasses.observe()
       } else if (old.camera == CameraMode.MOCK_GLASSES) {
         glasses.disconnect()
@@ -449,7 +464,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   /** Zapnout/vypnout službu na pozadí (UI: čip Brýle, průvodce, nastavení). Spouštět jen z popředí. */
   fun setBackgroundService(on: Boolean) {
     val ctx = getApplication<Application>()
-    if (on) cz.druheoci.service.DruheOciService.start(ctx) else cz.druheoci.service.DruheOciService.stop(ctx)
+    if (!on) return cz.druheoci.service.DruheOciService.stop(ctx)
+    // Služba typu connectedDevice vyžaduje udělené BLUETOOTH_CONNECT; bez něj by startForeground selhal
+    // a služba spuštěná přes startForegroundService bez startForeground = pád aplikace.
+    val bt =
+        androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.BLUETOOTH_CONNECT) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+    if (!bt) {
+      Log.i(TAG, "služba na pozadí: chybí oprávnění Bluetooth, nespouštím")
+      return
+    }
+    cz.druheoci.service.DruheOciService.start(ctx)
   }
 
   /** „Zeptat se banky“: zůstatek a výdaje (ČS sandbox nebo demo data), odpověď hlasem. */
@@ -462,7 +487,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val f = _flow.value
     val useVoice = _settings.value.voice
     job =
-        viewModelScope.launch {
+        safeScope.launch {
           _running.value = true
           answeredByButton = false
           attemptKind = null
@@ -494,6 +519,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
           glassesMic = false,
           morningBriefing = false,
           demoMode = false,
+          // Neověřené Payments API ČS na pódiu ne – platí demo banka.
+          payViaCsas = false,
       )
     }
     androidVoice.useGlassesMic = false
@@ -568,7 +595,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       answer(VoiceIntent.YES)
       return
     }
-    viewModelScope.launch {
+    safeScope.launch {
       _calling.value = true
       try {
         actions.callTrustedContact()
@@ -580,16 +607,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
   /** Tlačítko „Nahlásit podvod“ po varování. */
   fun reportFraud() {
-    viewModelScope.launch { _flow.value.reportFraud() }
+    safeScope.launch { _flow.value.reportFraud() }
   }
 
   fun registerGlasses(activity: FragmentActivity) {
-    glasses.observe()
+    // register() sám ověří inicializaci SDK (bez oprávnění Bluetooth by Wearables.* aplikaci shodilo).
     glasses.register(activity)
   }
 
   fun connectGlasses(requestPermission: suspend (Permission) -> PermissionStatus) {
-    viewModelScope.launch { glasses.connect(requestPermission) }
+    safeScope.launch { glasses.connect(requestPermission) }
   }
 
   val isIdle: Boolean get() = _flow.value.state.value is FlowState.Idle
@@ -620,7 +647,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     if (job?.isActive == true) stop()
     _voiceTest.value = null
     job =
-        viewModelScope.launch {
+        safeScope.launch {
           _running.value = true
           androidVoice.beginInteraction()
           try {
@@ -728,8 +755,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   // Init až na konci: všechny vlastnosti výše už jsou inicializované (collect na Main.immediate běží hned).
   init {
     androidVoice.useGlassesMic = _settings.value.glassesMic
-    viewModelScope.launch { merge(button.taps, glasses.taps).collect { onTap() } }
-    viewModelScope.launch {
+    safeScope.launch { merge(button.taps, glasses.taps).collect { onTap() } }
+    safeScope.launch {
       var logged = 0
       timings.collect { list ->
         if (list.size < logged) logged = 0
@@ -738,12 +765,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       }
     }
     Log.i(TAG, "Data účtu: ${accountData.sourceLabel}")
-    viewModelScope.launch { _flow.flatMapLatest { it.state }.collect { onFlowState(it) } }
+    safeScope.launch { _flow.flatMapLatest { it.state }.collect { onFlowState(it) } }
     // Předem načíst veřejná data ČS, ať jsou odpovědi do ucha okamžité.
-    viewModelScope.launch { transparent?.warmUp() }
-    viewModelScope.launch { csasAtms?.warmUp() }
+    safeScope.launch { transparent?.warmUp() }
+    safeScope.launch { csasAtms?.warmUp() }
     // Ranní přehled: první připojení brýlí za den.
-    viewModelScope.launch {
+    safeScope.launch {
       glasses.state.collect {
         if (it == cz.druheoci.core.GlassesState.READY && _settings.value.camera == CameraMode.GLASSES) {
           kotlinx.coroutines.delay(1_500)

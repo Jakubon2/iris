@@ -80,9 +80,10 @@ class HistoryStore(context: Context) {
   private fun load(): List<HistoryEvent> =
       runCatching {
             val arr = JSONArray(prefs.getString(KEY, "[]"))
-            (0 until arr.length()).mapNotNull { i ->
+            // Jedna poškozená položka nesmí smazat celý Přehled → mapNotNull + runCatching po položkách.
+            (0 until arr.length()).mapNotNull { i -> runCatching {
               val o = arr.getJSONObject(i)
-              val type = runCatching { EventType.valueOf(o.getString("type")) }.getOrNull() ?: return@mapNotNull null
+              val type = runCatching { EventType.valueOf(o.getString("type")) }.getOrNull() ?: return@runCatching null
               HistoryEvent(
                   type = type,
                   at = LocalDateTime.parse(o.getString("at")),
@@ -91,7 +92,7 @@ class HistoryStore(context: Context) {
                   accountLast4 = o.optString("last4").takeUnless { o.isNull("last4") },
                   detail = o.optString("detail").takeUnless { o.isNull("detail") },
               )
-            }
+            }.getOrNull() }
           }
           .getOrDefault(emptyList())
 

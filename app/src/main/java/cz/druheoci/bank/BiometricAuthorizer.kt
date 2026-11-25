@@ -21,6 +21,12 @@ class BiometricAuthorizer(private val activity: () -> FragmentActivity?) : Autho
   override suspend fun authorize(request: PaymentRequest): Boolean =
       withContext(Dispatchers.Main) {
         val act = activity() ?: return@withContext false
+        // Zničená / končící aktivita nebo aktivita po onSaveInstanceState → BiometricPrompt hodí
+        // IllegalStateException (FragmentManager). Raději neautorizovat než spadnout.
+        if (act.isFinishing || act.isDestroyed ||
+            !act.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+          return@withContext false
+        }
         suspendCancellableCoroutine { cont ->
           val prompt =
               BiometricPrompt(
@@ -45,8 +51,13 @@ class BiometricAuthorizer(private val activity: () -> FragmentActivity?) : Autho
                   .setAllowedAuthenticators(BIOMETRIC_STRONG)
                   .setNegativeButtonText("Nezaplatit")
                   .build()
-          cont.invokeOnCancellation { prompt.cancelAuthentication() }
-          prompt.authenticate(info)
+          cont.invokeOnCancellation { runCatching { prompt.cancelAuthentication() } }
+          try {
+            prompt.authenticate(info)
+          } catch (e: Exception) {
+            android.util.Log.w("DruheOci", "BiometricPrompt: ${e.javaClass.simpleName}")
+            if (cont.isActive) cont.resume(false)
+          }
         }
       }
 }

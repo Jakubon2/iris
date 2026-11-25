@@ -62,15 +62,15 @@ class MainActivity : FragmentActivity() {
         }
       }
 
-  private var wearablesInitialized = false
+  /** Příznak je globální (WearablesInit) – aktivita se znovu vytváří, SDK se inicializuje jen jednou za proces. */
+  private val wearablesInitialized: Boolean
+    get() = cz.druheoci.glasses.WearablesInit.initialized
 
   private fun initWearables() {
-    if (wearablesInitialized) return
-    if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
-    Wearables.initialize(applicationContext)
-    wearablesInitialized = true
+    val wasReady = wearablesInitialized
+    if (!cz.druheoci.glasses.WearablesInit.ensure(this)) return
     vm.glasses.observe()
-    vm.glasses.handleIntent(this, intent)
+    if (!wasReady) vm.glasses.handleIntent(this, intent)
   }
 
   private fun neededPermissions(): Array<String> =
@@ -168,7 +168,9 @@ class MainActivity : FragmentActivity() {
   }
 
   override fun onDestroy() {
-    vm.attach(null)
+    // Jen pokud je připojená právě tahle instance – nová aktivita (návrat z oznámení, změna motivu)
+    // se mohla připojit dřív, než se stará zničila.
+    vm.detach(this)
     super.onDestroy()
   }
 
