@@ -2,10 +2,8 @@ package cz.druheoci.voice
 
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -67,6 +65,12 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
 
   private val mainHandler = Handler(Looper.getMainLooper())
 
+  /** Trvalý kanál pro tóny + ticho, které drží Bluetooth vzhůru; audio focus na celou interakci. */
+  private val output = AudioOutput(context)
+
+  /** Ztlumené systémové streamy kvůli pípnutí rozpoznávače Google (earcon). */
+  @Volatile private var earconsMuted = false
+
   /** SCO je zapnuté, ale ještě nevíme, jestli je zařízení opravdu aktivní. */
   @Volatile private var scoPending = false
 
@@ -115,6 +119,7 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
   @Volatile var useGlassesMic: Boolean = false
 
   fun beginInteraction() {
+    output.begin()
     if (!useGlassesMic) {
       usingSco = false
       scoPending = false
@@ -129,12 +134,8 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
   }
 
   private fun applyAudioAttributes() {
-    val attrs =
-        AudioAttributes.Builder()
-            .setUsage(if (usingSco) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_ASSISTANT)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-            .build()
-    tts.setAudioAttributes(attrs)
+    output.setVoiceCall(usingSco)
+    tts.setAudioAttributes(output.currentAttributes)
   }
 
   /**
@@ -167,12 +168,18 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
       }
 
   private fun fallBackToPhone(statusText: String) {
-    endInteraction()
+    releaseSco()
     applyAudioAttributes()
     _status.value = statusText
   }
 
+  /** Konec interakce: SCO vrátit hned, kanál s tichem a focus pustit až po ~2 s. */
   fun endInteraction() {
+    releaseSco()
+    output.endLater()
+  }
+
+  private fun releaseSco() {
     if (!usingSco) return
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
       audio.clearCommunicationDevice()
@@ -208,29 +215,22 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
 
   override suspend fun tone(tone: Tone) {
     ensureRoute()
-    val (type, ms) =
+    val pcm =
         when (tone) {
-          Tone.LISTENING -> ToneGenerator.TONE_PROP_BEEP to 150
-          Tone.GOT_IT -> ToneGenerator.TONE_PROP_ACK to 200
-          Tone.WARNING -> ToneGenerator.TONE_CDMA_HIGH_L to 700
-          Tone.SUCCESS -> ToneGenerator.TONE_CDMA_CONFIRM to 350
-          Tone.ERROR -> ToneGenerator.TONE_PROP_NACK to 300
+          Tone.LISTENING -> Tones.listening
+          Tone.GOT_IT -> Tones.gotIt
+          Tone.WARNING -> Tones.warning
+          Tone.SUCCESS -> Tones.success
+          Tone.ERROR -> Tones.error
         }
-    val stream = if (usingSco) AudioManager.STREAM_VOICE_CALL else AudioManager.STREAM_MUSIC
-    val gen = ToneGenerator(stream, 90)
-    try {
-      gen.startTone(type, ms)
-      delay(ms + 80L)
-    } finally {
-      gen.release()
-    }
+    output.play(pcm)
   }
 
   override suspend fun speak(text: String, slow: Boolean) {
     if (!ttsReady.await()) return
     ensureRoute()
     tts.setSpeechRate(if (slow) 0.75f else 0.85f)
-    tts.playSilentUtterance(300, TextToSpeech.QUEUE_ADD, null)
+    tts.playSilentUtterance(150, TextToSpeech.QUEUE_ADD, null)
     val id = UUID.randomUUID().toString()
     suspendCancellableCoroutine { cont ->
       pending[id] = cont
@@ -367,6 +367,7 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
         val startedAt = System.currentTimeMillis()
         var listening = false
         fun finish(o: Outcome) {
+          unmuteEarcons()
           if (cont.isActive) cont.resume(o)
           sr.destroy()
           if (recognizer === sr) recognizer = null
@@ -376,8 +377,13 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
               override fun onReadyForSpeech(params: Bundle?) {
                 listening = true
                 _listenState.value = ListenState.LISTENING
-                // Signál „mluvte teď“ až když rozpoznávač opravdu poslouchá.
-                beep(ToneGenerator.TONE_PROP_BEEP2, 180)
+                // Pípnutí rozpoznávače Google dohraje (ztlumené), pak teprve náš tón „mluvte teď“.
+                mainHandler.postDelayed(
+                    {
+                      unmuteEarcons()
+                      if (listening && recognizer === sr) output.enqueue(Tones.speakNow)
+                    },
+                    EARCON_GUARD_MS)
               }
 
               override fun onResults(results: Bundle) {
@@ -404,7 +410,7 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
 
               override fun onEndOfSpeech() {
                 // Krátký tón „slyšela jsem“ – uživatel ví, že může přestat mluvit.
-                beep(ToneGenerator.TONE_PROP_ACK, 90)
+                output.enqueue(Tones.heard)
               }
 
               override fun onBeginningOfSpeech() {}
@@ -428,32 +434,54 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
               putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, timeoutMs.coerceAtMost(1_500))
             }
         cont.invokeOnCancellation {
+          unmuteEarcons()
           sr.cancel()
           sr.destroy()
         }
         Log.i(TAG, "rozpoznávání: start (služba=${config.component?.packageName ?: if (config.onDevice) "on-device" else "výchozí"}, offline=${config.preferOffline}, bluetooth=$usingSco)")
-        sr.startListening(intent)
+        muteEarcons()
+        try {
+          sr.startListening(intent)
+        } catch (e: Exception) {
+          Log.w(TAG, "rozpoznávání: start selhal (${e.javaClass.simpleName})")
+          finish(Outcome.Failure(SpeechRecognizer.ERROR_CLIENT, System.currentTimeMillis() - startedAt, false))
+        }
       }
 
-  /** Krátký tón bez čekání (z callbacků rozpoznávače); stejný výstup jako řeč. */
-  private fun beep(type: Int, ms: Int) {
+  /**
+   * Rozpoznávač aplikace Google při startu pípne systémovým zvukem a ztlumí ostatní audio.
+   * Na tu chvíli ztlumíme notifikační a systémový stream (naše řeč a tóny jdou přes USAGE_ASSISTANT,
+   * tedy jinudy, takže je to neovlivní). Obnova je zaručená v [unmuteEarcons] (konec, chyba, zrušení).
+   */
+  private fun muteEarcons() {
+    if (earconsMuted) return
     try {
-      val gen = ToneGenerator(if (usingSco) AudioManager.STREAM_VOICE_CALL else AudioManager.STREAM_MUSIC, 90)
-      gen.startTone(type, ms)
-      mainHandler.postDelayed({ gen.release() }, ms + 100L)
+      for (st in EARCON_STREAMS) audio.adjustStreamVolume(st, AudioManager.ADJUST_MUTE, 0)
+      earconsMuted = true
+      Log.i(TAG, "zvuk: earcon ztlumen")
     } catch (e: Exception) {
-      Log.w(TAG, "tón selhal: ${e.javaClass.simpleName}")
+      Log.w(TAG, "zvuk: earcon nejde ztlumit (${e.javaClass.simpleName})")
     }
+  }
+
+  private fun unmuteEarcons() {
+    if (!earconsMuted) return
+    earconsMuted = false
+    for (st in EARCON_STREAMS) runCatching { audio.adjustStreamVolume(st, AudioManager.ADJUST_UNMUTE, 0) }
+    Log.i(TAG, "zvuk: earcon obnoven")
   }
 
   override fun stop() {
     tts.stop()
     recognizer?.cancel()
+    unmuteEarcons()
     _listenState.value = ListenState.IDLE
   }
 
   fun shutdown() {
-    endInteraction()
+    releaseSco()
+    unmuteEarcons()
+    output.shutdown()
     tts.shutdown()
   }
 
@@ -466,6 +494,9 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
     private const val LISTEN_GRACE_MS = 4_000L
     private const val SCO_WAIT_MS = 1_500L
     private const val SCO_SETTLE_MS = 250L
+    /** Jak dlouho po onReadyForSpeech nechat ztlumené pípnutí Googlu doznít. */
+    private const val EARCON_GUARD_MS = 300L
+    private val EARCON_STREAMS = intArrayOf(AudioManager.STREAM_NOTIFICATION, AudioManager.STREAM_SYSTEM)
 
     // Konstanty z API 31+ jako čísla, ať jdou porovnat i na starších verzích.
     private const val ERR_SERVER_DISCONNECTED = 11
