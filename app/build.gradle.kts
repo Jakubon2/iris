@@ -25,6 +25,18 @@ android {
     ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
   }
 
+  buildTypes {
+    // Menší APK pro instalaci do telefonu: R8 zmenší kód, podepsáno debug klíčem.
+    create("demo") {
+      initWith(getByName("release"))
+      isMinifyEnabled = true
+      isShrinkResources = true
+      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      signingConfig = signingConfigs.getByName("debug")
+      matchingFallbacks += listOf("release")
+    }
+  }
+
   buildFeatures { compose = true }
 
   compileOptions {
