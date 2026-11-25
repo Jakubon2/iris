@@ -1,0 +1,117 @@
+{
+  "pageNumber": 0,
+  "pageCount": 2,
+  "pageSize": 10,
+  "nextPage": 1,
+  "transactions": [
+    {
+      "entryReference": "FC-4567513951",
+      "reservationId": "498765432",
+      "amount": {
+        "value": 4520.15,
+        "currency": "CZK"
+      },
+      "creditDebitIndicator": "CRDT",
+      "status": "BOOK",
+      "bookingDate": {
+        "date": "2019-10-20"
+      },
+      "valueDate": {
+        "date": "2019-10-20"
+      },
+      "bankTransactionCode": {
+        "proprietary": {
+          "code": 10000202000,
+          "issuer": "Czech Banking Association"
+        }
+      },
+      "entryDetails": {
+        "transactionDetails": {
+          "references": {
+            "accountServicerReference": "0622510833568",
+            "endToEndIdentification": "VS0250117002/SS0000000000/KS0000",
+            "chequeNumber": "451161XXXXXX2638"
+          },
+          "amountDetails": {
+            "instructedAmount": {
+              "amount": {
+                "value": 4520.15,
+                "currency": "CZK"
+              }
+            },
+            "counterValueAmount": {
+              "amount": {
+                "value": 4520.15,
+                "currency": "CZK"
+              },
+              "currencyExchange": {
+                "sourceCurrency": "GBP",
+                "targetCurrency": "CZK",
+                "exchangeRate": 35.525
+              }
+            }
+          },
+          "charges": {
+            "bearer": "OUR"
+          },
+          "relatedParties": {
+            "debtor": {
+              "name": "Hlobil Ferdinand"
+            },
+            "debtorAccount": {
+              "identification": {
+                "iban": "CZ0827000000002108589434",
+                "other": {
+                  "identification": "000000-2108589434/0800"
+                }
+              }
+            },
+            "creditor": {
+              "name": "Hlobil Ferdinand"
+            },
+            "creditorAccount": {
+              "identification": {
+                "iban": "CZ0827000000002108589434",
+                "other": {
+                  "identification": "000000-2108589434/0800"
+                }
+              }
+            },
+            "proprietary": {
+              "party": {
+                "name": "ČS, nám. Arnošta z Pardub, Český Brod CZ"
+              }
+            }
+          },
+          "relatedAgents": {
+            "creditorAgent": {
+              "financialInstitutionIdentification": {
+                "bic": "GIBACZPXXXX"
+              }
+            },
+            "debtorAgent": {
+              "financialInstitutionIdentification": {
+                "bic": "GIBACZPXXXX"
+              }
+            }
+          },
+          "remittanceInformation": {
+            "unstructured": "faktura 12345",
+            "structured": {
+              "creditorReferenceInformation": {
+                "reference": [
+                  "VS:123456",
+                  "SS:879213546",
+                  "KS:456789"
+                ]
+              }
+            }
+          },
+          "additionalTransactionInformation": "Tuzemská odchozí úhrada",
+          "additionalRemittanceInformation": "na motorku",
+          "additionalTransactionDescription": "SEPA PŘEVOD"
+        }
+      }
+    }
+  ]
+}

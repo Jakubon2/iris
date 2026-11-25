@@ -1,0 +1,3637 @@
+openapi: 3.0.0
+info:
+  title: Premium - Accounts API
+  version: v3
+  description: >-
+    Accounts API is a HTTP-1.1 REST service that provides access to user and accounting data of Česká spořitelna, a.s. customers. It allows you to access general information about accounts, balances, transactions, statements and cards.
+
+
+    # Pricing
+
+
+    Access to Premium API is charged at 300 CZK per month for each connected account, as documented in our [pricing list](https://www.csas.cz/cs/firmy/dokumenty).
+
+
+    PLEASE NOTE: The pricing does not apply to natural persons' ("fyzická osoba (FO)") accounts.
+
+
+    # Environments
+
+
+    This API is published on these environments:
+
+
+    - sandbox `https://webapi.developers.erstegroup.com/api/csas/public/sandbox/v3/accounts`
+
+
+    - production `https://www.csas.cz/webapi/api/v3/accounts`
+
+
+    # Certificate and Signatures
+
+
+    ## Endpoint protection
+
+
+    This API does not require Certificate protection with 2-way SSL (QWAC).
+
+
+    ## Content signature
+
+
+    No content of this API needs to be signed with QSealC certificate.
+security:
+  - BearerAuth: []
+paths:
+  /my/accounts:
+    get:
+      responses:
+        "200":
+          description: OK
+          headers: {}
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponsePagination'
+                  - type: object
+                    properties:
+                      accounts:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/AccountDetail'
+              examples:
+                response:
+                  value:
+                    pageNumber: 0
+                    pageCount: 2
+                    pageSize: 10
+                    nextPage: 1
+                    accounts:
+                      - id: D2C8C1DCC51A3738538A40A4863CA288E0225E52
+                        identification:
+                          iban: CZ0708000000001019382023
+                          other: 1019382023/0800
+                        currency: CZK
+                        servicer:
+                          bankCode: "0800"
+                          countryCode: CZ
+                          bic: GIBACZPX
+                        nameI18N: Muj hlavni osobni ucet
+                        productI18N: Osobní účet ČS
+                        ownersNames:
+                          - Jiří Spokojený
+                        relationship:
+                          isOwner: true
+                        suitableScope: {}
+        "400":
+          description: Bad Request
+          headers: {}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        error:
+                          type: string
+                        scope:
+                          type: string
+              examples:
+                response:
+                  value:
+                    errors:
+                      - error: PARAMETER_INVALID
+                        scope: sort
+      summary: Get client payment accounts list
+      operationId: Get client payment accounts list
+      description: >-
+        Paginated list of client's accounts. Each account contains unique id
+        that can be used as an URI reference. For example to obtain account
+        detail.
+
+
+        *Warning*, although rarely, the account "Id" attribute can change over time, applications should bind associated persistent data to account number instead of to the account identifier.
+
+
+        * Paginated &#10004;
+
+
+        * Sortable &#10004;
+            * Fields: currency, iban, id, other
+
+        * Filtered &#x2716;
+
+
+        #### Error Codes
+
+
+        | HTTP Status Code | Error Code                                   | Explanation |
+
+        | ---------------- | -------------------------------------------- | ------- |
+
+        | 400 | PARAMETER\_INVALID | Parameter value is not valid |
+
+        | 400 | HEADER\_INVALID | Header value is not valid |
+
+        | 400 | BAD_REQUEST | Client sent bad request |
+
+        | 403 | TOKEN_INVALID | Invalid/expired access token = user is not authenticated |
+
+        | 403 | TOKEN_INVALID | Missing access token = user is not authenticated |
+
+        | 403 | CERTIFICATE_INVALID | Invalid/missing certificate = provider is not authenticated |
+
+        | 403 | KEY_UNAUTHORIZED | Using invalid web-api-key or key is missing |
+
+        | 404 | PAGE\_NOT\_FOUND | Query for a non existing page |
+
+        | 404 | NOT_FOUND | Could not find object |
+
+        | 405 | METHOD_NOT_ALLOWED | Method is not allowed |
+
+        | 412 | KEY_DISABLED| Used web-api-key exist but was disabled  |
+
+        | 429 | REQUEST_QUOTA_EXCEEDED | Exceeded hourly quota of a allowed calls |
+
+        | 500 | INTERNAL\_SERVER\_ERROR | General error on server side |
+
+        | 503 | SERVICE_UNAVAILABLE | Connection timeout, service is not available |
+      tags:
+        - Payment accounts
+      parameters:
+        - name: size
+          in: query
+          description: Pagination - Number of entries per page (max. 999)
+          required: false
+          example: "42"
+          schema:
+            type: number
+            default: 10
+        - name: page
+          in: query
+          description: Pagination - Desired page number.
+          required: false
+          example: "2"
+          schema:
+            type: number
+            default: 0
+        - name: sort
+          in: query
+          description: Comma separated list of fields that should be used for sorting
+            ordered by the importance for the sort.
+          required: false
+          example: iban
+          schema:
+            type: string
+        - name: order
+          in: query
+          description: Comma separated list of sort types. `ASC` for ascending and `DESC`
+            for descending. The order of the sort types should match the order
+            of fields in the `sort` parameter.
+          required: false
+          example: desc
+          schema:
+            type: string
+        - $ref: '#/components/parameters/WebApiKeyParam'
+  "/my/accounts/{id}/balance":
+    get:
+      responses:
+        "200":
+          description: OK
+          headers: {}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  balances:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AccountBalance'
+              examples:
+                response:
+                  value:
+                    balances:
+                      - type:
+                          codeOrProprietary:
+                            code: CLAV
+                        amount:
+                          value: 4520.15
+                          currency: CZK
+                        creditDebitIndicator: DBIT
+                        date:
+                          dateTime: 2017-05-30T05:37:30+02:00
+        "404":
+            $ref: '#/components/responses/404'
+      summary: Get account balances list
+      operationId: Get account balances list
+      description: >-
+        Obtain account balance by account id.
+
+
+        #### Error Codes
+
+
+        | HTTP Status Code | Error Code                                   | Explanation |
+
+        | ---------------- | -------------------------------------------- | ------- |
+
+        | 400 | BAD_REQUEST | Invalid/expired access token = user is not authenticated |
+
+        | 400 | HEADER\_INVALID | Header value is not valid |
+
+        | 401 | SCA\_REQUIRED | Strong customer authentication is required |
+
+        | 403 | TOKEN_INVALID | Invalid/expired access token = user is not authenticated |
+
+        | 403 | TOKEN_INVALID | Missing access token = user is not authenticated |
+
+        | 403 | CERTIFICATE_INVALID | Invalid/missing certificate = provider is not authenticated |
+
+        | 403 | KEY_UNAUTHORIZED | Using invalid web-api-key or key is missing |
+
+        | 404 | ID\_NOT\_FOUND | Invalid/ unknown account id or user has no valid rights |
+
+        | 404 | NOT_FOUND | Could not find object |
+
+        | 405 | METHOD_NOT_ALLOWED | Method is not allowed |
+
+        | 412 | KEY_DISABLED| Used web-api-key exist but was disabled  |
+
+        | 429 | REQUEST_QUOTA_EXCEEDED | Exceeded hourly quota of a allowed calls |
+
+        | 500 | INTERNAL\_SERVER\_ERROR | General error on server side |
+
+        | 503 | SERVICE_UNAVAILABLE | Connection timeout, service is not available |
+      tags:
+        - Payment accounts
+      parameters:
+        - name: id
+          in: path
+          description: Opaque system ID of the account
+          required: true
+          example: D2C8C1DCC51A3738538A40A4863CA288E0225E52
+          schema:
+            type: string
+        - $ref: '#/components/parameters/WebApiKeyParam'
+  "/my/accounts/{id}/transactions":
+    get:
+      responses:
+        "200":
+          description: OK
+          headers: {}
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponsePagination'
+                  - type: object
+                    properties:
+                      transactions:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/AccountTransaction'
+              examples:
+                response:
+                  value:
+                    pageNumber: 0
+                    pageCount: 2
+                    pageSize: 10
+                    nextPage: 1
+                    transactions:
+                      - entryReference: FC-4567513951
+                        reservationId: "498765432"
+                        amount:
+                          value: 4520.15
+                          currency: CZK
+                        creditDebitIndicator: CRDT
+                        status: BOOK
+                        bookingDate:
+                          date: 2019-10-20
+                        valueDate:
+                          date: 2019-10-20
+                        bankTransactionCode:
+                          proprietary:
+                            code: 10000202000
+                            issuer: Czech Banking Association
+                        entryDetails:
+                          transactionDetails:
+                            references:
+                              accountServicerReference: "0622510833568"
+                              endToEndIdentification: VS0250117002/SS0000000000/KS0000
+                              chequeNumber: 451161XXXXXX2638
+                            amountDetails:
+                              instructedAmount:
+                                amount:
+                                  value: 4520.15
+                                  currency: CZK
+                              counterValueAmount:
+                                amount:
+                                  value: 4520.15
+                                  currency: CZK
+                                currencyExchange:
+                                  sourceCurrency: GBP
+                                  targetCurrency: CZK
+                                  exchangeRate: 35.525
+                            charges:
+                              bearer: OUR
+                            relatedParties:
+                              debtor:
+                                name: Hlobil Ferdinand
+                              debtorAccount:
+                                identification:
+                                  iban: CZ0827000000002108589434
+                                  other:
+                                    identification: 000000-2108589434/0800
+                              creditor:
+                                name: Hlobil Ferdinand
+                              creditorAccount:
+                                identification:
+                                  iban: CZ0827000000002108589434
+                                  other:
+                                    identification: 000000-2108589434/0800
+                              proprietary:
+                                party:
+                                  name: ČS, nám. Arnošta z Pardub, Český Brod CZ
+                            relatedAgents:
+                              creditorAgent:
+                                financialInstitutionIdentification:
+                                  bic: GIBACZPXXXX
+                              debtorAgent:
+                                financialInstitutionIdentification:
+                                  bic: GIBACZPXXXX
+                            remittanceInformation:
+                              unstructured: faktura 12345
+                              structured:
+                                creditorReferenceInformation:
+                                  reference:
+                                    - VS:123456
+                                    - SS:879213546
+                                    - KS:456789
+                            additionalTransactionInformation: Tuzemská odchozí úhrada
+                            additionalRemittanceInformation: na motorku
+                            additionalTransactionDescription: SEPA PŘEVOD
+        "400":
+          description: Bad Request
+          headers: {}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        error:
+                          type: string
+                        scope:
+                          type: string
+                      required:
+                        - error
+                        - scope
+              examples:
+                response:
+                  value:
+                    errors:
+                      - error: DT01
+                        scope: "'Date from' can't be future date."
+                      - error: DT01
+                        scope: "'Date to' can't be future date."
+        "404":
+          $ref: '#/components/responses/404'
+      summary: Get overview of transactions
+      operationId: Get overview of transactions
+      description: >-
+        Paginated and optionally filtered (by dates) transaction list for given
+        account.
+
+
+        * Paginated &#10004;
+
+
+        * Sortable &#10004;
+            * Fields: bookingdate, amount
+
+        * Filtered &#10004;
+          * fromDate, toDate
+            * fromDate is not defined - only transactions for 1 month are returned (till toDate or present time)
+            * fromDate is present - transactions from  fromDate (including) till present or toDate are returned
+            * fromDate is in future - Response  400 | DT01 | [InvalidDate] Invalid date value or format
+
+        #### Using the parameters fromDate and toDate
+
+
+        When using the fromDate and toDate filter query parameters, you can specify these dates in the **YYYY-MM-DD format**. These **dates are interpreted according to the UTC (Coordinated Universal Time) time zone** by default. This means that if you are operating in a different time zone and wish to apply these filters based on your local time, you will need to adjust the dates accordingly to match UTC time.
+
+
+        For instance, let's assume you're in the **CET (Central European Time)** zone and wish to set toDate to reflect the current date in your local time. If it is currently **December 18, 2023, at 00:34 AM CET**, you need to consider the time difference between CET and UTC. Since CET is typically 1 hour ahead of UTC (this can vary with daylight saving time adjustments), it would still be **December 17, 2023, at 11:34 PM UTC**. Therefore, to accurately set toDate based on your local (CET) date and time, you should input it as **2023-12-17**, aligning with the current date and time in UTC.
+
+
+        This adjustment ensures that the API filters the data up to the end of the day on December 17, 2023, in UTC, which corresponds to the beginning of December 18, 2023, in CET. **Always account for the time difference between your local time zone and UTC** when setting these parameters to accurately reflect the desired date range.
+
+
+        #### Error Codes
+
+
+        | HTTP Status Code | Error Code                                   | Explanation |
+
+        | ---------------- | -------------------------------------------- | ------- |
+
+        | 400 | PARAMETER\_INVALID | Parameter value is not valid |
+
+        | 400 | HEADER\_INVALID | Header value is not valid |
+
+        | 400 | DT01 | [InvalidDate] Invalid date value or format |
+
+        | 400 | BAD_REQUEST | Client sent bad request |
+
+        | 400 | MAX_TRANSACTIONS_EXCEEDED | Maximum number of requested transactions exceeded |
+
+        | 401 | SCA\_REQUIRED | Strong customer authentication is required |
+
+        | 403 | TOKEN_INVALID | Invalid/expired access token = user is not authenticated |
+
+        | 403 | TOKEN_INVALID | Missing access token = user is not authenticated |
+
+        | 403 | CERTIFICATE_INVALID | Invalid/missing certificate = provider is not authenticated |
+
+        | 403 | KEY_UNAUTHORIZED | Using invalid web-api-key or key is missing |
+
+        | 404 | PAGE\_NOT\_FOUND | Query for a non existing page or maximum number of transactions exceeded|
+
+        | 404 | ID\_NOT\_FOUND | Invalid/ unknown account id or user has no valid rights |
+
+        | 404 | NOT_FOUND | Could not find object |
+
+        | 405 | METHOD_NOT_ALLOWED | Method is not allowed |
+
+        | 412 | KEY_DISABLED| Used web-api-key exist but was disabled  |
+
+        | 429 | REQUEST_QUOTA_EXCEEDED | Exceeded hourly quota of a allowed calls |
+
+        | 500 | INTERNAL\_SERVER\_ERROR | General error on server side |
+
+        | 503 | SERVICE_UNAVAILABLE | Connection timeout, service is not available |
+      tags:
+        - Payment accounts
+      parameters:
+        - name: id
+          in: path
+          description: Unique system identification of the client account
+          required: true
+          example: D2C8C1DCC51A3738538A40A4863CA288E0225E52
+          schema:
+            type: string
+        - name: fromDate
+          in: query
+          description: This parameter lets you filter transactions starting from a
+            specific day in UTC. You put the date in the format yyyy-MM-dd. You
+            can find more details in the section 'Using the parameters fromDate
+            and toDate'.
+          required: false
+          example: 2019-10-15
+          schema:
+            type: string
+        - name: toDate
+          in: query
+          description: This parameter is for filtering card transactions up to the chosen
+            day in UTC. You put the date in the format yyyy-MM-dd. You can find
+            more details in the section 'Using the parameters fromDate and
+            toDate'.
+          required: false
+          example: 2019-10-30
+          schema:
+            type: string
+        - name: size
+          in: query
+          description: Pagination - Number of entries per page (max. 200). Maximum number
+            of returned transactions is 10000, max. size*(page+1) ≤ 10000.
+          required: false
+          example: "50"
+          schema:
+            type: number
+            default: 50
+        - name: page
+          in: query
+          description: Pagination - The desired page (indexed from zero). Maximum number
+            of returned transactions is 10000, max. size*(page+1) ≤ 10000.
+          required: false
+          example: "0"
+          schema:
+            type: number
+        - name: sort
+          in: query
+          description: One single field that should be used for sorting.
+          required: false
+          example: bookingdate
+          schema:
+            type: string
+        - name: order
+          in: query
+          description: "`ASC` for ascending and `DESC` for descending."
+          required: false
+          example: desc
+          schema:
+            type: string
+        - $ref: '#/components/parameters/WebApiKeyParam'
+  "/my/accounts/{id}/statements":
+    get:
+      responses:
+        "200":
+          description: OK
+          headers: {}
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponsePagination'
+                  - type: object
+                    required:
+                      - accountStatements
+                    properties:
+                      accountStatements:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/AccountStatements'
+              examples:
+                response:
+                  value:
+                    pageNumber: 0
+                    pageCount: 2
+                    pageSize: 10
+                    nextPage: 1
+                    accountStatements:
+                      - accountStatementId: 002498aa881201c7
+                        year: 2022
+                        month: 3
+                        sequenceNumber: 1
+                        period: MONTH
+                        dateFrom: 2022-03-07
+                        dateTo: 2022-04-07
+                        formats:
+                          - availability: IMMEDIATE
+                            format: pdf
+        "400":
+          description: Bad Request
+          headers: {}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        error:
+                          type: string
+                        scope:
+                          type: string
+                      required:
+                        - error
+                        - scope
+              examples:
+                response:
+                  value:
+                    errors:
+                      - error: DT01
+                        scope: "'Date from' can't be future date."
+                      - error: DT01
+                        scope: "'Date to' can't be future date."
+        "404":
+          $ref: '#/components/responses/404'
+      summary: Get statements list
+      operationId: Get statements list
+      description: >-
+        Obtain list of statements account id.
+
+
+        * Paginated &#10004;
+
+
+        * Filtered &#10004;
+          * fromDate, toDate
+            * fromDate is not defined - statements for one month are returned (till dateTo or present time)
+            * fromDate is present - statements from  dateFrom (including) till present or dateTo are returned
+            * fromDate is in future - Response  400 | DT01 | [InvalidDate] Invalid date value or format
+
+        #### Error Codes
+
+
+        | HTTP Status Code | Error Code                                   | Explanation |
+
+        | ---------------- | -------------------------------------------- | ------- |
+
+        | 400 | PARAMETER\_INVALID | Parameter value is not valid |
+
+        | 400 | DT01 | [InvalidDate] Invalid date value or format |
+
+        | 403 | TOKEN_INVALID | Invalid/expired access token = user is not authenticated |
+
+        | 404 | PAGE\_NOT\_FOUND | Query for a non existing page or maximum number of transactions exceeded|
+
+        | 404 | ID\_NOT\_FOUND | Invalid/ unknown account id or user has no valid rights |
+
+        | 429 | REQUEST_QUOTA_EXCEEDED | Exceeded hourly quota of a allowed calls |
+
+        | 500 | INTERNAL\_SERVER\_ERROR | General error on server side |
+
+        | 503 | SERVICE_UNAVAILABLE | Connection timeout, service is not available |
+      tags:
+        - Statements
+      parameters:
+        - name: id
+          in: path
+          description: Unique system identification of the client account
+          required: true
+          example: D2C8C1DCC51A3738538A40A4863CA288E0225E52
+          schema:
+            type: string
+        - name: fromDate
+          in: query
+          description: Date from which the statement history should be obtained.
+          required: false
+          example: 2022-03-07
+          schema:
+            type: string
+        - name: toDate
+          in: query
+          description: Date to which the statement history should be obtained (including
+            this moment in time).
+          required: false
+          example: 2022-04-07
+          schema:
+            type: string
+        - name: format
+          in: query
+          description: >-
+            Selected statement format.
+
+
+            - `pdf`, `xml`, `xml-data`, `abo-standard`, `abo-internal`, `abo-standard-extended`, `abo-internal-extended`, `csv-comma`, `csv-semicolon`, `mt940`
+          required: false
+          example: pdf
+          schema:
+            type: string
+        - name: size
+          in: query
+          description: Pagination - Number of entries per page (max. 100).
+          required: false
+          example: "10"
+          schema:
+            type: number
+            default: 10
+        - name: page
+          in: query
+          description: Pagination - The desired page (indexed from zero).
+          required: false
+          example: "0"
+          schema:
+            type: number
+            default: 0
+        - $ref: '#/components/parameters/WebApiKeyParam'
+  "/my/accounts/{id}/statements/{accountStatementId}/download":
+    get:
+      responses:
+        "200":
+          description: OK
+          headers: {}
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    properties: {}
+                    description: Account statement file in selected format.
+              examples:
+                response:
+                  value:
+                    data: {}
+        "404":
+          $ref: '#/components/responses/404'
+      summary: Download statement
+      operationId: Download statement
+      description: >-
+        #### Error Codes
+
+
+        | HTTP Status Code | Error Code                                   | Explanation |
+
+        | ---------------- | -------------------------------------------- | ------- |
+
+        | 400 | PARAMETER\_INVALID | Parameter value is not valid or format is not found or unsupported|
+
+        | 403 | TOKEN_INVALID | Invalid/expired access token = user is not authenticated |
+
+        | 404 | ID\_NOT\_FOUND | Invalid/ unknown account id, account statement id or user has no valid rights |
+
+        | 429 | REQUEST_QUOTA_EXCEEDED | Exceeded hourly quota of a allowed calls |
+
+        | 500 | INTERNAL\_SERVER\_ERROR | General error on server side |
+
+        | 503 | SERVICE_UNAVAILABLE | Connection timeout, service is not available |
+
+        | 404 | PARAMETER_MISSING | Missing parameter, e. g. format is not selected |
+      tags:
+        - Statements
+      parameters:
+        - name: id
+          in: path
+          description: Unique system identification of the client account
+          required: true
+          example: D2C8C1DCC51A3738538A40A4863CA288E0225E52
+          schema:
+            type: string
+        - name: accountStatementId
+          in: path
+          description: Unique identifier of the statement.
+          required: true
+          example: 002498aa881201c7
+          schema:
+            type: string
+        - name: format
+          in: query
+          description: >-
+            Selected format of downloaded statement.
+
+
+            - `pdf`, `xml`, `xml-data`, `abo-standard`, `abo-internal`, `abo-standard-extended`, `abo-internal-extended`, `csv-comma`, `csv-semicolon`, `mt940`
+          required: true
+          example: pdf
+          schema:
+            type: string
+        - $ref: '#/components/parameters/WebApiKeyParam'
+  /my/cards:
+    get:
+      responses:
+        "200":
+          description: OK
+          headers: {}
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponsePagination'
+                  - type: object
+                    properties:
+                      cards:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/CardDetail'
+              examples:
+                response:
+                  value:
+                    pageNumber: 0
+                    pageCount: 2
+                    pageSize: 10
+                    nextPage: 1
+                    cards:
+                      - id: 5555559913DDD3E14E3B9E75CDDEB29539B18052
+                        expiryDate: 2027-01-31
+                        validFromDate: 2023-01-01
+                        cardholderName: PETR NOVÁK
+                        maskedPAN: 440579******4444
+                        cardStatus: ACTIVE
+                        virtualCard: false
+                        account:
+                          id: 1118C1DCC51A3738538A40A4863CA288E0225222
+                          bankCode: "0800"
+                          accountPrefix: "000000"
+                          accountNumber: "5523088888"
+                          iban: CZ5808000000005523088888
+                          currency: CZK
+                        activeMulticurrency: true
+                        multicurrencyAccounts:
+                          - id: 3338C1DCC51A3738538A40A4863CA288E0225444
+                            bankCode: "0800"
+                            accountPrefix: "000000"
+                            accountNumber: "3456110666"
+                            iban: CZ2508000000003456110666
+                            currency: EUR
+                        imageData:
+                          imageKey: "507"
+                          imageUrl: https://george.csas.cz/static_grg/cs/CARD_IMG/STAND_CARD_IMG/Prilohy/507_image.png
+                        limits:
+                          atmLimit: 40000
+                          posLimit: 50000
+                          ecommerceLimit: 15000
+        "400":
+          description: Bad Request
+          headers: {}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        error:
+                          type: string
+                        scope:
+                          type: string
+              examples:
+                response:
+                  value:
+                    errors:
+                      - error: PARAMETER_INVALID
+                        scope: page
+      summary: Get cards list
+      operationId: Get cards list
+      description: >-
+        Obtain list of cards with their details.
+
+
+        * Paginated &#10004;
+
+
+        * Sortable &#x2716;
+
+
+        * Filtered &#10004;
+            * Fields: accountIds, cardType
+
+        #### Error Codes
+
+
+        | HTTP Status Code | Error Code                                   | Explanation |
+
+        | ---------------- | -------------------------------------------- | ------- |
+
+        | 400 | PARAMETER\_INVALID | Parameter value is not valid |
+
+        | 403 | TOKEN_INVALID | Invalid/expired/missing access token = user is not authenticated |
+
+        | 403 | KEY_UNAUTHORIZED | Using invalid web-api-key or key is missing |
+
+        | 404 | PAGE\_NOT\_FOUND | Query for a non existing page |
+
+        | 404 | NOT_FOUND | Could not find object |
+
+        | 405 | METHOD_NOT_ALLOWED | Method is not allowed |
+
+        | 412 | KEY_DISABLED| Used web-api-key exist but was disabled  |
+
+        | 429 | REQUEST_QUOTA_EXCEEDED | Exceeded hourly quota of a allowed calls |
+
+        | 500 | INTERNAL\_SERVER\_ERROR | General error on server side |
+
+        | 503 | SERVICE_UNAVAILABLE | Connection timeout, service is not available |
+      tags:
+        - Cards
+      parameters:
+        - name: accountIds
+          in: query
+          description: Opaque system ID of the account
+          required: false
+          example: D2C8C1DCC51A3738538A40A4863CA288E0225E52,D2C8C1DCC51A3738538A40A4863CA288E08987V7
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: {}
+        - name: cardType
+          in: query
+          description: Card type. Possible value is BUSINESS_CARD.
+          required: false
+          example: BUSINESS_CARD
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: {}
+        - name: size
+          in: query
+          description: Pagination - Number of entries per page (max. 999)
+          required: false
+          example: "10"
+          schema:
+            type: number
+        - name: page
+          in: query
+          description: Pagination - Desired page number.
+          required: false
+          example: "0"
+          schema:
+            type: number
+        - $ref: '#/components/parameters/WebApiKeyParam'
+  "/my/cards/{id}":
+    get:
+      responses:
+        "200":
+          description: OK
+          headers: {}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CardDetail"
+              examples:
+                response:
+                  value:
+                    id: 5555559913DDD3E14E3B9E75CDDEB29539B18052
+                    expiryDate: 2027-01-31
+                    validFromDate: 2023-01-01
+                    cardholderName: PETR NOVÁK
+                    maskedPAN: 440579******4444
+                    cardStatus: ACTIVE
+                    virtualCard: false
+                    account:
+                      id: 1118C1DCC51A3738538A40A4863CA288E0225222
+                      bankCode: "0800"
+                      accountPrefix: "000000"
+                      accountNumber: "5523088888"
+                      iban: CZ5808000000005523088888
+                      currency: CZK
+                    activeMulticurrency: true
+                    multicurrencyAccounts:
+                      - id: 3338C1DCC51A3738538A40A4863CA288E0225444
+                        bankCode: "0800"
+                        accountPrefix: "000000"
+                        accountNumber: "3456110666"
+                        iban: CZ2508000000003456110666
+                        currency: EUR
+                    imageData:
+                      imageKey: "507"
+                      imageUrl: https://george.csas.cz/static_grg/cs/CARD_IMG/STAND_CARD_IMG/Prilohy/507_image.png
+                    limits:
+                      atmLimit: 40000
+                      posLimit: 50000
+                      ecommerceLimit: 15000
+        "400":
+          description: Bad Request
+          headers: {}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        error:
+                          type: string
+                        scope:
+                          type: string
+              examples:
+                response:
+                  value:
+                    errors:
+                      - error: ID_NOT_FOUND
+                        scope: id
+      summary: Get card detail
+      operationId: Get card detail
+      description: >-
+        Obtain card detail for a specific card.
+
+
+        #### Error Codes
+
+
+        | HTTP Status Code | Error Code                                   | Explanation |
+
+        | ---------------- | -------------------------------------------- | ------- |
+
+        | 400 | PARAMETER\_INVALID | Parameter value is not valid |
+
+        | 403 | TOKEN_INVALID | Invalid/expired/missing access token = user is not authenticated |
+
+        | 403 | KEY_UNAUTHORIZED | Using invalid web-api-key or key is missing |
+
+        | 404 | ID_NOT_FOUND | Invalid/ unknown card id or user has no valid rights |
+
+        | 404 | NOT_FOUND | Could not find object |
+
+        | 405 | METHOD_NOT_ALLOWED | Method is not allowed |
+
+        | 412 | KEY_DISABLED| Used web-api-key exist but was disabled  |
+
+        | 429 | REQUEST_QUOTA_EXCEEDED | Exceeded hourly quota of a allowed calls |
+
+        | 500 | INTERNAL\_SERVER\_ERROR | General error on server side |
+
+        | 503 | SERVICE_UNAVAILABLE | Connection timeout, service is not available |
+      tags:
+        - Cards
+      parameters:
+        - name: id
+          in: path
+          description: Unique system ID of the client's payment card
+          required: true
+          example: 5555559913DDD3E14E3B9E75CDDEB29539B18052
+          schema:
+            type: string
+        - $ref: '#/components/parameters/WebApiKeyParam'
+  "/my/cards/{id}/reservations":
+    get:
+      responses:
+        "200":
+          description: OK
+          headers: {}
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponsePagination'
+                  - type: object
+                    properties:
+                      reservations:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/CardReservation'
+              examples:
+                response:
+                  value:
+                    pageNumber: 0
+                    pageCount: 2
+                    pageSize: 10
+                    nextPage: 1
+                    reservations:
+                      - id: "853761076"
+                        reservationAmount:
+                          value: 800.15
+                          currency: CZK
+                        originalReservationAmount:
+                          value: 1000.15
+                          currency: CZK
+                        creditDebitIndicator: DBIT
+                        account:
+                          id: 1118C1DCC51A3738538A40A4863CA288E0225222
+                          iban: CZ5808000000005523088888
+                          bankCode: "0800"
+                          accountPrefix: "000000"
+                          accountNumber: "5523088888"
+                          currency: CZK
+                        startDateTime: 2023-01-26T12:46:58Z
+                        expirationDate: 2024-02-09
+                        reservationState: RESERVED
+                        reservationType: POSPAYMENT
+                        cardholderName: PETR NOVÁK
+                        maskedPAN: 440579******4444
+                        terminalId: X7MP7L5P CATI
+                        merchantInfo:
+                          merchantName: Tesco
+                          merchantAddress: Tesco, Kralupy nad Vltavou, CZ
+                          merchantId: B9NH91EMRGWXOYE
+                          merchantCategoryCode: 6011
+                          merchantShopCountry: CZ
+        "400":
+          description: Bad Request
+          headers: {}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        error:
+                          type: string
+                        scope:
+                          type: string
+              examples:
+                response:
+                  value:
+                    errors:
+                      - error: PARAMETER_INVALID
+                        scope: page
+      summary: Get card reservations
+      operationId: Get card reservations
+      description: >-
+        Obtain card reservations for a specific card.
+
+
+        * Paginated &#10004;
+
+
+        * Sortable &#x2716;
+
+
+        * Filtered &#10004;
+            * Fields: reservationState
+
+        #### Error Codes
+
+
+        | HTTP Status Code | Error Code                                   | Explanation |
+
+        | ---------------- | -------------------------------------------- | ------- |
+
+        | 400 | PARAMETER\_INVALID | Parameter value is not valid |
+
+        | 403 | TOKEN_INVALID | Invalid/expired/missing access token = user is not authenticated |
+
+        | 403 | KEY_UNAUTHORIZED | Using invalid web-api-key or key is missing |
+
+        | 404 | PAGE\_NOT\_FOUND | Query for a non existing page |
+
+        | 404 | NOT_FOUND | Could not find object |
+
+        | 405 | METHOD_NOT_ALLOWED | Method is not allowed |
+
+        | 412 | KEY_DISABLED| Used web-api-key exist but was disabled  |
+
+        | 429 | REQUEST_QUOTA_EXCEEDED | Exceeded hourly quota of a allowed calls |
+
+        | 500 | INTERNAL\_SERVER\_ERROR | General error on server side |
+
+        | 503 | SERVICE_UNAVAILABLE | Connection timeout, service is not available |
+      tags:
+        - Cards
+      parameters:
+        - name: id
+          in: path
+          description: Unique system ID of the client's payment card
+          required: true
+          example: 5555559913DDD3E14E3B9E75CDDEB29539B18052
+          schema:
+            type: string
+        - name: reservationState
+          in: query
+          description: |-
+            Status of the reservation.
+
+            - `RESERVED`, `PROCESSED`, `EXPIRED`, `CANCELLED`
+          required: false
+          example: RESERVED
+          schema:
+            type: string
+        - name: size
+          in: query
+          description: Pagination - Number of entries per page (max. 999)
+          required: false
+          example: "10"
+          schema:
+            type: number
+        - name: page
+          in: query
+          description: Pagination - Desired page number.
+          required: false
+          example: "0"
+          schema:
+            type: number
+        - $ref: '#/components/parameters/WebApiKeyParam'
+  "/my/cards/{id}/transactions":
+    get:
+      responses:
+        "200":
+          description: OK
+          headers: {}
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponsePagination'
+                  - type: object
+                    properties:
+                      transactions:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/CardTransaction'
+              examples:
+                response:
+                  value:
+                    pageNumber: 0
+                    pageCount: 2
+                    pageSize: 10
+                    nextPage: 1
+                    transactions:
+                      - id: "853761076"
+                        reservationId: "498765432"
+                        transactionAmount:
+                          value: 40.15
+                          currency: EUR
+                        accountCurrencyAmount:
+                          value: 1000.15
+                          currency: CZK
+                        creditDebitIndicator: DBIT
+                        paymentMethod: ONLINE
+                        account:
+                          id: 1118C1DCC51A3738538A40A4863CA288E0225222
+                          iban: CZ5808000000005523088888
+                          bankCode: "0800"
+                          accountPrefix: "000000"
+                          accountNumber: "5523088888"
+                          currency: CZK
+                        cardholderName: Liška Petr
+                        cardTransactionDateTime: 2023-01-26T12:46:58Z
+                        bookingDay: 2024-02-09
+                        bookingType: POSPAYMENT
+                        bookingTypeDescription: Card payment
+                        maskedPAN: 440579******4444
+                        maskedVirtualCard: 489279******8254
+                        merchantInfo:
+                          merchantName: Tesco
+                          merchantAddress: Kralupy nad Vltavou CZ
+                          merchantId: B9NH91EMRGWXOYE
+                          merchantShopCountry: CZ
+                          merchantCategoryCode: 3031
+                        remittanceInformation:
+                          constantSymbol: "1178"
+                          variableSymbol: "26023637"
+                          specificSymbol: "98782231"
+        "400":
+          description: Bad Request
+          headers: {}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        error:
+                          type: string
+                        scope:
+                          type: string
+              examples:
+                response:
+                  value:
+                    errors:
+                      - error: PARAMETER_INVALID
+                        scope: page
+      summary: Get card transactions
+      operationId: Get card transactions
+      description: >-
+        Obtain card transactions for a specific card.
+
+
+        * Paginated &#10004;
+
+
+        * Sortable &#x2716;
+
+
+        * Filtered &#10004;
+            * Fields: fromBookingDay, toBookingDay
+               * fromBookingDay is not defined - only transactions for 1 month are returned (till toBookingDay or present time)
+               * fromBookingDay is present - transactions from fromBookingDay (including) till present or toBookingDay are returned
+               * fromBookingDay is in future - Response  400 | DT01 | [InvalidDate] Invalid date value or format
+
+        #### Error Codes
+
+
+        | HTTP Status Code | Error Code                                   | Explanation |
+
+        | ---------------- | -------------------------------------------- | ------- |
+
+        | 400 | PARAMETER\_INVALID | Parameter value is not valid |
+
+        | 403 | TOKEN_INVALID | Invalid/expired/missing access token = user is not authenticated |
+
+        | 403 | KEY_UNAUTHORIZED | Using invalid web-api-key or key is missing |
+
+        | 404 | PAGE\_NOT\_FOUND | Query for a non existing page |
+
+        | 404 | NOT_FOUND | Could not find object |
+
+        | 405 | METHOD_NOT_ALLOWED | Method is not allowed |
+
+        | 412 | KEY_DISABLED| Used web-api-key exist but was disabled  |
+
+        | 429 | REQUEST_QUOTA_EXCEEDED | Exceeded hourly quota of a allowed calls |
+
+        | 500 | INTERNAL\_SERVER\_ERROR | General error on server side |
+
+        | 503 | SERVICE_UNAVAILABLE | Connection timeout, service is not available |
+      tags:
+        - Cards
+      parameters:
+        - name: id
+          in: path
+          description: Unique system ID of the client's payment card
+          required: true
+          example: 5555559913DDD3E14E3B9E75CDDEB29539B18052
+          schema:
+            type: string
+        - name: fromBookingDay
+          in: query
+          description: This parameter lets you filter card transactions starting from a
+            specific day in UTC. You put the date in the format yyyy-MM-dd.
+          required: false
+          example: 2019-10-15
+          schema:
+            type: string
+        - name: toBookingDay
+          in: query
+          description: This parameter is for filtering card transactions up to the chosen
+            day in UTC. You put the date in the format yyyy-MM-dd.
+          required: false
+          example: 2019-10-30
+          schema:
+            type: string
+        - name: size
+          in: query
+          description: Pagination - Number of entries per page (max. 200). Maximum number
+            of returned transactions is 10000, max. size*(page+1) ≤ 10000.
+          required: false
+          example: "10"
+          schema:
+            type: number
+        - name: page
+          in: query
+          description: Pagination - The desired page (indexed from zero). Maximum number
+            of returned transactions is 10000, max. size*(page+1) ≤ 10000.
+          required: false
+          example: "0"
+          schema:
+            type: number
+        - $ref: '#/components/parameters/WebApiKeyParam'
+  "/my/accounts/{id}/notification":
+    post:
+      responses:
+        "200":
+          description: OK
+          headers: {}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notification"
+              examples:
+                response:
+                  value:
+                    notificationUrl: https://www.your-URL-address.com/transaction-notification
+                    accountId: D2C8C1DCC51A3738538A40A4863CA288E0225E52
+                    notificationId: 22468790-78f4-444d-a65e-e1f17948eeb3
+        "400":
+          description: Bad Request
+          headers: {}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        error:
+                          type: string
+                        scope:
+                          type: string
+              examples:
+                response:
+                  value:
+                    errors:
+                      - error: AG01
+                        scope: User has no valid rights
+      summary: Create transaction notification
+      operationId: Create transaction notification
+      description: >-
+        ### Error Codes
+
+
+        Errors during activating notifications
+
+        | HTTP Status Code | Error Code | Explanation |
+
+        | ---------------- | -------------------------------------------- | ------- |
+
+        | 400 | AG01          | User has no valid rights|
+
+        | 400 | ID_NOT_FOUND  | The provided ID does not exist |
+
+        | 400 | FIELD_INVALID | Field is invalid |
+
+        | 400 | FIELD_MISSING | Field is mandatory |
+
+        | 400 | PARAMETER_INVALID | Parameter is invalid |
+
+        | 400 | NOTIFICATION_COUNT_LIMIT_EXCEEDED | The maximum number of activated notifications per account, user, and app is 10 |
+      tags:
+        - Transaction notifications
+      parameters:
+        - name: id
+          in: path
+          description: Unique system identification of the client account
+          required: true
+          example: D2C8C1DCC51A3738538A40A4863CA288E0225E52
+          schema:
+            type: string
+        - $ref: '#/components/parameters/WebApiKeyParam'
+        - $ref: '#/components/parameters/ContentTypeParam'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationRequest"
+    get:
+      responses:
+        "200":
+          description: OK
+          headers: {}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  notifications:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Notification'
+        "400":
+          description: Bad Request
+          headers: {}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        error:
+                          type: string
+                        scope:
+                          type: string
+              examples:
+                response:
+                  value:
+                    errors:
+                      - error: AG01
+                        scope: User has no valid rights
+      summary: List of transaction notifications
+      operationId: List of transaction notifications
+      description: >-
+        List of transaction notifications
+        
+        
+        ### Error Codes
+
+
+        Errors during viewing notification settings
+
+        | HTTP Status Code | Error Code | Explanation |
+
+        | ---------------- | -------------------------------------------- | ------- |
+
+        | 400 | AG01          | User has no valid rights|
+
+        | 400 | ID_NOT_FOUND  | The provided ID does not exist |
+
+        | 400 | PARAMETER_INVALID | Parameter is invalid |
+      tags:
+        - Transaction notifications
+      parameters:
+        - name: id
+          in: path
+          description: Unique system identification of the client account
+          required: true
+          example: D2C8C1DCC51A3738538A40A4863CA288E0225E52
+          schema:
+            type: string
+        - $ref: '#/components/parameters/WebApiKeyParam'
+  "/my/accounts/{id}/notification/{notificationId}":
+    delete:
+      responses:
+        "204":
+          description: No Content
+          headers: {}
+        "400":
+          description: Bad Request
+          headers: {}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        error:
+                          type: string
+                        scope:
+                          type: string
+              examples:
+                response:
+                  value:
+                    errors:
+                      - error: AG01
+                        scope: User has no valid rights
+      summary: Delete transaction notification
+      operationId: Delete transaction notification
+      description: >-
+        ### Error Codes
+
+
+        Errors during deactivating notifications
+
+        | HTTP Status Code | Error Code | Explanation |
+
+        | ---------------- | -------------------------------------------- | ------- |
+
+        | 400 | AG01          | User has no valid rights|
+
+        | 400 | ID_NOT_FOUND  | The provided ID does not exist |
+
+        | 400 | PARAMETER_INVALID | Parameter is invalid |
+      tags:
+        - Transaction notifications
+      parameters:
+        - name: id
+          in: path
+          description: Unique system identification of the client account
+          required: true
+          example: D2C8C1DCC51A3738538A40A4863CA288E0225E52
+          schema:
+            type: string
+        - name: notificationId
+          in: path
+          description: Unique Notification ID (UUID4)
+          required: true
+          example: 22468790-78f4-444d-a65e-e1f17948eeb3
+          schema:
+            type: string
+        - $ref: '#/components/parameters/WebApiKeyParam'
+  /your-URL-address/transaction-notification:
+    post:
+      responses:
+        "200":
+          description: OK
+          headers: {}
+      summary: Send transaction notification
+      operationId: Send transaction notification
+      description: This endpoint describes how we send the notification to your notification URL. This will be the notificationURL you registered with us when creating the notification. You will need to implement this endpoint on your end and we will call it once there is a new transaction. In case our attempt to send a notification fails, we will try to resend it multiple times. Please note that in case of an outage on our side, we send notification retroactively, up to four hours old. The request headers you will receive will include a fingerprint header which contains a signed JWT token. You can use it to verify the notification was sent by CSAS by using the certificate from the GET Certificate endpoint described at Reference "Certificate". Please note that in the Notification URL, we only support HTTPS, in other words port 443.
+      tags:
+        - Transaction notifications
+      parameters:
+        - name: fingerprint
+          in: header
+          description: Fingerprint containing a signed JWT token
+          required: true
+          example: eyJhbGciOiJSUzUxMiJ9.eyJub3RpZmljYXRpb25Cb2R5Ijp7ImFtb3VudCI6eyJjdXJyZW5jeSI6IkNaSyIsInZhbHVlIjotNDUyMC4xNX0sInJlc2VydmF0aW9uSWQiOiI0OTg3NjU0MzIiLCJiYW5rVHJhbnNhY3Rpb25Db2RlIjp7InByb3ByaWV0YXJ5Ijp7ImNvZGUiOjEwMDAwMjAyMDAwLCJpc3N1ZXIiOiJDemVjaCBCYW5raW5nIEFzc29jaWF0aW9uIn19LCJib29raW5nRGF0ZSI6eyJkYXRlIjoiMjAxOS0xMC0yMCJ9LCJ2YWx1ZURhdGUiOnsiZGF0ZSI6IjIwMTktMTAtMjAifSwiZW50cnlEZXRhaWxzIjp7InRyYW5zYWN0aW9uRGV0YWlscyI6eyJyZWZlcmVuY2VzIjp7ImFjY291bnRTZXJ2aWNlclJlZmVyZW5jZSI6IjA2MjI1MTA4MzM1NjgiLCJjaGVxdWVOdW1iZXIiOiI0NTExNjFYWFhYWFgyNjM4IiwiZW5kVG9FbmRJZGVudGlmaWNhdGlvbiI6IlZTMDI1MDExNzAwMlwvU1MwMDAwMDAwMDAwXC9LUzAwMDAifSwicmVsYXRlZEFnZW50cyI6eyJjcmVkaXRvckFnZW50Ijp7ImZpbmFuY2lhbEluc3RpdHV0aW9uSWRlbnRpZmljYXRpb24iOnsiYmljIjoiR0lCQUNaUFhYWFgifX0sImRlYnRvckFnZW50Ijp7ImZpbmFuY2lhbEluc3RpdHV0aW9uSWRlbnRpZmljYXRpb24iOnsiYmljIjoiR0lCQUNaUFhYWFgifX19LCJyZW1pdHRhbmNlSW5mb3JtYXRpb24iOnsidW5zdHJ1Y3R1cmVkIjoic2VuZGVyUmVmZXJlbmNlXFw6bmEgbW90b3JrdVxcfHJlY2VpdmVyUmVmZXJlbmNlXFw6ZmFrdHVyYSAxMjM0NSIsInN0cnVjdHVyZWQiOnsiY3JlZGl0b3JSZWZlcmVuY2VJbmZvcm1hdGlvbiI6eyJyZWZlcmVuY2UiOlsiVlM6MTIzNDU2IiwiU1M6ODc5MjEzNTQ2IiwiS1M6NDU2Nzg5Il19fX0sImFkZGl0aW9uYWxUcmFuc2FjdGlvbkluZm9ybWF0aW9uIjoiODIwMTcwMTA2OTU5NSBCSUM6IEdJQkFDWlBYWFhYOyAjNzFBIyBTSEEgWkFMT0hBIERMRSBTTUxPVVZZIE8gRE9EQVZLQUNILHphbG9oYSBkbGUgc21sb3V2eSBvIGRvZGF2a2FjaCBjLiA0NTY3OFwvMjAxNyxWUzAyNTAxMTcwMDJcL1NTMDAwMDAwMDAwMFwvS1MwMDAwU0VQQSBwcmV2b2QiLCJyZWxhdGVkUGFydGllcyI6eyJkZWJ0b3JBY2NvdW50Ijp7ImlkZW50aWZpY2F0aW9uIjp7Im90aGVyIjp7ImlkZW50aWZpY2F0aW9uIjoiMDAwMDAwLTIxMDg1ODk0MzRcLzA4MDAifSwiaWJhbiI6IkNaMDgyNzAwMDAwMDAwMjEwODU4OTQzNCJ9fSwiZGVidG9yIjp7Im5hbWUiOiJIbG9iaWwgRmVyZGluYW5kIn0sImNyZWRpdG9yQWNjb3VudCI6eyJpZGVudGlmaWNhdGlvbiI6eyJvdGhlciI6eyJpZGVudGlmaWNhdGlvbiI6IjAwMDAwMC0yMTA4NTg5NDM0XC8wODAwIn0sImliYW4iOiJDWjA4MjcwMDAwMDAwMDIxMDg1ODk0MzQifX0sImNyZWRpdG9yIjp7Im5hbWUiOiJIbG9iaWwgRmVyZGluYW5kIn19LCJhbW91bnREZXRhaWxzIjp7ImNvdW50ZXJWYWx1ZUFtb3VudCI6eyJhbW91bnQiOnsiY3VycmVuY3kiOiJDWksiLCJ2YWx1ZSI6LTQ1MjAuMTV9LCJjdXJyZW5jeUV4Y2hhbmdlIjp7InRhcmdldEN1cnJlbmN5IjoiQ1pLIiwiZXhjaGFuZ2VSYXRlIjozNS41MjUsInNvdXJjZUN1cnJlbmN5IjoiR0JQIn19LCJpbnN0cnVjdGVkQW1vdW50Ijp7ImFtb3VudCI6eyJjdXJyZW5jeSI6IkNaSyIsInZhbHVlIjotNDUyMC4xNX19fX19LCJjcmVkaXREZWJpdEluZGljYXRvciI6IkRCSVQiLCJlbnRyeVJlZmVyZW5jZSI6IkZDLTQ1Njc1MTM5NTEiLCJzdGF0dXMiOiJCT09LIn0sIm5vbmNlIjoiNWQ0NDU5N2QtMTkxMi00MzdhLTlmMGItODc5OGQwZTFlMDViIiwidGltZXN0YW1wIjoiMTcyMDY4NjMyNiJ9.OUyFMEe8ucOgxRnG9DYbKj_ONoCRDxNnSc1tzhpiSA8DFwQB_KgDhcU6F87wYZBrdsST_KcCMDf1x8gHMc-J40DsDdWyAfIuTMqEE1UNUnFN0IPIz5gd1dEs5PZxTq6PCtARh0VAWf_e5o5qa6ANKwA8McmNst-IV96gxoVDTUQFRvEZsVeiQBKMiM5J4oShiS-Jfa6lEK9HTD5kE1nrVJs5D-2OHFxOg_siCUf6-2gSq_HKA8kf3nZQmKY3RlV-ygCmnWff7lp2bNbIp9R-91Ne3kGMHJlyeEctVUJ_wzouUwka9nwjFSbrMqUS7xC6cDiKTefSwIY5_vhl9YtmHw
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountTransactionNotification"
+  "/my/cards/{id}/reservations/notification":
+    post:
+      responses:
+        "200":
+          description: OK
+          headers: {}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CardNotification"
+              examples:
+                response:
+                  value:
+                    notificationUrl: https://www.your-URL-address.com/reservation-notification
+                    cardId: D2C8C1DCC51A3738538A40A4863CA288E0225E52
+                    notificationId: 22468790-78f4-444d-a65e-e1f17948eeb3
+        "400":
+          description: Bad Request
+          headers: {}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        error:
+                          type: string
+                        scope:
+                          type: string
+              examples:
+                response:
+                  value:
+                    errors:
+                      - error: AG01
+                        scope: User has no valid rights
+      summary: Create card notification
+      operationId: Create card notification
+      description: >-
+        Create card notification
+        
+        
+        ### Error Codes
+
+
+        Errors during activating notifications
+
+        | HTTP Status Code | Error Code | Explanation |
+
+        | ---------------- | -------------------------------------------- | ------- |
+
+        | 400 | AG01          | User has no valid rights|
+
+        | 400 | ID_NOT_FOUND  | The provided ID does not exist |
+
+        | 400 | FIELD_INVALID | Field is invalid |
+
+        | 400 | FIELD_MISSING | Field is mandatory |
+
+        | 400 | PARAMETER_INVALID | Parameter is invalid |
+
+        | 400 | NOTIFICATION_COUNT_LIMIT_EXCEEDED | The maximum number of activated notifications per card, user, and app is 10 |
+      tags:
+        - Card notifications
+      parameters:
+        - name: id
+          in: path
+          description: Unique system ID of the client's payment card; object id from List
+            of cards, endpoint CardDetail
+          required: true
+          example: D2C8C1DCC51A3738538A40A4863CA288E0225E52
+          schema:
+            type: string
+        - $ref: '#/components/parameters/WebApiKeyParam'
+        - $ref: '#/components/parameters/ContentTypeParam'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CardNotificationRequest"
+    get:
+      responses:
+        "200":
+          description: OK
+          headers: { }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  notifications:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        notificationUrl:
+                          type: string
+                        cardId:
+                          type: string
+                        notificationId:
+                          type: string
+              examples:
+                response:
+                  value:
+                    notifications:
+                      - notificationUrl: https://www.your-URL-address.com/reservation-notification
+                        cardId: D2C8C1DCC5174P38538A40A4863CA288E0225E52
+                        notificationId: 22468790-78f4-444d-a65e-e1f17948eeb3
+        "400":
+          description: Bad Request
+          headers: { }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        error:
+                          type: string
+                        scope:
+                          type: string
+              examples:
+                response:
+                  value:
+                    errors:
+                      - error: AG01
+                        scope: User has no valid rights
+      summary: List of card notifications
+      operationId: List of card notifications
+      description: >-
+        List of card notifications
+
+
+        ### Error Codes
+
+
+        Errors during viewing notification settings
+
+        | HTTP Status Code | Error Code | Explanation |
+
+        | ---------------- | -------------------------------------------- | ------- |
+
+        | 400 | AG01          | User has no valid rights|
+
+        | 400 | ID_NOT_FOUND  | The provided ID does not exist |
+
+        | 400 | PARAMETER_INVALID | Parameter is invalid |
+      tags:
+        - Card notifications
+      parameters:
+        - name: id
+          in: path
+          description: Unique system ID of the client's payment card
+          required: true
+          example: D2C8C1DCC51A3738538A40A4863CA288E0225E52
+          schema:
+            type: string
+        - $ref: '#/components/parameters/WebApiKeyParam'
+  "/my/cards/{id}/reservations/notification/{notificationId}":
+    delete:
+      responses:
+        "204":
+          description: No Content
+          headers: {}
+        "400":
+          description: Bad Request
+          headers: {}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        error:
+                          type: string
+                        scope:
+                          type: string
+              examples:
+                response:
+                  value:
+                    errors:
+                      - error: AG01
+                        scope: User has no valid rights
+      summary: Delete card notification
+      operationId: Delete card notification
+      description: >-
+        ### Error Codes
+
+
+        Errors during deactivating notifications
+
+        | HTTP Status Code | Error Code | Explanation |
+
+        | ---------------- | -------------------------------------------- | ------- |
+
+        | 400 | AG01          | User has no valid rights|
+
+        | 400 | ID_NOT_FOUND  | The provided ID does not exist |
+
+        | 400 | PARAMETER_INVALID | Parameter is invalid |
+      tags:
+        - Card notifications
+      parameters:
+        - name: id
+          in: path
+          description: Unique system ID of the client's payment card
+          required: true
+          example: D2C8C1DCC51A3738538A40A4863CA288E0225E52
+          schema:
+            type: string
+        - name: notificationId
+          in: path
+          description: Unique Notification ID (UUID4)
+          required: true
+          example: 22468790-78f4-444d-a65e-e1f17948eeb3
+          schema:
+            type: string
+        - $ref: '#/components/parameters/WebApiKeyParam'
+  /your-URL-address/reservation-notification:
+    post:
+      responses:
+        "200":
+          description: OK
+          headers: {}
+      summary: Send card notification
+      operationId: Send card notification
+      description: This endpoint describes how we send the notification to your notification URL. This will be the notificationURL you registered with us when creating the notification. You will need to implement this endpoint on your end and we will call it once there is a new card reservation. In case our attempt to send a notification fails, we will try to resend it multiple times. Please note that in case of an outage on our side, we send notification retroactively, up to four hours old. The request headers you will receive will include a fingerprint header which contains a signed JWT token. You can use it to verify the notification was sent by CSAS by using the certificate from the GET Certificate endpoint described below. Please note that in the Notification URL, we only support HTTPS, in other words port 443.
+      tags:
+        - Card notifications
+      parameters:
+        - name: fingerprint
+          in: header
+          description: Fingerprint containing a signed JWT token
+          required: false
+          example: eyJhbGciOiJSUzUxMiJ9.eyJub3RpZmljYXRpb25Cb2R5Ijp7ImFtb3VudCI6eyJjdXJyZW5jeSI6IkNaSyIsInZhbHVlIjotNDUyMC4xNX0sInJlc2VydmF0aW9uSWQiOiI0OTg3NjU0MzIiLCJiYW5rVHJhbnNhY3Rpb25Db2RlIjp7InByb3ByaWV0YXJ5Ijp7ImNvZGUiOjEwMDAwMjAyMDAwLCJpc3N1ZXIiOiJDemVjaCBCYW5raW5nIEFzc29jaWF0aW9uIn19LCJib29raW5nRGF0ZSI6eyJkYXRlIjoiMjAxOS0xMC0yMCJ9LCJ2YWx1ZURhdGUiOnsiZGF0ZSI6IjIwMTktMTAtMjAifSwiZW50cnlEZXRhaWxzIjp7InRyYW5zYWN0aW9uRGV0YWlscyI6eyJyZWZlcmVuY2VzIjp7ImFjY291bnRTZXJ2aWNlclJlZmVyZW5jZSI6IjA2MjI1MTA4MzM1NjgiLCJjaGVxdWVOdW1iZXIiOiI0NTExNjFYWFhYWFgyNjM4IiwiZW5kVG9FbmRJZGVudGlmaWNhdGlvbiI6IlZTMDI1MDExNzAwMlwvU1MwMDAwMDAwMDAwXC9LUzAwMDAifSwicmVsYXRlZEFnZW50cyI6eyJjcmVkaXRvckFnZW50Ijp7ImZpbmFuY2lhbEluc3RpdHV0aW9uSWRlbnRpZmljYXRpb24iOnsiYmljIjoiR0lCQUNaUFhYWFgifX0sImRlYnRvckFnZW50Ijp7ImZpbmFuY2lhbEluc3RpdHV0aW9uSWRlbnRpZmljYXRpb24iOnsiYmljIjoiR0lCQUNaUFhYWFgifX19LCJyZW1pdHRhbmNlSW5mb3JtYXRpb24iOnsidW5zdHJ1Y3R1cmVkIjoic2VuZGVyUmVmZXJlbmNlXFw6bmEgbW90b3JrdVxcfHJlY2VpdmVyUmVmZXJlbmNlXFw6ZmFrdHVyYSAxMjM0NSIsInN0cnVjdHVyZWQiOnsiY3JlZGl0b3JSZWZlcmVuY2VJbmZvcm1hdGlvbiI6eyJyZWZlcmVuY2UiOlsiVlM6MTIzNDU2IiwiU1M6ODc5MjEzNTQ2IiwiS1M6NDU2Nzg5Il19fX0sImFkZGl0aW9uYWxUcmFuc2FjdGlvbkluZm9ybWF0aW9uIjoiODIwMTcwMTA2OTU5NSBCSUM6IEdJQkFDWlBYWFhYOyAjNzFBIyBTSEEgWkFMT0hBIERMRSBTTUxPVVZZIE8gRE9EQVZLQUNILHphbG9oYSBkbGUgc21sb3V2eSBvIGRvZGF2a2FjaCBjLiA0NTY3OFwvMjAxNyxWUzAyNTAxMTcwMDJcL1NTMDAwMDAwMDAwMFwvS1MwMDAwU0VQQSBwcmV2b2QiLCJyZWxhdGVkUGFydGllcyI6eyJkZWJ0b3JBY2NvdW50Ijp7ImlkZW50aWZpY2F0aW9uIjp7Im90aGVyIjp7ImlkZW50aWZpY2F0aW9uIjoiMDAwMDAwLTIxMDg1ODk0MzRcLzA4MDAifSwiaWJhbiI6IkNaMDgyNzAwMDAwMDAwMjEwODU4OTQzNCJ9fSwiZGVidG9yIjp7Im5hbWUiOiJIbG9iaWwgRmVyZGluYW5kIn0sImNyZWRpdG9yQWNjb3VudCI6eyJpZGVudGlmaWNhdGlvbiI6eyJvdGhlciI6eyJpZGVudGlmaWNhdGlvbiI6IjAwMDAwMC0yMTA4NTg5NDM0XC8wODAwIn0sImliYW4iOiJDWjA4MjcwMDAwMDAwMDIxMDg1ODk0MzQifX0sImNyZWRpdG9yIjp7Im5hbWUiOiJIbG9iaWwgRmVyZGluYW5kIn19LCJhbW91bnREZXRhaWxzIjp7ImNvdW50ZXJWYWx1ZUFtb3VudCI6eyJhbW91bnQiOnsiY3VycmVuY3kiOiJDWksiLCJ2YWx1ZSI6LTQ1MjAuMTV9LCJjdXJyZW5jeUV4Y2hhbmdlIjp7InRhcmdldEN1cnJlbmN5IjoiQ1pLIiwiZXhjaGFuZ2VSYXRlIjozNS41MjUsInNvdXJjZUN1cnJlbmN5IjoiR0JQIn19LCJpbnN0cnVjdGVkQW1vdW50Ijp7ImFtb3VudCI6eyJjdXJyZW5jeSI6IkNaSyIsInZhbHVlIjotNDUyMC4xNX19fX19LCJjcmVkaXREZWJpdEluZGljYXRvciI6IkRCSVQiLCJlbnRyeVJlZmVyZW5jZSI6IkZDLTQ1Njc1MTM5NTEiLCJzdGF0dXMiOiJCT09LIn0sIm5vbmNlIjoiNWQ0NDU5N2QtMTkxMi00MzdhLTlmMGItODc5OGQwZTFlMDViIiwidGltZXN0YW1wIjoiMTcyMDY4NjMyNiJ9.OUyFMEe8ucOgxRnG9DYbKj_ONoCRDxNnSc1tzhpiSA8DFwQB_KgDhcU6F87wYZBrdsST_KcCMDf1x8gHMc-J40DsDdWyAfIuTMqEE1UNUnFN0IPIz5gd1dEs5PZxTq6PCtARh0VAWf_e5o5qa6ANKwA8McmNst-IV96gxoVDTUQFRvEZsVeiQBKMiM5J4oShiS-Jfa6lEK9HTD5kE1nrVJs5D-2OHFxOg_siCUf6-2gSq_HKA8kf3nZQmKY3RlV-ygCmnWff7lp2bNbIp9R-91Ne3kGMHJlyeEctVUJ_wzouUwka9nwjFSbrMqUS7xC6cDiKTefSwIY5_vhl9YtmHw
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CardReservationNotification"
+  /.well-known/jwks:
+    get:
+      responses:
+        "200":
+          description: OK
+          headers: {}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Jwks'
+              example:
+                keys:
+                  - kty: RSA
+                    "x5t#S256": "2HuE7VVZ8W17B2_6ef7rADij9uVhm4PDtCaBe4rxvT8"
+                    e: AQAB
+                    use: sig
+                    kid: "12064679"
+                    x5c:
+                      - >-
+                        MIIImzCCBoOgAwIBAgIEALgXpzANBgkqhkiG9w0BAQsFADB/MQswCQYDVQQGEwJDWjEoMCYGA1UEAwwfSS5DQSBRdWFsaWZpZWQgMiBDQS9SU0EgMDIvMjAxNjEtMCsGA1UECgwkUHJ2bsOtIGNlcnRpZmlrYcSNbsOtIGF1dG9yaXRhLCBhLnMuMRcwFQYDVQQFEw5OVFJDWi0yNjQzOTM5NTAeFw0yMjEwMTAxMjUyMjRaFw0yMzEwMTAxMjUyMjRaMIHgMRgwFgYDVQQDDA9xc2VhbF9jc2FzX3Rlc3QxEDAOBgNVBAcMB1ByYWhhIDQxHTAbBgNVBAgMFEhsYXZuw60gbcSbc3RvIFByYWhhMQswCQYDVQQGEwJDWjEiMCAGA1UECgwZxIxlc2vDoSBzcG/FmWl0ZWxuYSwgYS5zLjEcMBoGA1UECQwTT2xicmFjaHRvdmEgMTkyOS82MjEOMAwGA1UEEQwFMTQwMDAxGzAZBgNVBGEMElBTRENaLUNOQi00NTI0NDc4MjEXMBUGA1UEBRMOSUNBIC0gMTA2NTk1NzUwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDs1AXZQCZedgNdwc/Ik4tw71lXQGuH6dSpyYQXm+LLCvgXpiutGYEPJ5aYAqXcp146KkEehB44IJPeI7gs6sGq2btFVzcbMwqtCkar6mfG1N/kQVc0skVpw0LvgZPI5ErosIEWIDrFoCbuardltG2YBjUPQQDZjIsEgBqKAHR1lEqdEwmINk3N5tmyFfV9/GqNQeLSoiN7Ty+sBfsaqk6oMulmZ8tKgtppCryv8kkkFsvoike5E9mbk6Da0ZzuYQ27V4j46T9I1aMfqjw/7YSwohKnx/eMkG/iTTEwjQzYOy0LTXJB1ETVFjB34ZWkvP8HW0+MT8ri/tr3/HDlWr+1AgMBAAGjggO7MIIDtzAjBgNVHREEHDAaoBgGCisGAQQBgbhIBAagCgwIMTA2NTk1NzUwDgYDVR0PAQH/BAQDAgbAMAkGA1UdEwQCMAAwggEjBgNVHSAEggEaMIIBFjCCAQcGDSsGAQQBgbhICgEiAgEwgfUwHQYIKwYBBQUHAgEWEWh0dHA6Ly93d3cuaWNhLmN6MIHTBggrBgEFBQcCAjCBxgyBw1RlbnRvIGt2YWxpZmlrb3ZhbnkgY2VydGlmaWthdCBwcm8gZWxla3Ryb25pY2tvdSBwZWNldCBieWwgdnlkYW4gdiBzb3VsYWR1IHMgbmFyaXplbmltIEVVIGMuIDkxMC8yMDE0LlRoaXMgaXMgYSBxdWFsaWZpZWQgY2VydGlmaWNhdGUgZm9yIGVsZWN0cm9uaWMgc2VhbCBhY2NvcmRpbmcgdG8gUmVndWxhdGlvbiAoRVUpIE5vIDkxMC8yMDE0LjAJBgcEAIvsQAEBMIGPBgNVHR8EgYcwgYQwKqAooCaGJGh0dHA6Ly9xY3JsZHAxLmljYS5jei8ycWNhMTZfcnNhLmNybDAqoCigJoYkaHR0cDovL3FjcmxkcDIuaWNhLmN6LzJxY2ExNl9yc2EuY3JsMCqgKKAmhiRodHRwOi8vcWNybGRwMy5pY2EuY3ovMnFjYTE2X3JzYS5jcmwwgf8GCCsGAQUFBwEDBIHyMIHvMAgGBgQAjkYBATBXBgYEAI5GAQUwTTAtFidodHRwczovL3d3dy5pY2EuY3ovWnByYXZ5LXByby11eml2YXRlbGUTAmNzMBwWFmh0dHBzOi8vd3d3LmljYS5jei9QRFMTAmVuMBMGBgQAjkYBBjAJBgcEAI5GAQYCMHUGBgQAgZgnAjBrMEwwEQYHBACBmCcBAQwGUFNQX0FTMBEGBwQAgZgnAQIMBlBTUF9QSTARBgcEAIGYJwEDDAZQU1BfQUkwEQYHBACBmCcBBAwGUFNQX0lDDBNDemVjaCBOYXRpb25hbCBCYW5rDAZDWi1DTkIwZQYIKwYBBQUHAQEEWTBXMCoGCCsGAQUFBzAChh5odHRwOi8vcS5pY2EuY3ovMnFjYTE2X3JzYS5jZXIwKQYIKwYBBQUHMAGGHWh0dHA6Ly9vY3NwLmljYS5jei8ycWNhMTZfcnNhMB8GA1UdIwQYMBaAFHSCCJHj2WRocYXW6zHkct+LJrFtMB0GA1UdDgQWBBTzwl5ARKW7eImBhfHRKO46AE68BTATBgNVHSUEDDAKBggrBgEFBQcDBDANBgkqhkiG9w0BAQsFAAOCAgEALzKxyXfaOhsyz4TyQEFcrFnTX+lX2uaUXtJiaDqy1lAokEAsYkCYofH7jlXURfrvy3XSGkvq/mTyp6A7gxVKPYOQn5Jn9QNwSb4hFIZm+l5zSI2O65W7cQKTJxa34E5SNr5uz3dte6YQO26ln9tNmwPmU2iv7ux51/Mjp4Ta2qNbD27g5BMG7EIWeq74y/arr4FJcq7o5QLgc9BzOI5u0IpAnETe2dStYjNWQeTkCzi8UEXvvL+piDu7xdRCy2GSMTKyXeDzimjpzmZ2pzrIsNnLTtjKaHBiV6HBN8ydQ9nGANJXsyqbKf38NGSdCCykgUfPyO2t4vG7UzA1iBJcTpCt/knoIdeYQcB4GJusfZzCMo6omuJbKZkA5Bom6CQqdOAUtdIhthcVAzYG3OOc0yVKj2n/sSgLpbrgX6m0kJd3Nr0HlRy9PdqgU0+MNsLwIK8HTwdQm8HAJd8UfxUfKGr1lSMwVExZy27n9Om3eGB8ojjFEaKqzzXKlGKksvkUI72rbVSjRc4WKFZig8htWp5UJbU6rru53/JMrtn6ntL9XHv5eqJMjO6boanzeWcEjEPwuXGmCpkrw70NbRGtJwFeMOQ52Jc6XbWxEb40RMI9QT4y7pClMbHWTaD+hMxCLl3oHcqrPM794gzD7y5FDjzmxcYSqzBtv0z0+Lhcehs=
+                    n: >-
+                      7NQF2UAmXnYDXcHPyJOLcO9ZV0Brh-nUqcmEF5viywr4F6YrrRmBDyeWmAKl3KdeOipBHoQeOCCT3iO4LOrBqtm7RVc3GzMKrQpGq-pnxtTf5EFXNLJFacNC74GTyORK6LCBFiA6xaAm7mq3ZbRtmAY1D0EA2YyLBIAaigB0dZRKnRMJiDZNzebZshX1ffxqjUHi0qIje08vrAX7GqpOqDLpZmfLSoLaaQq8r_JJJBbL6IpHuRPZm5Og2tGc7mENu1eI-Ok_SNWjH6o8P-2EsKISp8f3jJBv4k0xMI0M2DstC01yQdRE1RYwd-GVpLz_B1tPjE_K4v7a9_xw5Vq_tQ
+
+      summary: Get certificate
+      operationId: Get certificate
+      description: Once you receive the notification, you can confirm the sender's
+        identity with the fingerprint header by using the certificate from the
+        GET Certificate endpoint.
+      tags:
+        - Certificate for notification verification
+      parameters:
+        - $ref: '#/components/parameters/WebApiKeyParam'
+tags:
+  - name: Payment accounts
+    description: Information about client payments accounts such as list of account,
+      balances or transaction history.
+  - name: Statements
+    description: >-
+      Resource for obtaining a list of statements for an account and downloading
+      a statement in available formats.
+
+
+      Supported statement formats:
+
+
+      - **George**: PDF, ABO, CSV ([more details about data statements structure](https://www.csas.cz/cs/dokumenty-ke-stazeni#/995/George)).
+
+
+      - **Business 24**: PDF, XML, MT940, ABO ([more details about data statements structure](https://www.csas.cz/cs/dokumenty-ke-stazeni#/175/BUSINESS-24)).
+
+
+      - **George Business**: PDF, XML, MT940, ABO, CSV ([more details about data statements structure](https://www.csas.cz/cs/dokumenty-ke-stazeni#/1478/George-Business)).
+  - name: Cards
+    description: >-
+      Resource for obtaining a list of payment cards, their detail, card
+      reservations and transactions as well as notifications about card
+      reservations.
+
+
+      **PLEASE NOTE: In order to receive information about multicurrency accounts, all accounts must be enrolled/consented in the API. For example, client with a CZK master account and connected EUR and USD multicurrency accounts will have to enroll all of these accounts for the required information to be returned in card endpoints.**
+  - name: Transaction notifications
+    description: >-
+      You can create notifications for all of your enrolled accounts to get informed about incoming and outgoing transactions.
+
+      This way, there is no need to call the GET Transactions endpoint to learn about new transactions as often. We still recommend cross-checking received notification against transaction history or statements for example once a day.
+
+
+      First, there are three endpoints for managing notifications - create, delete, list. Once a notification is created, you can delete it or get a list of existing notifications.
+
+      After you create a notification, you need to implement another endpoint on your end which we will call when there is a new transaction.
+
+      The payload you will receive is identical to one transaction from the array of transactions in the GET Transactions endpoint.
+
+      Once you receive the notification, you can confirm the sender's identity with the fingerprint header by using the certificate from the GET Certificate endpoint.
+      
+      
+      Notifications are delivered independently of refresh token validity. You will continue receiving notifications even after your refresh token expires.
+  - name: Card notifications
+    description: >-
+      You can create notifications for card reservations.
+
+      This way, there is no need to call the GET Reservation endpoint to learn about new card reservations as often.
+
+
+      First, there are three endpoints for managing notifications - create, delete, list. Once a notification is created, you can delete it or get a list of existing notifications.
+
+      After you create a notification, you need to implement another endpoint on your end which we will call when there is a new reservation.
+
+      Once you receive the notification, you can confirm the sender's identity with the fingerprint header by using the certificate from the GET Certificate endpoint at reference "Certificate".
+      
+      
+      Notifications are delivered independently of refresh token validity. You will continue receiving notifications even after your refresh token expires.
+  - name: Certificate for notification verification
+    description: >-
+      Resource for obtaining a CSAS public certificate for fingerprint signature
+      verification to confirm CSAS identity.
+
+
+      The fingerprint request header from the "Send Notification" endpoint will contain the JWT token. It will include:
+
+
+      - JWT header
+
+      ```
+
+      {
+        "alg": "RS512"
+      }
+
+      ```
+
+
+      - JWT payload
+
+      ```
+
+      {
+        "notificationBody": {
+          "accountId": "D2C8C1DCC51A3738538A40A4863CA288E0225E52",
+          "notificationId": "22468790-78f4-444d-a65e-e1f17948eeb3",
+          "transaction": {<this will contain the transaction details>}
+        },
+        "nonce": "a9c7b5e7-1e4e-4f33-a997-a6b3aeee815c",
+        "timestamp": "1692777366"
+      }
+
+      ```
+
+
+      - JWT signature
+
+
+      You can find out how to validate the signature [here](https://datatracker.ietf.org/doc/html/rfc7519).
+servers:
+  - url: https://www.csas.cz/webapi/api/v3/accounts
+components:
+  responses:
+    '404':
+      description: Not Found
+      headers: { }
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              errors:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    error:
+                      type: string
+                    scope:
+                      type: string
+                  required:
+                    - error
+                    - scope
+          examples:
+            response:
+              value:
+                errors:
+                  - error: ID_NOT_FOUND
+                    scope: "id"
+  parameters:
+    ContentTypeParam:
+      name: Content-Type
+      in: header
+      description: Indicates the media type of the request body. For JSON payloads, this must be set to application/json.
+      required: true
+      example: application/json
+      schema:
+        type: string
+    WebApiKeyParam:
+      name: WEB-API-key
+      in: header
+      description: Use the API key that was generated for you on the developer portal.
+      required: true
+      example: 00000000-1212-0f0f-a0a0-123456789abc
+      schema:
+        type: string
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Opaque
+      description: |
+        Authentication using a Bearer token. The token is sent in the header: Authorization: Bearer <token>
+  schemas:
+    ResponsePagination:
+      type: object
+      required:
+        - pageNumber
+        - pageCount
+        - pageSize
+      properties:
+        pageNumber:
+          type: number
+        pageCount:
+          type: number
+        pageSize:
+          type: number
+        nextPage:
+          type: number
+    AccountDetail:
+      type: object
+      required:
+        - id
+        - identification
+        - currency
+      properties:
+        id:
+          type: string
+          example: D2C8C1DCC51A3738538A40A4863CA288E0225E52
+          description: Unique system ID of the client's account. Although rarely, the
+            account "Id" attribute can change over time, applications should
+            bind associated persistent data to account number instead of to the
+            account identifier.
+        identification:
+          type: object
+          required:
+            - iban
+          properties:
+            iban:
+              type: string
+              example: CZ0708000000001019382023
+            other:
+              type: string
+              example: 1019382023/0800
+        currency:
+          type: string
+          example: CZK
+        servicer:
+          type: object
+          required:
+            - bankCode
+            - countryCode
+            - bic
+          properties:
+            bankCode:
+              type: string
+              example: "0800"
+            countryCode:
+              type: string
+              example: CZ
+            bic:
+              type: string
+              example: GIBACZPX
+        nameI18N:
+          type: string
+          example: Muj hlavni osobni ucet
+        productI18N:
+          type: string
+          example: Osobní účet ČS
+        ownersNames:
+          type: array
+          items:
+            type: string
+            example: Jiří Spokojený
+          description: Array of name(s) of the account holder(s) for consumers or trade
+            name(s) for commercial clients
+        relationship:
+          type: object
+          properties:
+            isOwner:
+              type: boolean
+              example: true
+              description: True/false depending on whether the authenticated person is/is not
+                the owner of the account. In case of business/corporate
+                accounts, the returned value will always show "false".
+        suitableScope:
+          type: object
+          properties:
+            AISP:
+              type: string
+              description: Premium Accounts, scope "siblings.accounts". Account provides
+                information about personal and business/corporate account types
+                including account list, account balance, transaction history,
+                statements and notifications of incoming and outgoing payments.
+            PISP:
+              type: string
+              description: Premium Payments, scope "siblings.payments". Account supports
+                checking your balance, setting up a one-time payment, bulk
+                payment, standing order and direct debit order.
+    AccountBalance:
+      type: object
+      required:
+        - amount
+        - creditDebitIndicator
+        - date
+      properties:
+        type:
+          type: object
+          properties:
+            codeOrProprietary:
+              type: object
+              properties:
+                code:
+                  type: string
+                  enum:
+                    - CLAV
+                    - CLBD
+                  description: |
+                    Code of the account's balance type.
+                    - CLAV - Closing available balance.
+                    - CLBD - Closing booked.
+          description: Indicates the balance type to which is this information related.
+        amount:
+          $ref: "#/components/schemas/AmountBalance"
+        creditDebitIndicator:
+          type: string
+          enum:
+            - DBIT
+            - CRDT
+          description: |
+            Indicates whether the account balance is positive or negative
+            - DBIT - Balance is < 0.
+            - CRDT - Balance is > 0 OR balance = 0.
+        date:
+          type: object
+          required:
+            - dateTime
+          properties:
+            dateTime:
+              type: string
+              example: 2017-05-30T05:37:30+02:00
+              description: 'Date and time indicating when the balance was obtained. In
+                ISODateTime, that is: YYYY-MM-DDThh:mm:ss±hh:mm. Times are
+                expressed in local time, together with a time zone offset in
+                hours and minutes. A time zone offset of "+hh:mm" indicates that
+                the date/time uses a local time zone which is "hh" hours and
+                "mm" minutes ahead of UTC. A time zone offset of "-hh:mm"
+                indicates that the date/time uses a local time zone which is
+                "hh" hours and "mm" minutes behind UTC.'
+          description: Date and time when this information was obtained.
+    AccountTransaction:
+      type: object
+      required:
+        - entryReference
+        - amount
+        - creditDebitIndicator
+        - status
+        - bookingDate
+        - valueDate
+        - bankTransactionCode
+        - entryDetails
+      properties:
+        entryReference:
+          type: string
+          example: FC-4567513951
+          description: Unique identifier of the transaction.
+        reservationId:
+          type: string
+          example: "498765432"
+          description: Unique id referring to the original card reservation. It can be
+            used to pair a card transaction with card reservation that the
+            transaction was based on, from the /my/cards/{id}/reservations
+            endpoint (attribute "id") and a notification about the card
+            reservation (attribute "reservationId").
+        amount:
+          $ref: "#/components/schemas/AmountTransaction"
+        creditDebitIndicator:
+          type: string
+          enum:
+            - CRDT
+            - DBIT
+          description: |
+            Indication of debit vs credit transaction
+            - CRDT - Credit transaction.
+            - DBIT - Debit transaction.
+        status:
+          type: string
+          enum:
+            - BOOK
+            - INFO
+          description: |
+            - BOOK - Settled entry.
+            - INFO - Transactions that do not affect the account balance such as bank informative transactions, e.g. change of interest rate, and failed transactions.
+        bookingDate:
+          $ref: "#/components/schemas/Date"
+        valueDate:
+          $ref: "#/components/schemas/Date"
+        bankTransactionCode:
+          type: object
+          required:
+            - proprietary
+          properties:
+            proprietary:
+              type: object
+              required:
+                - issuer
+              properties:
+                code:
+                  type: number
+                  example: 10000202000
+                  description: Each bank uses its own detailed code list to identify payments,
+                    which is, however, based on the 1st-3rd level of the code
+                    list of transactions according to the CBA standard for
+                    camt.053.
+                issuer:
+                  type: string
+                  example: Czech Banking Association
+                  description: The bank transaction code enumeration issuer. This field has always
+                    a value of "Czech Banking Association".
+          description: Bank transaction code according to enumeration issued by Czech bank
+            association for this particular payment. Code contains 1st to 3rd
+            level of detail according to enumeration camt.053 of ČBA standard.
+        entryDetails:
+          type: object
+          properties:
+            transactionDetails:
+              type: object
+              properties:
+                references:
+                  type: object
+                  required:
+                    - accountServicerReference
+                  properties:
+                    accountServicerReference:
+                      type: string
+                      example: "0622510833568"
+                      description: Bank reference associated with the payment when, for example, the
+                        payment was initiated through the direct banking
+                        service.
+                    endToEndIdentification:
+                      type: string
+                      example: VS0250117002/SS0000000000/KS0000
+                      description: Unique identification entered by the client that initiated the
+                        payment which serves to unambiguously identify the
+                        payment. This identification is passed unmodified
+                        through the whole payment chain. Alternatively, variable
+                        symbol can be stored here.
+                    mandateIdentification:
+                      type: string
+                      description: For SEPA payments, the Unique Mandate Reference is stated here for
+                        the given SEPA transaction.
+                    chequeNumber:
+                      type: string
+                      example: 451161XXXXXX2638
+                      description: For card operations, the masked card number is stated here. Masking
+                        is done by using "X" characters.
+                  description: Set of references that unambiguously identifies the transaction.
+                amountDetails:
+                  type: object
+                  properties:
+                    instructedAmount:
+                      type: object
+                      required:
+                        - amount
+                      properties:
+                        amount:
+                          $ref: "#/components/schemas/AmountTransaction"
+                      description: Amount in the currency that client instructed to be converted. For
+                        example, in the case of interbank payments the currency
+                        here is the one of the payer account and at the same
+                        time the currency of transaction if the client wanted to
+                        do the transaction in the same currency as is his/hers
+                        account.
+                    counterValueAmount:
+                      type: object
+                      required:
+                        - amount
+                      properties:
+                        amount:
+                          $ref: "#/components/schemas/AmountTransaction"
+                        currencyExchange:
+                          type: object
+                          properties:
+                            sourceCurrency:
+                              type: string
+                              example: GBP
+                              description: Original currency of the transaction.
+                            targetCurrency:
+                              type: string
+                              example: CZK
+                              description: Currency of the client's account.
+                            exchangeRate:
+                              type: number
+                              example: 35.525
+                              description: Exchange rate used during the conversion. Only one exchange rate is
+                                used, even in the case of cross-exchange.
+                          description: Information about the exchange rates used during the conversion.
+                      description: Amount and currency in the client's account currency after the
+                        conversion.
+                charges:
+                  type: object
+                  required:
+                    - bearer
+                  properties:
+                    bearer:
+                      type: string
+                      enum:
+                        - OUR
+                        - SHA
+                        - BEN
+                      description: |
+                        Information about fees. Relevant only for NON-DOMESTIC payments.
+                        - SHA – Shared fees.
+                        - OUR – Fees are paid by debtor.
+                        - BEN – Fees are paid by creditor (benefactor).
+                relatedParties:
+                  type: object
+                  properties:
+                    debtor:
+                      $ref: "#/components/schemas/Actor"
+                    debtorAccount:
+                      $ref: "#/components/schemas/PartyAccountIdentification"
+                    creditor:
+                      $ref: "#/components/schemas/Actor"
+                    creditorAccount:
+                      $ref: "#/components/schemas/PartyAccountIdentification"
+                    proprietary:
+                      $ref: "#/components/schemas/RelatedPartiesProprietary"
+                  description: Information about the payer, the payer's account and the
+                    benefactor, benefactor's account and the final recipient
+                    participating in the transaction.
+                relatedAgents:
+                  type: object
+                  properties:
+                    creditorAgent:
+                      $ref: "#/components/schemas/Agent"
+                    debtorAgent:
+                      $ref: "#/components/schemas/Agent"
+                  description: Information about the bank of the payer and bank of the recipient
+                    participating in the transaction.
+                remittanceInformation:
+                  type: object
+                  properties:
+                    unstructured:
+                      type: string
+                      example: faktura 12345
+                      description: Additional information about the payment as an unstructured
+                        information. Note for the recipient will be displayed
+                        here.
+                    structured:
+                      type: object
+                      properties:
+                        creditorReferenceInformation:
+                          type: object
+                          properties:
+                            reference:
+                              type: array
+                              items:
+                                type: string
+                                example: [ "VS:501", "KS:9", "SS:1005" ]
+                              description: Field starts with `VS:` for variable symbol, `SS:` for specific
+                                symbol or `KS:` for constant symbol.
+                          description: For showing information about variable, specific and constant
+                            symbol.
+                      description: Payment symbols (variable, specific, constant) are stated
+                        separately.
+                  description: Additional information about the payment.
+                additionalTransactionInformation:
+                  type: string
+                  example: Tuzemská odchozí úhrada
+                  description: Description, possibly additional information about the transaction.
+                additionalRemittanceInformation:
+                  type: string
+                  example: na motorku
+                  description: Additional information about the payment. Note for the sender will
+                    be displayed here.
+                additionalTransactionDescription:
+                  type: string
+                  example: SEPA PŘEVOD
+                  description: Additional text description. For fees - description of fee. For
+                    installment - what did it repay.
+              description: Transaction detail. This level is repeated only once for each
+                entry.
+          description: Further details for the entry. This level is repeated only once for
+            each entry.
+    AccountTransactionNotification:
+      type: object
+      required:
+        - entryReference
+        - amount
+        - creditDebitIndicator
+        - status
+        - bookingDate
+        - valueDate
+        - bankTransactionCode
+        - entryDetails
+      properties:
+        entryReference:
+          type: string
+          example: FC-4567513951
+          description: Unique identifier of the transaction.
+        reservationId:
+          type: string
+          example: "498765432"
+          description: Unique id referring to the original card reservation. It can be
+            used to pair a card transaction with card reservation that the
+            transaction was based on, from the /my/cards/{id}/reservations
+            endpoint (attribute "id") and a notification about the card
+            reservation (attribute "reservationId").
+        amount:
+          $ref: "#/components/schemas/AmountTransaction"
+        creditDebitIndicator:
+          type: string
+          enum:
+            - CRDT
+            - DBIT
+          description: |
+            Indication of debit vs credit transaction
+            - CRDT - Credit transaction.
+            - DBIT - Debit transaction.
+        status:
+          type: string
+          enum:
+            - BOOK
+            - INFO
+          description: |
+            - BOOK - Settled entry.
+            - INFO - Transactions that do not affect the account balance such as bank informative transactions, e.g. change of interest rate, and failed transactions.
+        bookingDate:
+          $ref: "#/components/schemas/Date"
+        valueDate:
+          $ref: "#/components/schemas/Date"
+        bankTransactionCode:
+          type: object
+          required:
+            - proprietary
+          properties:
+            proprietary:
+              type: object
+              required:
+                - issuer
+              properties:
+                code:
+                  type: number
+                  example: 10000202000
+                  description: Each bank uses its own detailed code list to identify payments,
+                    which is, however, based on the 1st-3rd level of the code
+                    list of transactions according to the CBA standard for
+                    camt.053.
+                issuer:
+                  type: string
+                  example: Czech Banking Association
+                  description: The bank transaction code enumeration issuer. This field has always
+                    a value of "Czech Banking Association".
+          description: Bank transaction code according to enumeration issued by Czech bank
+            association for this particular payment. Code contains 1st to 3rd
+            level of detail according to enumeration camt.053 of ČBA standard.
+        entryDetails:
+          type: object
+          properties:
+            transactionDetails:
+              type: object
+              properties:
+                references:
+                  type: object
+                  required:
+                    - accountServicerReference
+                  properties:
+                    accountServicerReference:
+                      type: string
+                      example: "0622510833568"
+                      description: Bank reference associated with the payment when, for example, the
+                        payment was initiated through the direct banking
+                        service.
+                    endToEndIdentification:
+                      type: string
+                      example: VS0250117002/SS0000000000/KS0000
+                      description: Unique identification entered by the client that initiated the
+                        payment which serves to unambiguously identify the
+                        payment. This identification is passed unmodified
+                        through the whole payment chain. Alternatively, variable
+                        symbol can be stored here.
+                    chequeNumber:
+                      type: string
+                      example: 451161XXXXXX2638
+                      description: For card operations, the masked card number is stated here. Masking
+                        is done by using "X" characters.
+                  description: Set of references that unambiguously identifies the transaction.
+                amountDetails:
+                  type: object
+                  properties:
+                    instructedAmount:
+                      type: object
+                      required:
+                        - amount
+                      properties:
+                        amount:
+                          $ref: "#/components/schemas/AmountTransaction"
+                      description: Amount in the currency that client instructed to be converted. For
+                        example, in the case of interbank payments the currency
+                        here is the one of the payer account and at the same
+                        time the currency of transaction if the client wanted to
+                        do the transaction in the same currency as is his/hers
+                        account.
+                    counterValueAmount:
+                      type: object
+                      required:
+                        - amount
+                      properties:
+                        amount:
+                          $ref: "#/components/schemas/AmountTransaction"
+                        currencyExchange:
+                          type: object
+                          properties:
+                            sourceCurrency:
+                              type: string
+                              example: GBP
+                              description: Original currency of the transaction.
+                            targetCurrency:
+                              type: string
+                              example: CZK
+                              description: Currency of the client's account.
+                            exchangeRate:
+                              type: number
+                              example: 35.525
+                              description: Exchange rate used during the conversion. Only one exchange rate is
+                                used, even in the case of cross-exchange.
+                          description: Information about the exchange rates used during the conversion.
+                      description: Amount and currency in the client's account currency after the
+                        conversion.
+                charges:
+                  type: object
+                  required:
+                    - bearer
+                  properties:
+                    bearer:
+                      type: string
+                      enum:
+                        - OUR
+                        - SHA
+                        - BEN
+                      description: |
+                        Information about fees. Relevant only for NON-DOMESTIC payments.
+                        - SHA – Shared fees.
+                        - OUR – Fees are paid by debtor.
+                        - BEN – Fees are paid by creditor (benefactor).
+                relatedParties:
+                  type: object
+                  properties:
+                    debtor:
+                      $ref: "#/components/schemas/Actor"
+                    debtorAccount:
+                      $ref: "#/components/schemas/PartyAccountIdentification"
+                    creditor:
+                      $ref: "#/components/schemas/Actor"
+                    creditorAccount:
+                      $ref: "#/components/schemas/PartyAccountIdentification"
+                    proprietary:
+                      $ref: "#/components/schemas/RelatedPartiesProprietary"
+                  description: Information about the payer, the payer's account and the
+                    benefactor, benefactor's account and the final recipient
+                    participating in the transaction.
+                relatedAgents:
+                  type: object
+                  properties:
+                    creditorAgent:
+                      $ref: "#/components/schemas/Agent"
+                    debtorAgent:
+                      $ref: "#/components/schemas/Agent"
+                  description: Information about the bank of the payer and bank of the recipient
+                    participating in the transaction.
+                remittanceInformation:
+                  type: object
+                  properties:
+                    unstructured:
+                      type: string
+                      example: faktura 12345
+                      description: Additional information about the payment as an unstructured
+                        information. Note for the recipient will be displayed
+                        here.
+                    structured:
+                      type: object
+                      properties:
+                        creditorReferenceInformation:
+                          type: object
+                          properties:
+                            reference:
+                              type: array
+                              items:
+                                type: string
+                                example: [ "VS:501", "KS:9", "SS:1005" ]
+                              description: Field starts with `VS:` for variable symbol, `SS:` for specific
+                                symbol or `KS:` for constant symbol.
+                          description: For showing information about variable, specific and constant
+                            symbol.
+                      description: Payment symbols (variable, specific, constant) are stated
+                        separately.
+                  description: Additional information about the payment.
+                additionalTransactionInformation:
+                  type: string
+                  example: Tuzemská odchozí úhrada
+                  description: Description, possibly additional information about the transaction.
+                additionalRemittanceInformation:
+                  type: string
+                  example: na motorku
+                  description: Additional information about the payment. Note for the sender will
+                    be displayed here.
+                additionalTransactionDescription:
+                  type: string
+                  example: SEPA PŘEVOD
+                  description: Additional text description. For fees - description of fee. For
+                    installment - what did it repay.
+              description: Transaction detail. This level is repeated only once for each
+                entry.
+          description: Further details for the entry. This level is repeated only once for
+            each entry.
+    Actor:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Hlobil Ferdinand
+          description: Name of the involved party.
+    Date:
+      type: object
+      required:
+        - date
+      properties:
+        date:
+          type: string
+          example: 2019-10-20
+          description: Date in format YYYY-MM-DD
+    PartyIdentification:
+      type: object
+      required:
+        - identification
+      properties:
+        name:
+          type: string
+          example: Hlobil Ferdinand
+          description: Name of the involved party.
+        identification:
+          type: object
+          properties:
+            organisationIdentification:
+              type: object
+              properties:
+                bicOrBei:
+                  type: string
+                  description: Identification of the party as an organization or legal entity in
+                    form of BIC or BEI code.
+                other:
+                  $ref: "#/components/schemas/OtherIdentification"
+              description: Unambiguous identification of the party as an organization or legal
+                entity.
+            privateIdentification:
+              type: object
+              properties:
+                other:
+                  $ref: "#/components/schemas/OtherIdentification"
+              description: Unambiguous identification of the party as a private person.
+          description: Identification of the involved party.
+    AmountBalance:
+      type: object
+      required:
+        - value
+        - currency
+      properties:
+        value:
+          type: number
+          example: 4520.15
+          description: Account balance value
+        currency:
+          type: string
+          example: CZK
+          description: Balance currency corresponds to the currency of the account.
+    AmountTransaction:
+      type: object
+      required:
+        - value
+        - currency
+      properties:
+        value:
+          type: number
+          example: 4520.15
+          description: Transaction value. It is an absolute value. Use
+            creditDebitIndicator to determine debit vs credit transaction.
+        currency:
+          type: string
+          example: CZK
+          description: Transaction currency
+    OtherIdentification:
+      type: object
+      required:
+        - identification
+      properties:
+        identification:
+          type: string
+          description: Identification in unstructured form.
+    PartyAccountIdentification:
+      type: object
+      required:
+        - identification
+      properties:
+        identification:
+          type: object
+          properties:
+            iban:
+              type: string
+              example: CZ0827000000002108589434
+              description: Account number in the IBAN international format.
+            other:
+              type: object
+              required:
+                - identification
+              properties:
+                identification:
+                  type: string
+                  example: 000000-2108589434/0800
+                  description: Value of account number in other/local format or other type of
+                    identification.
+              description: Account number in other/local format.
+          description: Identification of the account type.
+    RelatedPartiesProprietary:
+      type: object
+      required:
+        - party
+      properties:
+        party:
+          type: object
+          required:
+            - name
+          properties:
+            name:
+              type: string
+              example: ČS, nám. Arnošta z Pardub, Český Brod CZ
+              description: For identification of ATM name/location.
+          description: For identification of the ATM name/owner.
+    Agent:
+      type: object
+      properties:
+        financialInstitutionIdentification:
+          type: object
+          properties:
+            bic:
+              type: string
+              example: GIBACZPXXXX
+              description: BIC / SWIFT code of the bank.
+          description: Code of the bank in the international format of BIC / SWIFT code.
+    AccountStatementList:
+      type: object
+      properties: {}
+    AccountStatements:
+      type: object
+      required:
+        - accountStatementId
+        - year
+        - month
+        - sequenceNumber
+        - period
+        - dateFrom
+        - dateTo
+        - formats
+      properties:
+        accountStatementId:
+          type: string
+          example: 002498aa881201c7
+          description: Unique identifier of the accountStatement.
+        year:
+          type: number
+          example: 2022
+        month:
+          type: number
+          example: 3
+        sequenceNumber:
+          type: number
+          example: 1
+          description: The account statement's sequence number.
+        period:
+          type: string
+          enum:
+            - DAY
+            - WEEK
+            - MONTH
+            - QUARTER
+            - HALF
+            - YEAR
+        dateFrom:
+          type: string
+          example: 2022-03-07
+          description: The start-date of the statement period
+        dateTo:
+          type: string
+          example: 2022-04-07
+          description: The end-date of the statement period
+        formats:
+          type: array
+          items:
+            $ref: "#/components/schemas/Format"
+    Format:
+      type: object
+      required:
+        - availability
+        - format
+      properties:
+        availability:
+          type: string
+          enum:
+            - IMMEDIATE
+            - ARCHIVED
+            - UNAVAILABLE
+          description: Type of account statement’s availability
+        format:
+          type: string
+          enum:
+            - pdf
+            - xml
+            - xml-data
+            - abo-standard
+            - abo-internal
+            - abo-standard-extended
+            - abo-internal-extended
+            - csv-comma
+            - csv-semicolon
+            - mt940
+          description: Available media type listing formats
+    Data:
+      type: object
+      properties:
+        Account statement file in selected format.:
+          type: string
+    MulticurrencyAccount:
+      type: object
+      required:
+        - id
+        - bankCode
+        - accountNumber
+        - iban
+        - currency
+      properties:
+        id:
+          type: string
+          example: 3338C1DCC51A3738538A40A4863CA288E0225444
+          description: Opaque system ID of the account
+        bankCode:
+          type: string
+          example: "0800"
+          description: Bank code
+        accountPrefix:
+          type: string
+          example: "000000"
+          description: Account prefix
+        accountNumber:
+          type: string
+          example: "3456110666"
+          description: Account number
+        iban:
+          type: string
+          example: CZ2508000000003456110666
+          description: IBAN
+        currency:
+          type: string
+          example: EUR
+          description: Currency
+    CardDetail:
+      type: object
+      required:
+        - id
+        - expiryDate
+        - validFromDate
+        - maskedPAN
+        - cardStatus
+        - virtualCard
+        - account
+        - activeMulticurrency
+        - limits
+      properties:
+        id:
+          type: string
+          example: 5555559913DDD3E14E3B9E75CDDEB29539B18052
+          description: Unique system ID of the client's payment card
+        expiryDate:
+          type: string
+          example: 2027-01-31
+          description: Validity end date
+        validFromDate:
+          type: string
+          example: 2023-01-01
+          description: Validity start date
+        cardholderName:
+          type: string
+          example: PETR NOVÁK
+          description: Cardholder name
+        maskedPAN:
+          type: string
+          example: 440579******4444
+          description: Masked card number
+        cardStatus:
+          type: string
+          enum:
+            - ACTIVE
+            - INACTIVE
+          description: |
+            Card status
+            - ACTIVE - Card is active.
+            - INACTIVE - Card is inactive.
+        virtualCard:
+          type: boolean
+          description: Indicates whether the card is virtual. True = card is virtual,
+            false = card is physical.
+        account:
+          type: object
+          required:
+            - id
+            - bankCode
+            - accountNumber
+            - iban
+            - currency
+          properties:
+            id:
+              type: string
+              example: 1118C1DCC51A3738538A40A4863CA288E0225222
+              description: Opaque system ID of the account
+            bankCode:
+              type: string
+              example: "0800"
+              description: Bank code
+            accountPrefix:
+              type: string
+              example: "000000"
+              description: Account prefix
+            accountNumber:
+              type: string
+              example: "5523088888"
+              description: Account number
+            iban:
+              type: string
+              example: CZ5808000000005523088888
+              description: IBAN
+            currency:
+              type: string
+              example: CZK
+              description: Currency
+          description: The payment account on which the card is held
+        activeMulticurrency:
+          type: boolean
+          example: true
+          description: True/false depending on if the master account has the multicurrency
+            function enabled, regardless of whether the multicurrency accounts
+            are enrolled/consented in the API.
+        multicurrencyAccounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/MulticurrencyAccount"
+          description: Shows all multicurrency accounts connected to the master account
+            that are enrolled/consented in the API. Please note that if the
+            activeMulticurrency attribute returns true but there are no
+            enrolled/consented accounts, the array of multicurrency accounts
+            will not be returned.
+        imageData:
+          type: object
+          required:
+            - imageKey
+            - imageUrl
+          properties:
+            imageKey:
+              type: string
+              example: "507"
+              description: Card image key
+            imageUrl:
+              type: string
+              example: https://george.csas.cz/static_grg/cs/CARD_IMG/STAND_CARD_IMG/Prilohy/507_image.png
+              description: Card image URL
+          description: Card image details
+        limits:
+          type: object
+          required:
+            - atmLimit
+            - posLimit
+            - ecommerceLimit
+          properties:
+            atmLimit:
+              type: number
+              example: 40000
+              description: Card limit for ATM withdrawals
+            posLimit:
+              type: number
+              example: 50000
+              description: Card limit for POS payment
+            ecommerceLimit:
+              type: number
+              example: 15000
+              description: Card limit for online payments
+          description: Limits for a specific payment card. The values in the limits object
+            represent the effective limits, taking into account both the card
+            limits and the account limits linked to the card. The API returns
+            the lower value between these two limits to show the maximum amount
+            that can actually be spent using the card. This means that the
+            limits returned by the API may be lower than the limits shown in the
+            internet banking interface in the card detail section, where only
+            the card limits (without considering account limits) are displayed.
+    CardReservation:
+      type: object
+      required:
+        - id
+        - reservationAmount
+        - originalReservationAmount
+        - creditDebitIndicator
+        - account
+        - startDateTime
+        - reservationState
+        - maskedPAN
+      properties:
+        id:
+          type: string
+          example: "853761076"
+          description: Unique system ID of the card reservation
+        reservationAmount:
+          type: object
+          required:
+            - value
+            - currency
+          properties:
+            value:
+              type: number
+              example: 800.15
+              description: Current reservation amount. Maximum two decimal places. Only for
+                reservations with reservationStatus = RESERVED. It will be "0"
+                for PROCESSED, EXPIRED and CANCELLED.
+            currency:
+              type: string
+              example: CZK
+              description: Current reservation currency
+          description: Current reservation amount
+        originalReservationAmount:
+          type: object
+          required:
+            - value
+            - currency
+          properties:
+            value:
+              type: number
+              example: 1000.15
+              description: Original reservation amount. Maximum two decimal places.
+            currency:
+              type: string
+              example: CZK
+              description: Original reservation currency
+          description: Original reservation amount in the moment the card reservation was
+            created
+        creditDebitIndicator:
+          type: string
+          enum:
+            - DBIT
+            - CRDT
+          description: |
+            Indication of debit vs credit transaction
+            - CRDT - Credit transaction.
+            - DBIT - Debit transaction.
+        account:
+          type: object
+          required:
+            - id
+            - iban
+            - bankCode
+            - accountPrefix
+            - accountNumber
+            - currency
+          properties:
+            id:
+              type: string
+              example: 1118C1DCC51A3738538A40A4863CA288E0225222
+              description: Opaque system ID of the account
+            iban:
+              type: string
+              example: CZ5808000000005523088888
+              description: IBAN
+            bankCode:
+              type: string
+              example: "0800"
+              description: Bank code
+            accountPrefix:
+              type: string
+              example: "000000"
+              description: Account prefix
+            accountNumber:
+              type: string
+              example: "5523088888"
+              description: Account number
+            currency:
+              type: string
+              example: CZK
+              description: Account currency
+          description: The account to which the card reservation belongs
+        startDateTime:
+          type: string
+          example: 2023-01-26T12:46:58Z
+          description: Start date of reservation
+        expirationDate:
+          type: string
+          example: 2024-02-09
+          description: Expiry date of reservation
+        reservationState:
+          type: string
+          enum:
+            - RESERVED
+            - PROCESSED
+            - EXPIRED
+            - CANCELLED
+          description: |
+            Card reservation status. New reservation always in reservationState = RESERVED. Can switch to any of the remaining states. PROCESSED/EXPIRED/CANCELLED is a final state.
+            - RESERVED - Active card reservation. Reservation is active (the amount is reserved on the account, but the billing has not yet settle).
+            - PROCESSED - Processed card reservation. Reservation has been settled.
+            - EXPIRED - Expired card reservation. Reservation settlement time has expired after a defined period of 7 or 14 days.
+            - CANCELLED - Cancelled card reservation. Reservation has been cancelled (e.g. by the client's request in case of duplicate payment).
+        reservationType:
+          type: string
+          enum:
+            - POSPAYMENT
+            - ATM
+          description: |
+            Reservation type
+            - POSPAYMENT - Card payment. Used for physical point of sale or online payments.
+            - ATM - Cash withdrawal.
+        cardholderName:
+          type: string
+          example: PETR NOVÁK
+          description: Cardholder name
+        maskedPAN:
+          type: string
+          example: 440579******4444
+          description: Masked card number
+        terminalId:
+          type: string
+          example: X7MP7L5P CATI
+          description: Card Acceptor Terminal Identification
+        merchantInfo:
+          type: object
+          properties:
+            merchantName:
+              type: string
+              example: Tesco
+              description: Merchant name
+            merchantAddress:
+              type: string
+              example: Tesco, Kralupy nad Vltavou, CZ
+              description: Merchant address. For cash withdrawals it refers to the address of
+                the ATM machine.
+            merchantId:
+              type: string
+              example: B9NH91EMRGWXOYE
+              description: CAIC = Card acceptor identification code.
+            merchantCategoryCode:
+              type: number
+              example: 6011
+              description: Merchant category code (MCC) is a four-digit number that classifies
+                the type of goods or services and is set by the International
+                Organization for Standardization (ISO).
+            merchantShopCountry:
+              type: string
+              example: CZ
+              description: Country code of the transaction place.
+          description: Merchant info
+    CardTransaction:
+      type: object
+      required:
+        - id
+        - transactionAmount
+        - accountCurrencyAmount
+        - creditDebitIndicator
+        - account
+        - cardTransactionDateTime
+        - bookingDay
+        - bookingType
+        - maskedPAN
+      properties:
+        id:
+          type: string
+          example: "853761076"
+          description: Unique system ID of the card transaction
+        reservationId:
+          type: string
+          example: "498765432"
+          description: Unique id referring to the original card reservation. It can be
+            used to pair a card transaction with card reservation that the
+            transaction was based on, from the /my/cards/{id}/reservations
+            endpoint (attribute "id") and a notification about the card
+            reservation (attribute "reservationId").
+        transactionAmount:
+          type: object
+          required:
+            - value
+            - currency
+          properties:
+            value:
+              type: number
+              example: 40.15
+              description: Amount. Maximum two decimal places.
+            currency:
+              type: string
+              example: EUR
+              description: Currency
+          description: Amount in the currency of the transaction
+        accountCurrencyAmount:
+          type: object
+          required:
+            - value
+            - currency
+          properties:
+            value:
+              type: number
+              example: 1000.15
+              description: Amount. Maximum two decimal places.
+            currency:
+              type: string
+              example: CZK
+              description: Currency
+          description: Transaction amount converted into the currency of the account
+        creditDebitIndicator:
+          type: string
+          enum:
+            - DBIT
+            - CRDT
+          description: |
+            Indication of debit vs credit transaction
+            - CRDT - Credit transaction.
+            - DBIT - Debit transaction.
+        paymentMethod:
+          type: string
+          enum:
+            - ONLINE
+            - PHYSICAL
+          description: |
+            States the medium of using the card for this transaction
+            - ONLINE - Card payments made online.
+            - PHYSICAL - Card payments made in physical store or ATM withdrawals.
+        account:
+          type: object
+          required:
+            - id
+            - iban
+            - bankCode
+            - accountPrefix
+            - accountNumber
+            - currency
+          properties:
+            id:
+              type: string
+              example: 1118C1DCC51A3738538A40A4863CA288E0225222
+              description: Opaque system ID of the account
+            iban:
+              type: string
+              example: CZ5808000000005523088888
+              description: IBAN
+            bankCode:
+              type: string
+              example: "0800"
+              description: Bank code
+            accountPrefix:
+              type: string
+              example: "000000"
+              description: Account prefix
+            accountNumber:
+              type: string
+              example: "5523088888"
+              description: Account number
+            currency:
+              type: string
+              example: CZK
+              description: Account currency
+          description: The account to which the card reservation belongs
+        cardholderName:
+          type: string
+          example: Liška Petr
+          description: Cardholder name
+        cardTransactionDateTime:
+          type: string
+          example: 2023-01-26T12:46:58Z
+          description: Date and time when the transaction happened (the card was used by
+            the user)
+        bookingDay:
+          type: string
+          example: 2024-02-09
+          description: Date when the bank processed the transaction
+        bookingType:
+          type: string
+          enum:
+            - POSPAYMENT
+            - ATM
+            - OTHER
+          description: |
+            Booking type
+            - POSPAYMENT - Card payment. Used for physical point of sale or online payments.
+            - ATM - Cash withdrawal.
+            - OTHER - For instance, specific cases of card refunds and card fees.
+        bookingTypeDescription:
+          type: string
+          example: Card payment
+          description: Detailed description of the booking type
+        maskedPAN:
+          type: string
+          example: 440579******4444
+          description: Masked card number
+        maskedVirtualCard:
+          type: string
+          example: 489279******8254
+          description: Masked virtual card number. Only for card transactions made by
+            tokenized card (e.g. mobile, smartwatch)
+        merchantInfo:
+          type: object
+          properties:
+            merchantName:
+              type: string
+              example: Tesco
+              description: Merchant name
+            merchantAddress:
+              type: string
+              example: Kralupy nad Vltavou CZ
+              description: Merchant address. For cash withdrawals it refers to the address of
+                the ATM machine.
+            merchantId:
+              type: string
+              example: B9NH91EMRGWXOYE
+              description: CAIC = Card acceptor identification code.
+            merchantShopCountry:
+              type: string
+              example: CZ
+              description: Country code of the transaction place.
+            merchantCategoryCode:
+              type: number
+              example: 3031
+              description: Merchant category code (MCC) is a four-digit number that classifies
+                the type of goods or services and is set by the International
+                Organization for Standardization (ISO).
+          description: Merchant info
+        remittanceInformation:
+          type: object
+          properties:
+            constantSymbol:
+              type: string
+              example: "1178"
+              description: Constant symbol
+            variableSymbol:
+              type: string
+              example: "26023637"
+              description: Variable symbol
+            specificSymbol:
+              type: string
+              example: "98782231"
+              description: Specific symbol
+          description: Card payment remittance information
+    CardReservationNotification:
+      type: object
+      required:
+        - id
+        - eventType
+        - reservationAmount
+        - originalReservationAmount
+        - creditDebitIndicator
+        - account
+        - startDateTime
+        - maskedPAN
+      properties:
+        id:
+          type: string
+          example: "853761076"
+          description: Unique system ID of the card reservation
+        eventType:
+          type: string
+          enum:
+            - NEW
+            - UPDATED
+          description: |
+            Definition state of reservation.
+            - NEW - New reservation.
+            - UPDATED - Updated reservation with changed data (e.g. amount).
+        reservationAmount:
+          type: object
+          required:
+            - value
+            - currency
+          properties:
+            value:
+              type: number
+              example: 800.15
+              description: Current reservation amount. Maximum two decimal places. Only for
+                reservations with reservationStatus = RESERVED. It will be "0"
+                for PROCESSED, EXPIRED and CANCELLED.
+            currency:
+              type: string
+              example: CZK
+              description: Current reservation currency
+          description: Current reservation amount
+        originalReservationAmount:
+          type: object
+          required:
+            - value
+            - currency
+          properties:
+            value:
+              type: number
+              example: 1000.15
+              description: Original reservation amount. Maximum two decimal places.
+            currency:
+              type: string
+              example: CZK
+              description: Original reservation currency
+          description: Original reservation amount in the moment the card reservation was
+            created
+        creditDebitIndicator:
+          type: string
+          enum:
+            - DBIT
+            - CRDT
+          description: |
+            Indication of debit vs credit transaction
+            - CRDT - Credit transaction.
+            - DBIT - Debit transaction.
+        account:
+          type: object
+          required:
+            - id
+            - iban
+            - bankCode
+            - accountPrefix
+            - accountNumber
+            - currency
+          properties:
+            id:
+              type: string
+              example: 1118C1DCC51A3738538A40A4863CA288E0225222
+              description: Opaque system ID of the account
+            iban:
+              type: string
+              example: CZ5808000000005523088888
+              description: IBAN
+            bankCode:
+              type: string
+              example: "0800"
+              description: Bank code
+            accountPrefix:
+              type: string
+              example: "000000"
+              description: Account prefix
+            accountNumber:
+              type: string
+              example: "5523088888"
+              description: Account number
+            currency:
+              type: string
+              example: CZK
+              description: Account currency
+          description: The account to which the card reservation belongs
+        startDateTime:
+          type: string
+          example: 2023-01-26T12:46:58Z
+          description: Start date of reservation
+        expirationDate:
+          type: string
+          example: 2024-02-09
+          description: Expiry date of reservation
+        reservationState:
+          type: string
+          enum:
+            - RESERVED
+          description: |
+            Card reservation status.
+            - RESERVED - Active card reservation.
+        reservationType:
+          type: string
+          enum:
+            - POSPAYMENT
+            - ATM
+            - PAYMENT
+          description: |
+            Reservation type
+            - POSPAYMENT - Card payment. Used for physical point of sale or online payments.
+            - ATM - Cash withdrawal.
+            - PAYMENT - Card transfer.
+        maskedPAN:
+          type: string
+          example: 440579******4444
+          description: Masked card number
+        terminalId:
+          type: string
+          example: X7MP7L5P CATI
+          description: Card Acceptor Terminal Identification
+        merchantInfo:
+          type: object
+          properties:
+            merchantName:
+              type: string
+              example: Tesco
+              description: Merchant name
+            merchantAddress:
+              type: string
+              example: Tesco, Kralupy nad Vltavou, CZ
+              description: Merchant address. For cash withdrawals it refers to the address of
+                the ATM machine.
+            merchantId:
+              type: string
+              example: B9NH91EMRGWXOYE
+              description: CAIC=Card acceptor identification code
+            merchantCategoryCode:
+              type: number
+              example: 6011
+              description: Four-digit code used in the payment industry to identify the type
+                of merchant or the nature of his business. MCC= Merchant
+                Category Code
+            merchantShopCountry:
+              type: string
+              example: CZ
+              description: Country code
+          description: Merchant info
+    NotificationRequest:
+      type: object
+      required:
+        - notificationUrl
+      properties:
+        notificationUrl:
+          type: string
+          example: https://www.your-URL-address.com/transaction-notification
+          description: URL address registered for receiving notifications. Please note that
+            in the Notification URL, we only support HTTPS, in other words port
+            443.
+    Notification:
+      type: object
+      required:
+        - notificationUrl
+        - accountId
+        - notificationId
+      properties:
+        notificationUrl:
+          type: string
+          example: https://www.your-URL-address.com/transaction-notification
+          description: URL address registered for receiving notifications
+        accountId:
+          type: string
+          example: D2C8C1DCC51A3738538A40A4863CA288E0225E52
+          description: User Account ID
+        notificationId:
+          type: string
+          example: 22468790-78f4-444d-a65e-e1f17948eeb3
+          description: Unique Notification ID (UUID4)
+    CardNotificationRequest:
+      type: object
+      required:
+        - notificationUrl
+      properties:
+        notificationUrl:
+          type: string
+          example: https://www.your-URL-address.com/reservation-notification
+          description: URL address registered for receiving notifications
+    CardNotification:
+      type: object
+      required:
+        - notificationUrl
+        - cardId
+        - notificationId
+      properties:
+        notificationUrl:
+          type: string
+          example: https://www.your-URL-address.com/reservation-notification
+          description: URL address registered for receiving notifications
+        cardId:
+          type: string
+          example: D2C8C1DCC51A3738538A40A4863CA288E0225E52
+          description: User card ID
+        notificationId:
+          type: string
+          example: 22468790-78f4-444d-a65e-e1f17948eeb3
+          description: Unique Notification ID (UUID4)
+
+    Jwks:
+      type: object
+      required: [keys]
+      properties:
+        keys:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/JwkKey'
+
+    JwkKey:
+      type: object
+      required: [kty, kid]
+      properties:
+        kty:
+          type: string
+          enum: [RSA, EC, oct]
+        kid:
+          type: string
+        use:
+          type: string
+          enum: [sig, enc]
+        e:
+          type: string
+        n:
+          type: string
+        "x5t#S256":
+          type: string
+        x5c:
+          type: array
+          items:
+            type: string

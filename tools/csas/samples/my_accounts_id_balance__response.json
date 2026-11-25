@@ -1,0 +1,19 @@
+{
+  "balances": [
+    {
+      "type": {
+        "codeOrProprietary": {
+          "code": "CLAV"
+        }
+      },
+      "amount": {
+        "value": 4520.15,
+        "currency": "CZK"
+      },
+      "creditDebitIndicator": "DBIT",
+      "date": {
+        "dateTime": "2017-05-30 05:37:30+02:00"
+      }
+    }
+  ]
+}

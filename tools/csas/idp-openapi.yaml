@@ -1,0 +1,421 @@
+openapi: 3.0.0
+
+info:
+  title: OAUTH2 Authorization APIs
+  version: ""
+  description: |
+    If you are going to use API, which needs user authorization (e.g. PSD2 and Premium APIs),
+    it is necessary for your application to be able to work with our identity provider (IDP)
+    which provides authentication for user of the bank who can grant authorization for your application.
+
+    The authorization is done via the [OAuth2 protocol](https://oauth.net/2/).
+
+    The IDP will give you a time-limited OAuth2 access token for your client which you can use to make a call to API.
+    Alternatively your application can obtain code which can be exchanged for access token and refresh token by making
+    a backend server call. Refresh token allows your application to obtain access token without need of another
+    authentication for up to 180 days.
+
+    # Environments
+
+    The IDP is located at the following URLs:
+
+    - sandbox `https://webapi.developers.erstegroup.com/api/csas/sandbox/v1/sandbox-idp`
+    - production `https://bezpecnost.csas.cz/api/psd2/fl/oidc/v1`
+servers:
+  - url: https://bezpecnost.csas.cz/api/psd2/fl/oidc/v1
+tags:
+  - name: Authorization APIs
+paths:
+  /auth:
+    get:
+      summary: Authorization endpoint
+      operationId: authorizationEndpoint
+      description: |
+        The first step is to redirect the user to the login page of Česká spořitelna.
+        The implicit grant is ideal if you need short-term, one-time access to the API.
+
+        Code grant flow is ideal when you need to access the API on the user's behalf repeatedly in a longer time frame
+        and you do not want the user to authorize every time the access token expires.
+
+        After successfully logging in, the user is redirected to the redirect URI with the following query parameters:
+
+        Code grant flow was chosen:
+
+        + **code** - To be used in the following POST Auth Code endpoint to obtain refresh token and access token. Maximum length is 1000 characters.
+        + **state** - The string you have set in the URL query parameter.
+        + **session_state** - You can ignore this parameter.
+
+        Implicit grant flow was chosen:
+
+        + **access_token** - OAuth2 access token. Maximum length is 1000 characters.
+        + **scope** - The assigned scope for the access token.
+        + **state** - The string you have set in the URL query parameter.
+        + **session_state** - You can ignore this parameter.
+        + **token_type** - The "Bearer" token type defined by OAuth2 specification.
+        + **expires_in** - Integer number defined by OAuth2 specification specifying the token duration in seconds.
+      tags:
+        - Authorization APIs
+      parameters:
+        - name: redirect_uri
+          in: query
+          description: The redirect URI you have registered in the Erste Developer Portal.
+          required: true
+          example: https://www.example.com
+          schema:
+            type: string
+        - name: client_id
+          in: query
+          description: |
+            OAuth2 Client ID you have received from the bank for the given environment in the Erste Developer Portal.
+            This is identification of your application registered in IDP.
+          required: true
+          example: your-client-id
+          schema:
+            type: string
+        - name: response_type
+          in: query
+          description: |
+            The OAuth grant type (implicit/code) that will be used for authorization and which information (access token/code)
+            will be returned to application after successful authorization.
+
+            - `token`, `code`
+          required: true
+          example: code
+          schema:
+            type: string
+        - name: state
+          in: query
+          description: |
+            This string will be returned to you at the end of the flow. You can store some state information there.
+            The parameter should be used for preventing cross-site request forgery by checking that the value you entered
+            is the same that is returned by IDP at the end of the flow.
+          required: false
+          example: abc123
+          schema:
+            type: string
+        - name: access_type
+          in: query
+          description: |
+            Default value is online. Use "offline" if you want both the refresh and access token,
+            otherwise choose "online" and only access token will be issued.
+
+            - `offline`, `online`
+          required: false
+          example: offline
+          schema:
+            type: string
+        - name: scope
+          in: query
+          description: |
+            The requested scopes for this access token, separated by spaces and URI-encoded.
+            If omitted, all scopes added in the app settings will be used for authorization.
+
+            If you want to control which scopes are requested during authorization using the "scope" parameter,
+            you need to set all scopes in Erste Developer Portal to "Optional".
+            Any scope configured as "Required" will be presented to the user automatically, even if it is not specified
+            in the scope parameter.
+
+            Use "offline_access" if you want both the refresh and access token, otherwise only access token will be issued.
+
+            - `offline_access`, `aisp`, `pisp`, `siblings.accounts`, `siblings.payments`
+          required: false
+          example: aisp
+          schema:
+            type: string
+        - name: prompt
+          in: query
+          description: |
+            Use the parameter only if you want to display the consent screen again.
+
+            - `consent`
+          required: false
+          example: consent
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          headers: {}
+  /token:
+    post:
+      summary: Auth Code / Refresh Token
+      description: |
+        ### Auth Code
+        In order to to exchange the code for the access and refresh token. To do that, follow the Auth Code flow and use the value `"authorization_code"` in the grant_type attribute.
+        
+        ### Refresh Token
+        In order to to exchange the refresh token for access token, follow the Refresh Token flow and use the value `"refresh_token"` in the grant_type attribute.
+
+        Encode the attributes using the application/x-www-form-urlencoded request encoding.
+        
+        These calls must be made from your server, do not store client secret in your front-end/mobile application.
+
+        ### Error Codes
+
+        | HTTP Status Code | Error Code | Error | Error description |
+        |---|---|---|---|
+        | 400 | BAD_REQUEST | invalid_grant | Refresh token not found |
+        | 400 | BAD_REQUEST | invalid_grant | Refresh token not provided |
+        | 400 | BAD_REQUEST | invalid_grant | authorization code usage not intended for client |
+        | 400 | BAD_REQUEST | unsupported_grant_type | Unsupported value. |
+        | 400 | BAD_REQUEST | invalid_request | Required parameter grant_type is missing |
+        | 400 | BAD_REQUEST | invalid_client | Application authentication failed. Invalid client secret was provided. |
+        | 400 | BAD_REQUEST | invalid_client | Application 'a1f9b8c7-d3e2-4f1a-b5c6-9e8d7f6b4a3c' does not allow 'none' authentication method |
+        | 400 | BAD_REQUEST | invalid_client | Failed to resolve application with clientId 'a1f9b8c7-d3e2-4f1a-b5c6-9e8d7f6b4a3c' |
+        | 400 | BAD_REQUEST | invalid_client | No token authentication method accepted the request. |
+        | 500 | INTERNAL_SERVER_ERROR | General error on server side | - |
+        | 503 | SERVICE_UNAVAILABLE | Connection timeout, service is not available | - |
+      tags:
+        - Authorization APIs
+      parameters:
+        - $ref: '#/components/parameters/ContentTypeParam'
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              oneOf:
+                - $ref: "#/components/schemas/AuthCodeRequest"
+                - $ref: "#/components/schemas/RefreshTokenRequest"
+            examples:
+              authCodeExample:
+                summary: Auth Code flow (use to exchange code for refresh/access token)
+                value:
+                  code=Jm1lcC1mcy1vaWRjX2p3dF9zaWduIiwidHlwIjoiSldUIiwiYWxnIjoiUlM1MTIifQ.eyJleHAiOjE3Mzk4Nzk0MjEsImp0aSI6IjZlZmYwMGU2LWNhYTEtNGE3YS05MDVkLWRiNjg4ZmVhODE3YyJ9.N0K8wfYT-7KIPM6rRQeoC5fDwgohtN-GS3ZaiwzfaCN.xouE6jzYuLsjuogLJ2K2N.Ihn6vv6gFhYiewuNlybXxKT9LIYmn13wH5PiRpbVCV2kZz6hUMuR6xZselI7WIws2ebClrzrfJIaSQ7DD9vbdH3zRZNCVJnLI2NreJzKijPoeP1PtUuSinNIDs2YY0lQMoqgFK0EklKPrhtLlOhEg4H4SYuR8Oh63zdHsOkvXMRJ4PzQX69KSNfjOnCAVYzdMsEOgmHKcxb41b6jE-PVINQMIi0EOJTHMEmUf-OerpboRUTeAQcTTeWsTMh6-9V6d3ch9shL.1DQSuBxIQ56geWsTMh6-9V6d3ch9shL1DQSuBxIQ56g
+                  
+                  &client_id=a1f9b8c7-d3e2-4f1a-b5c6-9e8d7f6b4a3c
+                  
+                  &client_secret=nV3k8Vh2W1o9bV6hLSfVcg8ZSCvoWhV2n
+                  
+                  &redirect_uri=https://www.example.com
+                  
+                  &grant_type=authorization_code
+              refreshTokenExample:
+                summary: Refresh Token flow (use to exchange refresh token for access token)
+                value:
+                  client_id=a1f9b8c7-d3e2-4f1a-b5c6-9e8d7f6b4a3c
+                  
+                  &client_secret=nV3k8Vh2W1o9bV6hLSfVcg8ZSCvoWhV2n
+                  
+                  &grant_type=refresh_token
+                  
+                  &refresh_token=aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a-b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6aBcDe-gHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k1-2m3n4o5p6q7r8s9t0u1v-w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N45P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k-l2m3n4o5p6q7r8s9-t0u1v2w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5
+      responses:
+        "200":
+          description: OK
+          headers: {}
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/AuthCodeResponse"
+                  - $ref: "#/components/schemas/RefreshTokenResponse"
+              examples:
+                authCodeResponseExample:
+                  summary: Response for Auth Code flow
+                  value:
+                    access_token: l2m3n4o5p6q7r8s9-t0u1v2w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a-b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6aBcDe-gHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k1-2m3n4o5p6q7r8s9t0u1v-w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N45P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k-l2m3n4o5p6q7r8s9.t0u1v2w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5gHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k1-2m3n4o5p6q7r8s9t0u1v-w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789
+                    token_type: Bearer
+                    expires_in: 299
+                    scope: aisp pisp offline_access
+                    refresh_token: aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a-b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6aBcDe-gHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k1-2m3n4o5p6q7r8s9t0u1v-w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N45P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k-l2m3n4o5p6q7r8s9-t0u1v2w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5
+                refreshTokenResponseExample:
+                  summary: Response for Refresh Token flow
+                  value:
+                    access_token: l2m3n4o5p6q7r8s9-t0u1v2w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a-b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6aBcDe-gHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k1-2m3n4o5p6q7r8s9t0u1v-w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N45P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k-l2m3n4o5p6q7r8s9.t0u1v2w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5gHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k1-2m3n4o5p6q7r8s9t0u1v-w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789
+                    token_type: Bearer
+                    expires_in: 299
+                    scope: aisp pisp offline_access
+        "400":
+          description: Bad Request
+          headers: {}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  error_description:
+                    type: string
+              examples:
+                response:
+                  value:
+                    error: invalid_grant
+                    error_description: Refresh token not found
+  /revokeext:
+    post:
+      summary: Revoke Token
+      operationId: postRevokeToken
+      description: |
+        The Token Revocation extension defines a mechanism for clients to indicate to the authorization server that a refresh
+        or an access token is no longer needed. This is used to enable a "log out" feature in clients, allowing the authorization
+        server to clean up any security credentials associated with the authorization.
+
+        ### Error Codes
+
+        | HTTP Status Code | Error Code | Error | Error description |
+        |---|---|---|---|
+        | 400 | BAD_REQUEST | Client sent bad request | - |
+        | 401 | UNAUTHORIZED | invalid_token | Invalid token |
+        | 500 | INTERNAL_SERVER_ERROR | General error on server side | - |
+        | 503 | SERVICE_UNAVAILABLE | Connection timeout, service is not available | - |
+      tags:
+        - Authorization APIs
+      parameters:
+        - $ref: '#/components/parameters/ContentTypeParam'
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              oneOf:
+              - $ref: "#/components/schemas/RevokeTokenRequest"
+            example: token=aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a-b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6aBcDe-gHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k1-2m3n4o5p6q7r8s9t0u1v-w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N45P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k-l2m3n4o5p6q7r8s9-t0u1v2w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5
+      responses:
+        "200":
+          description: OK
+          headers: {}
+        "401":
+          description: Unauthorized
+          headers: {}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  error_description:
+                    type: string
+              examples:
+                response:
+                  value:
+                    error: invalid_token
+                    error_description: Invalid token
+components:
+  parameters:
+    ContentTypeParam:
+      name: Content-Type
+      in: header
+      description: Indicates the media type of the request body.
+      required: true
+      example: application/x-www-form-urlencoded
+      schema:
+        type: string
+  schemas:
+    AuthCodeRequest:
+      type: object
+      required:
+        - client_id
+        - client_secret
+        - grant_type
+        - code
+        - redirect_uri
+      properties:
+        client_id:
+          type: string
+          example: a1f9b8c7-d3e2-4f1a-b5c6-9e8d7f6b4a3c
+          description: OAuth2 Client ID from the Erste Developer Portal.
+        client_secret:
+          type: string
+          example: nV3k8Vh2W1o9bV6hLSfVcg8ZSCvoWhV2n
+          description: OAuth2 Client secret from the Erste Developer Portal.
+        grant_type:
+          type: string
+          enum:
+            - authorization_code
+          description: Grant type. In this endpoint, use value `"authorization_code"`.
+        code:
+          type: string
+          example: Jm1lcC1mcy1vaWRjX2p3dF9zaWduIiwidHlwIjoiSldUIiwiYWxnIjoiUlM1MTIifQ.eyJleHAiOjE3Mzk4Nzk0MjEsImp0aSI6IjZlZmYwMGU2LWNhYTEtNGE3YS05MDVkLWRiNjg4ZmVhODE3YyJ9.N0K8wfYT-7KIPM6rRQeoC5fDwgohtN-GS3ZaiwzfaCN.xouE6jzYuLsjuogLJ2K2N.Ihn6vv6gFhYiewuNlybXxKT9LIYmn13wH5PiRpbVCV2kZz6hUMuR6xZselI7WIws2ebClrzrfJIaSQ7DD9vbdH3zRZNCVJnLI2NreJzKijPoeP1PtUuSinNIDs2YY0lQMoqgFK0EklKPrhtLlOhEg4H4SYuR8Oh63zdHsOkvXMRJ4PzQX69KSNfjOnCAVYzdMsEOgmHKcxb41b6jE-PVINQMIi0EOJTHMEmUf-OerpboRUTeAQcTTeWsTMh6-9V6d3ch9shL.1DQSuBxIQ56geWsTMh6-9V6d3ch9shL1DQSuBxIQ56g
+          description: Authorization code you received after the user successfully completed the login.
+        redirect_uri:
+          type: string
+          example: https://www.example.com
+          description: The redirect URI you have registered in the Erste Developer Portal.
+    AuthCodeResponse:
+      type: object
+      required:
+        - access_token
+        - token_type
+        - expires_in
+        - scope
+        - refresh_token
+      properties:
+        access_token:
+          type: string
+          example: l2m3n4o5p6q7r8s9-t0u1v2w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a-b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6aBcDe-gHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k1-2m3n4o5p6q7r8s9t0u1v-w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N45P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k-l2m3n4o5p6q7r8s9.t0u1v2w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5gHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k1-2m3n4o5p6q7r8s9t0u1v-w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789
+          description: OAuth2 access token. Maximum length is 1000 characters.
+        token_type:
+          type: string
+          example: Bearer
+          description: Token type defined by OAuth2 specification.
+        expires_in:
+          type: number
+          example: 299
+          description: Integer number defined by OAuth2 specification specifying the token duration in seconds.
+        scope:
+          type: string
+          example: aisp pisp offline_access
+          description: The assigned scope for the access token (PSD2 - Account Information API/PSD2 - Payment Initiation API/Premium - Accounts API/Premium - Payments API).
+        refresh_token:
+          type: string
+          example: aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a-b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6aBcDe-gHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k1-2m3n4o5p6q7r8s9t0u1v-w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N45P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k-l2m3n4o5p6q7r8s9-t0u1v2w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5
+          description: OAuth2 refresh token. Maximum length is 1000 characters.
+    RefreshTokenRequest:
+      type: object
+      required:
+        - client_id
+        - client_secret
+        - grant_type
+        - refresh_token
+      properties:
+        client_id:
+          type: string
+          example: a1f9b8c7-d3e2-4f1a-b5c6-9e8d7f6b4a3c
+          description: OAuth2 Client ID from the Erste Developer Portal.
+        client_secret:
+          type: string
+          example: nV3k8Vh2W1o9bV6hLSfVcg8ZSCvoWhV2n
+          description: OAuth2 Client secret from the Erste Developer Portal.
+        grant_type:
+          type: string
+          enum:
+            - refresh_token
+          description: Grant type. In this endpoint, use value `"refresh_token"`.
+        refresh_token:
+          type: string
+          example: aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a-b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6aBcDe-gHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k1-2m3n4o5p6q7r8s9t0u1v-w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N45P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k-l2m3n4o5p6q7r8s9-t0u1v2w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5
+          description: OAuth2 refresh token received in previous endpoint.
+    RefreshTokenResponse:
+      type: object
+      required:
+        - access_token
+        - token_type
+        - expires_in
+        - scope
+      properties:
+        access_token:
+          type: string
+          example: l2m3n4o5p6q7r8s9-t0u1v2w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a-b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6aBcDe-gHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k1-2m3n4o5p6q7r8s9t0u1v-w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N45P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k-l2m3n4o5p6q7r8s9.t0u1v2w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5gHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k1-2m3n4o5p6q7r8s9t0u1v-w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789
+          description: OAuth2 access token. Maximum length is 1000 characters.
+        token_type:
+          type: string
+          example: Bearer
+          description: Token type defined by OAuth2 specification.
+        expires_in:
+          type: number
+          example: 299
+          description: Integer number defined by OAuth2 specification specifying the token duration in seconds.
+        scope:
+          type: string
+          example: aisp pisp offline_access
+          description: The assigned scope for the access token (PSD2 - Account Information API/PSD2 - Payment Initiation API/Premium - Accounts API/Premium - Payments API).
+    RevokeTokenRequest:
+      type: object
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          example: aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a-b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6aBcDe-gHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k1-2m3n4o5p6q7r8s9t0u1v-w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N45P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5f6g7h8i9j0k-l2m3n4o5p6q7r8s9-t0u1v2w3x4y5z6aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789.A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6.a1b2c3d4e5
+          description: Refresh/access token value
