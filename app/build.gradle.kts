@@ -1,0 +1,49 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+  alias(libs.plugins.android.application)
+  alias(libs.plugins.kotlin.android)
+  alias(libs.plugins.compose.compiler)
+}
+
+android {
+  namespace = "cz.druheoci"
+  compileSdk = 36
+
+  defaultConfig {
+    applicationId = "cz.druheoci"
+    minSdk = 29
+    targetSdk = 36
+    versionCode = 1
+    versionName = "0.1"
+
+    // Developer Mode v Meta AI: atestace se nepoužívá, oba placeholdery stačí "0".
+    manifestPlaceholders["mwdat_application_id"] = "0"
+    manifestPlaceholders["mwdat_client_token"] = "0"
+  }
+
+  buildFeatures { compose = true }
+
+  compileOptions {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+  }
+  packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
+}
+
+kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
+
+dependencies {
+  implementation(project(":core"))
+  implementation(libs.kotlinx.coroutines.android)
+  implementation(libs.androidx.activity.compose)
+  implementation(platform(libs.androidx.compose.bom))
+  implementation(libs.androidx.material3)
+  implementation(libs.androidx.lifecycle.runtime.compose)
+  implementation(libs.androidx.lifecycle.viewmodel.compose)
+  implementation(libs.androidx.biometric)
+  implementation(libs.mlkit.barcode)
+  implementation(libs.mwdat.core)
+  implementation(libs.mwdat.camera)
+  implementation(libs.mwdat.mockdevice)
+}
