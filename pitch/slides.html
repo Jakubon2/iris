@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Druhé oči – pitch</title>
+<style>
+@font-face { font-family: "Atkinson"; src: url("fonts/atkinson_regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Atkinson"; src: url("fonts/atkinson_bold.ttf"); font-weight: 700; }
+:root {
+  --teal: #0B4F4A; --teal-soft: #CDE8E3; --ink: #10201E; --muted: #4B5653; --paper: #F7F4EE;
+  --ok: #146B35; --ok-soft: #DDF2E3; --warn: #7A4300; --warn-soft: #FCEBD2; --danger: #A8231A; --danger-soft: #FBE1DD;
+}
+@page { size: 1920px 1080px; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Atkinson", "DejaVu Sans", sans-serif; color: var(--ink); background: #333; }
+.slide { width: 1920px; height: 1080px; padding: 96px 120px; background: var(--paper); position: relative; overflow: hidden;
+  page-break-after: always; display: flex; flex-direction: column; gap: 40px; }
+.slide.dark { background: var(--teal); color: #fff; }
+.slide.danger { background: #2A0B09; color: #fff; }
+.tag { position: absolute; top: 40px; right: 64px; font-size: 26px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+.dark .tag, .danger .tag { color: #CDE8E3; }
+h1 { font-size: 120px; line-height: 1.02; font-weight: 700; }
+h2 { font-size: 80px; line-height: 1.08; font-weight: 700; }
+h3 { font-size: 44px; font-weight: 700; }
+p, li { font-size: 44px; line-height: 1.3; }
+.big { font-size: 52px; line-height: 1.25; }
+.muted { color: var(--muted); }
+.dark .muted { color: #CDE8E3; }
+.todo { background: #FFE27A; color: #3A2E00; padding: 2px 14px; border-radius: 10px; font-weight: 700; }
+.logo { display: flex; align-items: center; gap: 28px; }
+.logo .mark { width: 110px; height: 110px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; gap: 14px; }
+.logo .mark i { width: 30px; height: 30px; border-radius: 50%; background: var(--teal); display: block; }
+.dark .logo .mark { background: #fff; }
+.live { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 36px; }
+.live .dot { display: inline-block; width: 40px; height: 40px; border-radius: 50%; background: #FF5A4E; margin-right: 24px; vertical-align: middle; }
+.flow { display: flex; align-items: stretch; gap: 18px; }
+.step { flex: 1; background: #fff; border: 3px solid var(--teal-soft); border-radius: 28px; padding: 28px 22px; display: flex; flex-direction: column; gap: 12px; }
+.step b { font-size: 40px; }
+.step span { font-size: 30px; line-height: 1.25; color: var(--muted); }
+.step.key { background: var(--teal); border-color: var(--teal); color: #fff; }
+.step.key span { color: #CDE8E3; }
+.arrow { align-self: center; font-size: 48px; color: var(--teal); }
+.chips { display: flex; gap: 24px; flex-wrap: wrap; }
+.chip { font-size: 36px; padding: 16px 28px; border-radius: 999px; font-weight: 700; }
+.chip.ok { background: var(--ok-soft); color: var(--ok); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chip.danger { background: var(--danger-soft); color: var(--danger); }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; }
+ul { padding-left: 48px; display: flex; flex-direction: column; gap: 16px; }
+.closing { margin-top: auto; font-size: 60px; font-weight: 700; color: var(--teal); }
+.quote { border-left: 12px solid var(--teal); padding-left: 36px; }
+.backup-head { font-size: 30px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide dark">
+  <div class="tag">Hackathon · Za hranicemi bankovní aplikace</div>
+  <div class="logo"><div class="mark"><i></i><i></i></div><h3>Druhé oči</h3></div>
+  <h1>Banka vidí, co vidíte vy.<br>A řekne, když něco nesedí.</h1>
+  <p class="big quote">Paní Marie, 66 let, slabozraká, stojí u parkovacího automatu.<br>Neví, že přes pravý QR kód někdo nalepil svůj.</p>
+  <p class="big"><span class="todo">[DOPLNIT ověřené číslo + zdroj ČNB/ČBA/Policie ČR]</span></p>
+  <p class="big muted">Aplikace vás chrání jen uvnitř aplikace.</p>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="tag">Živé demo · scéna A</div>
+  <div class="live">
+    <h1><span class="dot"></span>Živě: Marie platí složenku</h1>
+    <p class="big muted">Ťuknutí na brýle → pohled na složenku → „Ano.“ → otisk prstu</p>
+    <p class="big">Žádný formulář. Žádný IBAN. Žádná obrazovka.</p>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="tag">Jak to funguje</div>
+  <h2>Jedno ťuknutí. Banka se podívá s vámi.</h2>
+  <div class="flow">
+    <div class="step"><b>Ťuknutí</b><span>na brýle, telefon v kapse</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>Fotka</b><span>jen na pokyn, nic se neukládá</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>QR / faktura</b><span>čte se offline v telefonu</span></div>
+    <div class="arrow">→</div>
+    <div class="step key"><b>Strážce</b><span>vaše historie plateb + nahlášené účty</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>Hlas</b><span>česky, částka slovy</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>Otisk</b><span>podpis, částka na displeji</span></div>
+  </div>
+  <div class="chips">
+    <div class="chip ok">Známý příjemce</div><div class="chip warn">Nový příjemce</div>
+    <div class="chip warn">Neobvyklá částka</div><div class="chip warn">Už zaplaceno</div><div class="chip danger">Nahlášený účet</div>
+  </div>
+  <p>Data zůstávají v telefonu. Banka je v demu falešná – <b>brýle i Strážce jsou skutečné.</b></p>
+  <p class="muted">Od ťuknutí k otázce: <span class="todo">[DOPLNIT ze Statistiky zkoušek]</span></p>
+</section>
+
+<!-- 4 -->
+<section class="slide danger">
+  <div class="tag">Živé demo · scéna B</div>
+  <div class="live">
+    <h1><span class="dot"></span>Živě: vy a parkovací automat</h1>
+    <p class="big">Nasaďte si brýle. Podívejte se na automat. Ťukněte.</p>
+    <p class="big" style="color:#FFAB9F">Nemusíte nic říkat.</p>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide dark">
+  <div class="tag">Pilot</div>
+  <h2>Pilot: 3 měsíce, 30–50 slabozrakých klientů, se SONS</h2>
+  <div class="cols">
+    <div><h3>Měříme</h3>
+      <ul><li>zastavené rizikové platby</li><li>falešné poplachy</li><li>platby bez pomoci druhé osoby</li><li>NPS</li></ul></div>
+    <div><h3>Potřebujeme od ČS</h3>
+      <ul><li>API historie plateb</li><li>sdílený seznam nahlášených účtů</li><li>podpis přes George Klíč</li></ul></div>
+  </div>
+  <p class="closing" style="color:#fff">Za hranicemi obrazovek a formulářů:<br>banka, která se dívá s vámi.</p>
+</section>
+
+<!-- ZÁLOHA -->
+<section class="slide">
+  <div class="tag">Záloha · Q&amp;A</div>
+  <div class="backup-head">Soukromí a data</div>
+  <h2>Nic neopouští telefon</h2>
+  <ul>
+    <li>Kamera i mikrofon jen po ťuknutí, fotky se neukládají.</li>
+    <li>QR, Strážce, hlasové šablony i otázky na banku běží lokálně – žádné LLM.</li>
+    <li>Meta dostane jen fotku papíru na pokyn, žádná data o účtu; analytika SDK vypnutá.</li>
+    <li>V logu jen poslední 4 číslice účtu.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <div class="tag">Záloha · Q&amp;A</div>
+  <div class="backup-head">„Kdo má brýle?“</div>
+  <h2>Strážce je služba banky, brýle jsou jeden kanál</h2>
+  <ul>
+    <li>Stejný tok běží se sluchátky a kamerou telefonu (ukážeme za 10 s).</li>
+    <li>Brýle Meta už reálně používají nevidomí a slabozrací s asistenčními aplikacemi.</li>
+    <li>Banka nestaví na Metě – Strážce patří do bankovní aplikace.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <div class="tag">Záloha · Q&amp;A</div>
+  <div class="backup-head">Bezpečnost a PSD2</div>
+  <h2>Hlas je záměr, otisk je podpis</h2>
+  <ul>
+    <li>Každou platbu podepisuje otisk prstu (BIOMETRIC_STRONG) – druhý faktor SCA.</li>
+    <li>Částka a příjemce přímo na obrazovce otisku – dynamic linking.</li>
+    <li>V produkci podpis přes George Klíč.</li>
+    <li>Jméno příjemce z QR banka neověřuje – a Strážce to tak i říká.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <div class="tag">Záloha · Q&amp;A</div>
+  <div class="backup-head">Falešné poplachy</div>
+  <h2>Strážce neblokuje, říká fakta</h2>
+  <ul>
+    <li>„Tomuto účtu platíte každý měsíc.“ / „…ještě jste neplatila.“ / „Obvykle kolem 1 200 Kč.“</li>
+    <li>Nikdy netvrdí, komu účet patří – jen co banka opravdu ví.</li>
+    <li>Platbu nenabídne jen u účtu nahlášeného jinými klienty. Rozhoduje klient.</li>
+    <li>Pilot měří míru falešných poplachů jako hlavní KPI.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <div class="tag">Záloha · Q&amp;A</div>
+  <div class="backup-head">Hodnota pro banku</div>
+  <h2>Méně podvodů, splněná přístupnost, banka u rozhodnutí</h2>
+  <ul>
+    <li>Méně ztrát a reklamací z podvodů s QR a sociálním inženýrstvím <span class="todo">[DOPLNIT ověřené číslo + zdroj]</span></li>
+    <li>European Accessibility Act – přístupnost jako povinnost i značka.</li>
+    <li>Pravidla nad daty, která banka už má (historie, nahlášené účty).</li>
+    <li>Vztah místo transakce: banka je u rozhodnutí, ne až u výpisu.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <div class="tag">Záloha · Q&amp;A</div>
+  <div class="backup-head">Technika</div>
+  <h2>Postavené na skutečném hardwaru</h2>
+  <ul>
+    <li>Ray-Ban Meta + Android, Meta Wearables Device Access Toolkit.</li>
+    <li>QR (SPAYD) a text faktur offline přes ML Kit, česká řeč, otisk.</li>
+    <li>Napojeno na sandbox API České spořitelny (účty, bankomaty, transparentní účty, kurzy).</li>
+    <li>Úspěšnost a latence: <span class="todo">[DOPLNIT ze Statistiky zkoušek]</span></li>
+  </ul>
+</section>
+
+<section class="slide">
+  <div class="tag">Záloha · Q&amp;A</div>
+  <div class="backup-head">Integrace</div>
+  <h2>V produkci to není nová aplikace</h2>
+  <p class="big">Je to funkce bankovní aplikace, která se zapne, když si klient připojí brýle nebo sluchátka.</p>
+  <p>Koncept obrazovek ukážeme přímo v telefonu (Nastavení → Koncept). <span class="muted">Koncept, není aplikace České spořitelny.</span></p>
+</section>
+
+<section class="slide">
+  <div class="tag">Záloha · Q&amp;A</div>
+  <div class="backup-head">Roadmapa</div>
+  <h2>Co dál</h2>
+  <ul>
+    <li>Pilot se SONS (3 měsíce) a měření KPI.</li>
+    <li>Strážce nad skutečnou historií a seznamem nahlášených účtů banky.</li>
+    <li>Hlídání karty hlasem: „Byla jste to vy?“</li>
+    <li>Přečti mi dopis, ranní přehled, sluchátka bez brýlí.</li>
+  </ul>
+</section>
+
+</body>
+</html>
