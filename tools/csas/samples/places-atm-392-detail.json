@@ -1,0 +1,101 @@
+{
+  "id": 392,
+  "location": {
+    "lat": 50.133628,
+    "lng": 14.376546
+  },
+  "type": "ATM",
+  "name": "Česká spořitelna, a.s.",
+  "address": "Brandejsovo náměstí 496/8",
+  "city": "Praha 6",
+  "postCode": "16500",
+  "country": "CZ",
+  "region": "Hlavní město Praha",
+  "services": [
+    {
+      "type": "ATM_TYPE",
+      "flag": "WITHDRAW_ATM"
+    },
+    {
+      "type": "ATM_SERVICE",
+      "flag": "FOR_BLIND_ATM"
+    },
+    {
+      "type": "ATM_SERVICE",
+      "flag": "BAR_CODE_READER_ATM"
+    },
+    {
+      "type": "ATM_SERVICE",
+      "flag": "QR_CODE_READER_ATM"
+    }
+  ],
+  "openingHours": [
+    {
+      "weekday": "MONDAY",
+      "intervals": [
+        {
+          "from": "00:00",
+          "to": "23:59"
+        }
+      ]
+    },
+    {
+      "weekday": "TUESDAY",
+      "intervals": [
+        {
+          "from": "00:00",
+          "to": "23:59"
+        }
+      ]
+    },
+    {
+      "weekday": "WEDNESDAY",
+      "intervals": [
+        {
+          "from": "00:00",
+          "to": "23:59"
+        }
+      ]
+    },
+    {
+      "weekday": "THURSDAY",
+      "intervals": [
+        {
+          "from": "00:00",
+          "to": "23:59"
+        }
+      ]
+    },
+    {
+      "weekday": "FRIDAY",
+      "intervals": [
+        {
+          "from": "00:00",
+          "to": "23:59"
+        }
+      ]
+    },
+    {
+      "weekday": "SATURDAY",
+      "intervals": [
+        {
+          "from": "00:00",
+          "to": "23:59"
+        }
+      ]
+    },
+    {
+      "weekday": "SUNDAY",
+      "intervals": [
+        {
+          "from": "00:00",
+          "to": "23:59"
+        }
+      ]
+    }
+  ],
+  "bankCode": "0800",
+  "accessType": "nepřetržitě",
+  "atmNumber": "0392",
+  "cityPart": "Suchdol"
+}

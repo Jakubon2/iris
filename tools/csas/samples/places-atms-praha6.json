@@ -1,0 +1,278 @@
+{
+ "pageNumber": 0,
+ "pageCount": 1,
+ "pageSize": 3831,
+ "totalItemCount": 3831,
+ "items": [
+  {
+   "id": 157,
+   "location": {
+    "lat": 50.084239,
+    "lng": 14.366927
+   },
+   "type": "ATM",
+   "name": "Česká spořitelna, a.s.",
+   "address": "Bělohorská 1655/110",
+   "city": "Praha 6",
+   "postCode": "16900",
+   "country": "CZ",
+   "region": "Hlavní město Praha",
+   "bankCode": "0800",
+   "accessType": "nepřetržitě",
+   "atmNumber": "0157",
+   "cityPart": "Břevnov"
+  },
+  {
+   "id": 9139,
+   "location": {
+    "lat": 50.084239,
+    "lng": 14.366927
+   },
+   "type": "ATM",
+   "name": "Česká spořitelna, a.s.",
+   "address": "Bělohorská 1655/110",
+   "city": "Praha 6",
+   "postCode": "16900",
+   "country": "CZ",
+   "region": "Hlavní město Praha",
+   "bankCode": "0800",
+   "accessType": "v provozní době",
+   "atmNumber": "9139",
+   "cityPart": "Břevnov"
+  },
+  {
+   "id": 338,
+   "location": {
+    "lat": 50.077213,
+    "lng": 14.340143
+   },
+   "type": "ATM",
+   "name": "KAUFLAND",
+   "address": "Bělohorská 2426/205",
+   "city": "Praha 6",
+   "postCode": "16900",
+   "country": "CZ",
+   "region": "Hlavní město Praha",
+   "bankCode": "0800",
+   "accessType": "denně 07:00-24:00",
+   "atmNumber": "0338",
+   "cityPart": "Břevnov"
+  },
+  {
+   "id": 395,
+   "location": {
+    "lat": 50.098392,
+    "lng": 14.364701
+   },
+   "type": "ATM",
+   "name": "METRO Bořislavka (A) - Pekárna Ječmínek",
+   "address": "Evropská 810/136",
+   "city": "Praha 6",
+   "postCode": "16000",
+   "country": "CZ",
+   "region": "Hlavní město Praha",
+   "bankCode": "0800",
+   "accessType": "v provozní době",
+   "atmNumber": "0395",
+   "cityPart": "Vokovice"
+  },
+  {
+   "id": 174,
+   "location": {
+    "lat": 50.100468,
+    "lng": 14.39235
+   },
+   "type": "ATM",
+   "name": "METRO Dejvická (A)",
+   "address": "Evropská 344/4",
+   "city": "Praha 6",
+   "postCode": "16000",
+   "country": "CZ",
+   "region": "Hlavní město Praha",
+   "bankCode": "0800",
+   "accessType": "nepřetržitě",
+   "atmNumber": "0174",
+   "cityPart": "Dejvice"
+  },
+  {
+   "id": 210,
+   "location": {
+    "lat": 50.097366,
+    "lng": 14.359404
+   },
+   "type": "ATM",
+   "name": "Česká spořitelna, a.s.",
+   "address": "Evropská 695/20",
+   "city": "Praha 6",
+   "postCode": "16000",
+   "country": "CZ",
+   "region": "Hlavní město Praha",
+   "bankCode": "0800",
+   "accessType": "nepřetržitě",
+   "atmNumber": "0210",
+   "cityPart": "Dejvice"
+  },
+  {
+   "id": 130,
+   "location": {
+    "lat": 50.093025,
+    "lng": 14.292228
+   },
+   "type": "ATM",
+   "name": "OC Šestka (ALBERT Hypermarket)",
+   "address": "Fajtlova 1090/1",
+   "city": "Praha 6",
+   "postCode": "16100",
+   "country": "CZ",
+   "region": "Hlavní město Praha",
+   "bankCode": "0800",
+   "accessType": "v provozní době",
+   "atmNumber": "0130",
+   "cityPart": "Ruzyně"
+  },
+  {
+   "id": 255,
+   "location": {
+    "lat": 50.0983,
+    "lng": 14.29062
+   },
+   "type": "ATM",
+   "name": "Letiště Václava Havla Praha - terminál 3",
+   "address": "K letišti 1073/25",
+   "city": "Praha 6",
+   "postCode": "16100",
+   "country": "CZ",
+   "region": "Hlavní město Praha",
+   "bankCode": "0800",
+   "accessType": "nepřetržitě",
+   "atmNumber": "0255",
+   "cityPart": "Ruzyně"
+  },
+  {
+   "id": 170,
+   "location": {
+    "lat": 50.088946,
+    "lng": 14.344159
+   },
+   "type": "ATM",
+   "name": "Česká spořitelna, a.s.",
+   "address": "Křenova 438/7",
+   "city": "Praha 6",
+   "postCode": "16200",
+   "country": "CZ",
+   "region": "Hlavní město Praha",
+   "bankCode": "0800",
+   "accessType": "nepřetržitě",
+   "atmNumber": "0170",
+   "cityPart": "Veleslavín"
+  },
+  {
+   "id": 9168,
+   "location": {
+    "lat": 50.088946,
+    "lng": 14.344159
+   },
+   "type": "ATM",
+   "name": "Česká spořitelna, a.s.",
+   "address": "Křenova 438/7",
+   "city": "Praha 6",
+   "postCode": "16200",
+   "country": "CZ",
+   "region": "Hlavní město Praha",
+   "bankCode": "0800",
+   "accessType": "v provozní době",
+   "atmNumber": "9168",
+   "cityPart": "Veleslavín"
+  },
+  {
+   "id": 368,
+   "location": {
+    "lat": 50.111691,
+    "lng": 14.393117
+   },
+   "type": "ATM",
+   "name": "KAUFLAND",
+   "address": "Pod Paťankou 2743/1",
+   "city": "Praha 6",
+   "postCode": "16000",
+   "country": "CZ",
+   "region": "Hlavní město Praha",
+   "bankCode": "0800",
+   "accessType": "denně 07:00-24:00",
+   "atmNumber": "0368",
+   "cityPart": "Dejvice"
+  },
+  {
+   "id": 125,
+   "location": {
+    "lat": 50.088857,
+    "lng": 14.362717
+   },
+   "type": "ATM",
+   "name": "Ústřední vojenská nemocnice (chirurgie)",
+   "address": "U vojenské nemocnice 1200/1",
+   "city": "Praha 6",
+   "postCode": "16200",
+   "country": "CZ",
+   "region": "Hlavní město Praha",
+   "bankCode": "0800",
+   "accessType": "nepřetržitě",
+   "atmNumber": "0125",
+   "cityPart": "Břevnov"
+  },
+  {
+   "id": 9035,
+   "location": {
+    "lat": 50.101142,
+    "lng": 14.396565
+   },
+   "type": "ATM",
+   "name": "Česká spořitelna, a.s.",
+   "address": "Vítězné náměstí 817/9",
+   "city": "Praha 6",
+   "postCode": "16000",
+   "country": "CZ",
+   "region": "Hlavní město Praha",
+   "bankCode": "0800",
+   "accessType": "v provozní době",
+   "atmNumber": "9035",
+   "cityPart": "Bubeneč"
+  },
+  {
+   "id": 386,
+   "location": {
+    "lat": 50.101142,
+    "lng": 14.396565
+   },
+   "type": "ATM",
+   "name": "Česká spořitelna, a.s.",
+   "address": "Vítězné náměstí 817/9",
+   "city": "Praha 6",
+   "postCode": "16000",
+   "country": "CZ",
+   "region": "Hlavní město Praha",
+   "bankCode": "0800",
+   "accessType": "nepřetržitě",
+   "atmNumber": "0386",
+   "cityPart": "Bubeneč"
+  },
+  {
+   "id": 378,
+   "location": {
+    "lat": 50.101142,
+    "lng": 14.396565
+   },
+   "type": "ATM",
+   "name": "Česká spořitelna, a.s.",
+   "address": "Vítězné náměstí 817/9",
+   "city": "Praha 6",
+   "postCode": "16000",
+   "country": "CZ",
+   "region": "Hlavní město Praha",
+   "bankCode": "0800",
+   "accessType": "nepřetržitě",
+   "atmNumber": "0378",
+   "cityPart": "Bubeneč"
+  }
+ ]
+}

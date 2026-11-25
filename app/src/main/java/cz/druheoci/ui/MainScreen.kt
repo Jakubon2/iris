@@ -271,6 +271,7 @@ private fun StateCard(state: FlowState, big: Boolean = false) {
       )
       m.request?.let { PaymentInfo(it, big) }
       m.risk?.let { RiskChip(it, big) }
+      m.risk?.verified?.let { Chip("Ověřený transparentní účet: ${it.name}", Green, big) }
       m.request?.takeIf { it.source == PaymentSource.INVOICE_TEXT }?.let {
         Chip("Přečteno z textu faktury – zkontrolujte údaje", Orange, big)
       }
@@ -458,6 +459,7 @@ private fun DeveloperSection(vm: MainViewModel, onRegisterGlasses: () -> Unit, o
     Toggle("Hlas (TTS a rozpoznávání)", s.voice) { v -> vm.update { it.copy(voice = v) } }
     Toggle("Otisk prstu", s.biometric) { v -> vm.update { it.copy(biometric = v) } }
     Toggle("Demo režim (titulky pro projektor)", s.demoMode) { v -> vm.update { it.copy(demoMode = v) } }
+    Toggle("Demo poloha: Brandejsovo nám., Praha 6", s.demoLocation) { v -> vm.update { it.copy(demoLocation = v) } }
     OutlinedTextField(
         value = s.contactPhone,
         onValueChange = { v -> vm.update { it.copy(contactPhone = v) } },

@@ -12,6 +12,13 @@ import cz.druheoci.bank.AppActions
 import cz.druheoci.bank.BiometricAuthorizer
 import cz.druheoci.bank.RuntimeReportedAccounts
 import cz.druheoci.bank.csas.CsasAccountData
+import cz.druheoci.bank.csas.CsasAtmFinder
+import cz.druheoci.bank.csas.CsasTransparentAccounts
+import cz.druheoci.bank.csas.DeviceLocation
+import cz.druheoci.core.AtmFinder
+import cz.druheoci.core.VerifiedAccounts
+import cz.druheoci.core.fake.FakeAtmFinder
+import cz.druheoci.core.fake.FakeVerifiedAccounts
 import cz.druheoci.camera.PhoneCameraPhotoSource
 import cz.druheoci.core.AccountData
 import cz.druheoci.core.Authorizer
@@ -69,7 +76,12 @@ data class Settings(
     val demoMode: Boolean = false,
     /** Telefon blízké osoby. Prázdné = v demu se nevolá, jen se ukáže „Volám Lence…“. */
     val contactPhone: String = "",
+    /** „Kde je bankomat?“ z pevné demo polohy (Brandejsovo nám., Praha 6), ne z GPS. */
+    val demoLocation: Boolean = true,
 )
+
+/** Demo poloha: asi 250 m od bankomatu ČS pro nevidomé na Brandejsově náměstí (Praha 6 – Suchdol). */
+val DEMO_LOCATION = 50.1358 to 14.3765
 
 /**
  * Ruční wiring (AppContainer) + držení toku platby. Při změně nastavení se tok sestaví znovu,
@@ -94,7 +106,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   private val today = { java.time.LocalDate.now() }
   private val history = FakePaymentHistory(today())
   private val reported = RuntimeReportedAccounts()
-  private val guardian = Guardian(history, reported, today)
+  /** Veřejná API ČS (transparentní účty, bankomaty) potřebují jen API klíč, žádný token. */
+  private val csasKey = BuildConfig.CSAS_API_KEY
+  private val transparent: CsasTransparentAccounts? =
+      if (csasKey.isNotBlank()) CsasTransparentAccounts(csasKey, BuildConfig.CSAS_SANDBOX) else null
+  private val verified: VerifiedAccounts = transparent ?: FakeVerifiedAccounts()
+  private val csasAtms: CsasAtmFinder? = if (csasKey.isNotBlank()) CsasAtmFinder(csasKey, BuildConfig.CSAS_SANDBOX) else null
+  private val atmFinder: AtmFinder = csasAtms ?: FakeAtmFinder()
+  private val deviceLocation = DeviceLocation(app)
+  private val guardian = Guardian(history, reported, today, verified)
   private val phrases = Phrases(UserProfile(), today)
   private val actions = AppActions(app, reported) { _settings.value.contactPhone }
 
@@ -133,6 +153,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       }
     }
     Log.i(TAG, "Data účtu: ${accountData.sourceLabel}")
+    // Předem načíst veřejná data ČS, ať jsou odpovědi do ucha okamžité.
+    viewModelScope.launch { transparent?.warmUp() }
+    viewModelScope.launch { csasAtms?.warmUp() }
   }
 
   fun attach(activity: FragmentActivity?) {
@@ -186,6 +209,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         actions = actions,
         accountData = accountData,
         history = history,
+        location = { if (_settings.value.demoLocation) DEMO_LOCATION else deviceLocation.current() },
+        atmFinder = atmFinder,
     )
   }
 
