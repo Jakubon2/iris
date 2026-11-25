@@ -131,3 +131,58 @@ class GuardianAndPhrasesTest {
     assertEquals(VoiceIntent.YES, IntentClassifier.classify(listOf("ano no", "ano")).intent)
   }
 }
+
+class DuplicateAndIntentTest {
+  private val today = LocalDate.of(2026, 11, 25)
+
+  private fun guardian(extra: List<PastPayment>) =
+      Guardian(FakePaymentHistory(DemoData.history(today) + extra), FakeReportedAccounts(), { today })
+
+  @Test
+  fun `stejna castka a VS do 45 dni je dvoji platba`() = runTest {
+    val req = DemoData.request(DemoData.Scenario.O2, today)
+    val paid = PastPayment(req.iban, req.amountMinor!!, today.minusDays(20), "O2", "2611")
+    val r = guardian(listOf(paid)).assess(req)
+    assertEquals(RiskLevel.DUPLICATE, r.level)
+    assertEquals(paid, r.duplicateOf)
+  }
+
+  @Test
+  fun `jiny VS nebo starsi nez 45 dni neni dvoji platba`() = runTest {
+    val req = DemoData.request(DemoData.Scenario.O2, today)
+    assertEquals(RiskLevel.KNOWN, guardian(listOf(PastPayment(req.iban, 124_900, today.minusDays(3), variableSymbol = "2610"))).assess(req).level)
+    assertEquals(RiskLevel.KNOWN, guardian(listOf(PastPayment(req.iban, 124_900, today.minusDays(46), variableSymbol = "2611"))).assess(req).level)
+  }
+
+  @Test
+  fun `bez VS se dvoji platba hlida jen 7 dni`() = runTest {
+    val req = DemoData.request(DemoData.Scenario.O2, today).copy(variableSymbol = null)
+    assertEquals(RiskLevel.KNOWN, guardian(emptyList()).assess(req).level) // měsíční historie O2 bez VS
+    assertEquals(RiskLevel.DUPLICATE, guardian(listOf(PastPayment(req.iban, 124_900, today.minusDays(2)))).assess(req).level)
+  }
+
+  @Test
+  fun `nahlaseny ma prednost pred dvoji platbou`() = runTest {
+    val req = DemoData.request(DemoData.Scenario.PARKING_SCAM, today)
+    val r = guardian(listOf(PastPayment(req.iban, req.amountMinor!!, today))).assess(req)
+    assertEquals(RiskLevel.REPORTED, r.level)
+  }
+
+  @Test
+  fun `kdy zaplaceno`() {
+    assertEquals("dnes v 9:07", Czech.whenPaid(today, java.time.LocalTime.of(9, 7), today))
+    assertEquals("včera", Czech.whenPaid(today.minusDays(1), null, today))
+    assertEquals("12. listopadu", Czech.whenPaid(LocalDate.of(2026, 11, 12), null, today))
+  }
+
+  @Test
+  fun `dotazy na banku`() {
+    assertEquals(VoiceIntent.BALANCE, IntentClassifier.classify("Kolik mám na účtu?"))
+    assertEquals(VoiceIntent.BALANCE, IntentClassifier.classify("jaký je můj zůstatek"))
+    assertEquals(VoiceIntent.SPENDING, IntentClassifier.classify("kolik jsem tento měsíc utratila"))
+    assertEquals(VoiceIntent.SPENDING, IntentClassifier.classify("Kolik jsem zaplatila?"))
+    assertEquals(VoiceIntent.SPENDING, IntentClassifier.classify("moje výdaje"))
+    assertEquals(VoiceIntent.DETAILS, IntentClassifier.classify("kdo to je"))
+    assertEquals(VoiceIntent.YES, IntentClassifier.classify("ano zaplatit"))
+  }
+}

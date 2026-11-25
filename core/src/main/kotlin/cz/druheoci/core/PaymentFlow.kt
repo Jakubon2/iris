@@ -1,11 +1,15 @@
 package cz.druheoci.core
 
+import java.time.LocalDateTime
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,8 +37,17 @@ sealed interface FlowState {
 
   data class Done(val request: PaymentRequest, val transactionId: String) : FlowState
 
-  /** Strážce zastavil platbu (nahlášený účet). Nikdy nevede k platbě. */
+  /** Strážce zastavil platbu (nahlášený účet). Nikdy nevede k platbě. Čeká se na „Chcete zavolat…?“. */
   data class Warned(val request: PaymentRequest) : FlowState
+
+  /** Po varování uživatel chtěl zavolat blízké osobě (name = 3. pád, např. „Lence“). */
+  data class CallingContact(val name: String) : FlowState
+
+  /** Uživatel nahlásil účet jako podvodný. */
+  data class Reported(val request: PaymentRequest) : FlowState
+
+  /** Odpověď na dotaz „Kolik mám na účtu?“ apod. sourceLabel = odkud data jsou (sandbox ČS / demo data). */
+  data class BankAnswer(val text: String, val sourceLabel: String) : FlowState
 
   data object Cancelled : FlowState
 
@@ -49,6 +62,13 @@ data class CaptionLine(val speaker: Speaker, val text: String, val warning: Bool
 /**
  * Orchestrace jedné interakce: ťuknutí → fotka → QR → Strážce → hlas → otisk → banka.
  * Čistý Kotlin, testovatelný nad fakes. ViewModel v :app ho jen drží a zobrazuje.
+ *
+ * @param fallbackPhotos fotí se jím, když [photos] (brýle) nejsou READY (typicky kamera telefonu).
+ * @param actions co se stane po varování (zavolat blízké, nahlásit podvod).
+ * @param accountData zdroj pro [askBank] (ČS sandbox nebo demo data). Data účtu nikam neodcházejí.
+ * @param history kam se zapisují zaplacené platby (hlídání dvojí platby). Má být stejná, jakou má [guardian].
+ * @param clock ms pro měření latence ([timings]).
+ * @param now datum a čas pro záznam zaplacené platby.
  */
 class PaymentFlow(
     private val photos: PhotoSource,
@@ -60,6 +80,12 @@ class PaymentFlow(
     private val phrases: Phrases,
     private val captureTimeoutMs: Long = 8_000,
     private val listenTimeoutMs: Long = 6_000,
+    private val fallbackPhotos: PhotoSource? = null,
+    private val actions: Actions? = null,
+    private val accountData: AccountData? = null,
+    private val history: PaymentHistory? = null,
+    private val clock: () -> Long = { System.currentTimeMillis() },
+    private val now: () -> LocalDateTime = { LocalDateTime.now() },
 ) {
   private val _state = MutableStateFlow<FlowState>(FlowState.Idle)
   val state: StateFlow<FlowState> = _state.asStateFlow()
@@ -67,10 +93,17 @@ class PaymentFlow(
   private val _captions = MutableStateFlow<List<CaptionLine>>(emptyList())
   val captions: StateFlow<List<CaptionLine>> = _captions.asStateFlow()
 
+  /** Změřené fáze poslední interakce (ms). Do logu je píše :app. */
+  private val _timings = MutableStateFlow<List<Timing>>(emptyList())
+  val timings: StateFlow<List<Timing>> = _timings.asStateFlow()
+
   private val buttonAnswers = Channel<VoiceIntent>(Channel.CONFLATED)
   private var job: Job? = null
 
-  val isRunning: Boolean get() = job?.isActive == true
+  /** Korutina, ve které právě běží run() nebo askBank() – aby šla zrušit z reportFraud()/stop(). */
+  @Volatile private var activeJob: Job? = null
+
+  val isRunning: Boolean get() = job?.isActive == true || activeJob?.isActive == true
 
   /** Ťuknutí: když nic neběží, spustí interakci; když běží, zastaví ji. */
   fun onTap(scope: CoroutineScope) {
@@ -83,6 +116,7 @@ class PaymentFlow(
 
   fun stop() {
     job?.cancel()
+    activeJob?.cancel()
     voice.stop()
     _state.value = FlowState.Idle
   }
@@ -92,9 +126,7 @@ class PaymentFlow(
     buttonAnswers.trySend(intent)
   }
 
-  suspend fun run() {
-    _captions.value = emptyList()
-    while (buttonAnswers.tryReceive().isSuccess) Unit // zahodit staré odpovědi
+  suspend fun run() = interaction {
     try {
       runInternal()
     } catch (e: CancellationException) {
@@ -104,17 +136,92 @@ class PaymentFlow(
     }
   }
 
+  /**
+   * Nahlášení podvodného účtu (tlačítko u varování nebo u otázky). Zruší běžící interakci,
+   * zavolá [Actions.reportFraud] a poděkuje.
+   */
+  suspend fun reportFraud() {
+    val request =
+        when (val s = _state.value) {
+          is FlowState.Warned -> s.request
+          is FlowState.Asking -> s.request
+          is FlowState.Assessed -> s.request
+          else -> return
+        }
+    activeJob?.takeIf { it != coroutineContext[Job] }?.cancel()
+    voice.stop()
+    actions?.reportFraud(request)
+    _state.value = FlowState.Reported(request)
+    say(phrases.fraudReported)
+  }
+
+  /**
+   * Dotaz na banku („Kolik mám na účtu?“, „Kolik jsem tento měsíc utratila?“).
+   * Samostatná interakce z tlačítka „Zeptat se banky“. Odpovědi skládají šablony v telefonu, žádné LLM.
+   */
+  suspend fun askBank() = interaction {
+    try {
+      askBankInternal()
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      fail(phrases.bankUnavailable)
+    }
+  }
+
+  private suspend fun interaction(block: suspend () -> Unit) {
+    activeJob = coroutineContext[Job]
+    _captions.value = emptyList()
+    _timings.value = emptyList()
+    while (buttonAnswers.tryReceive().isSuccess) Unit // zahodit staré odpovědi
+    block()
+  }
+
+  private suspend fun askBankInternal() {
+    _state.value = FlowState.Listening
+    voice.tone(Tone.LISTENING)
+    say(phrases.askBankPrompt)
+    val data = accountData
+    val heard = listenOrButton()
+    heard.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
+    if (data == null) return fail(phrases.bankUnavailable)
+    val text =
+        when (heard.intent) {
+          VoiceIntent.BALANCE -> phrases.balance(data.balance())
+          VoiceIntent.SPENDING -> {
+            val today = now().toLocalDate()
+            val outgoing = data.transactions(today.withDayOfMonth(1), today).filter { it.amountMinor < 0 }
+            phrases.spending(-outgoing.sumOf { it.amountMinor }, outgoing.minByOrNull { it.amountMinor })
+          }
+          else -> {
+            say(phrases.bankNotUnderstood)
+            _state.value = FlowState.Cancelled
+            return
+          }
+        }
+    _state.value = FlowState.BankAnswer(text, data.sourceLabel)
+    say(text)
+  }
+
   private suspend fun runInternal() {
+    val t0 = clock()
     _state.value = FlowState.Listening
     voice.tone(Tone.LISTENING)
     say(phrases.listening)
+    record("ťuknutí → první věta", clock() - t0)
+
+    // Brýle nepřipojené: buď kamera telefonu, nebo jasná chyba (ne „brýle nepořídily fotku“).
+    val source =
+        if (photos.state.value == GlassesState.READY) photos
+        else if (fallbackPhotos != null) {
+          say(phrases.disconnected)
+          fallbackPhotos
+        } else return fail(phrases.glassesNotConnected)
 
     _state.value = FlowState.Capturing
-    val photo = withTimeoutOrNull(captureTimeoutMs) { photos.capture() }
-    if (photo == null) return fail(phrases.noPhoto)
-
+    val qr = captureAndRead(source) ?: return
     val request =
-        when (val qr = reader.read(photo)) {
+        when (qr) {
           is QrResult.Found -> qr.request
           QrResult.NoQr -> return fail(phrases.noQr)
           is QrResult.NotPayment -> return fail(phrases.notPayment)
@@ -123,17 +230,16 @@ class PaymentFlow(
     voice.tone(Tone.GOT_IT)
     if (request.amountMinor == null || request.amountMinor <= 0) return fail(phrases.noAmount)
 
+    val tg = clock()
     val risk = guardian.assess(request)
+    record("Strážce", clock() - tg)
     _state.value = FlowState.Assessed(request, risk)
 
-    if (risk.level == RiskLevel.REPORTED) {
-      voice.tone(Tone.WARNING)
-      say(phrases.warning(), slow = true, warning = true)
-      _state.value = FlowState.Warned(request)
-      return
-    }
-    if (risk.level == RiskLevel.UNUSUAL_AMOUNT) voice.tone(Tone.WARNING)
+    if (risk.level == RiskLevel.REPORTED) return warnAndOfferCall(request)
+    if (risk.level == RiskLevel.UNUSUAL_AMOUNT || risk.level == RiskLevel.DUPLICATE) voice.tone(Tone.WARNING)
+    if (request.source == PaymentSource.INVOICE_TEXT) say(phrases.invoiceFromText)
 
+    record("ťuknutí → otázka", clock() - t0)
     if (!askForConsent(request, risk)) {
       say(phrases.cancelled)
       _state.value = FlowState.Cancelled
@@ -142,15 +248,31 @@ class PaymentFlow(
 
     _state.value = FlowState.AwaitingBiometric(request)
     say(phrases.beforeBiometric(request))
-    if (!authorizer.authorize(request)) {
+    val ta = clock()
+    val authorized = authorizer.authorize(request)
+    record("otisk", clock() - ta)
+    if (!authorized) {
       say(phrases.notConfirmed)
       _state.value = FlowState.Cancelled
       return
     }
 
     _state.value = FlowState.Paying(request)
-    when (val result = bank.pay(request)) {
+    val tb = clock()
+    val result = bank.pay(request)
+    record("banka", clock() - tb)
+    when (result) {
       is PaymentResult.Paid -> {
+        val at = now()
+        history?.record(
+            PastPayment(
+                iban = Iban.normalize(request.iban),
+                amountMinor = request.amountMinor,
+                date = at.toLocalDate(),
+                name = request.recipientName,
+                variableSymbol = request.variableSymbol,
+                time = at.toLocalTime().withSecond(0).withNano(0),
+            ))
         voice.tone(Tone.SUCCESS)
         say(phrases.paid)
         _state.value = FlowState.Done(request, result.transactionId)
@@ -159,16 +281,61 @@ class PaymentFlow(
     }
   }
 
+  /**
+   * Fotka + čtení QR. Když to trvá déle než [WORKING_AFTER_MS], řekne „Moment, dívám se.“ –
+   * jen jednou a další věta počká, až dořekne. null = už ohlášená chyba.
+   */
+  private suspend fun captureAndRead(source: PhotoSource): QrResult? = coroutineScope {
+    val started = AtomicBoolean(false)
+    val filler = launch {
+      delay(WORKING_AFTER_MS)
+      started.set(true)
+      say(phrases.working)
+    }
+    val tc = clock()
+    val photo = withTimeoutOrNull(captureTimeoutMs) { source.capture() }
+    record("fotka", clock() - tc)
+    val result =
+        if (photo == null) null
+        else {
+          val tr = clock()
+          reader.read(photo).also { record("čtení QR", clock() - tr) }
+        }
+    if (started.get()) filler.join() else filler.cancel()
+    if (photo == null) fail(phrases.noPhoto)
+    result
+  }
+
+  /** Varování Strážce a nabídka zavolat blízké osobě. Platba se nikdy nenabídne. */
+  private suspend fun warnAndOfferCall(request: PaymentRequest) {
+    voice.tone(Tone.WARNING)
+    say(phrases.warning(), slow = true, warning = true)
+    _state.value = FlowState.Warned(request)
+    val contact = phrases.trustedContactDative ?: return
+    val heard = listenOrButton()
+    heard.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
+    if (heard.intent == VoiceIntent.YES) {
+      _state.value = FlowState.CallingContact(contact)
+      say(phrases.calling(contact))
+      actions?.callTrustedContact()
+    } else {
+      say(phrases.noPaymentMade)
+    }
+  }
+
   /** true = uživatel souhlasí. Zvládá „zopakuj“, „podrobnosti“ a nejasné odpovědi. */
   private suspend fun askForConsent(request: PaymentRequest, risk: RiskAssessment): Boolean {
     val question = phrases.question(request, risk)
     var unclear = 0
     var prompt = question
+    val warning = risk.level == RiskLevel.UNUSUAL_AMOUNT || risk.level == RiskLevel.DUPLICATE
     repeat(MAX_TURNS) {
       val buttonsOnly = unclear >= 2
       _state.value = FlowState.Asking(request, risk, buttonsOnly)
-      say(prompt, warning = risk.level == RiskLevel.UNUSUAL_AMOUNT)
+      say(prompt, warning = warning)
+      val tl = clock()
       val heard = if (buttonsOnly) Heard(buttonAnswers.receive()) else listenOrButton()
+      record("odpověď uživatele", clock() - tl)
       heard.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
       when (heard.intent) {
         VoiceIntent.YES -> return true
@@ -213,8 +380,13 @@ class PaymentFlow(
     _captions.update { (it + line).takeLast(MAX_CAPTIONS) }
   }
 
+  private fun record(phase: String, ms: Long) {
+    _timings.update { it + Timing(phase, ms) }
+  }
+
   companion object {
     private const val MAX_TURNS = 6
     private const val MAX_CAPTIONS = 12
+    const val WORKING_AFTER_MS = 1_200L
   }
 }

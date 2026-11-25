@@ -92,6 +92,17 @@ object Czech {
     return if (date.year == today.year) m else "$m ${date.year}"
   }
 
+  private val MONTH_GENITIVE =
+      listOf("ledna", "února", "března", "dubna", "května", "června", "července", "srpna", "září", "října", "listopadu", "prosince")
+
+  /** „dnes v 13:05“, „včera“, „12. listopadu“. */
+  fun whenPaid(date: LocalDate, time: java.time.LocalTime?, today: LocalDate): String =
+      when (date) {
+        today -> "dnes" + (time?.let { " v ${it.hour}:${it.minute.toString().padStart(2, '0')}" } ?: "")
+        today.minusDays(1) -> "včera"
+        else -> "${date.dayOfMonth}. ${MONTH_GENITIVE[date.monthValue - 1]}"
+      }
+
   /** Částka pro displej: 124900 → „1 249,00 Kč“. */
   fun amountForDisplay(amountMinor: Long, currency: String = "CZK"): String {
     val whole = (amountMinor / 100).toString().reversed().chunked(3).joinToString(" ").reversed()

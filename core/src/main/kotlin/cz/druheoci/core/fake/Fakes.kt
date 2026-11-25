@@ -1,5 +1,6 @@
 package cz.druheoci.core.fake
 
+import cz.druheoci.core.Actions
 import cz.druheoci.core.Authorizer
 import cz.druheoci.core.Bank
 import cz.druheoci.core.GlassesState
@@ -54,12 +55,33 @@ class FakePaymentQrReader(
   override suspend fun read(photo: Photo): QrResult = QrResult.Found(DemoData.request(scenario, today()))
 }
 
-class FakePaymentHistory(private val payments: List<PastPayment>) : PaymentHistory {
+/** Historie v paměti. record() přidává zaplacené platby (hlídání dvojí platby). */
+class FakePaymentHistory(payments: List<PastPayment>) : PaymentHistory {
   constructor(today: LocalDate = LocalDate.now()) : this(DemoData.history(today))
+
+  private val payments = java.util.Collections.synchronizedList(payments.toMutableList())
 
   override suspend fun paymentsTo(iban: String): List<PastPayment> {
     val n = Iban.normalize(iban)
-    return payments.filter { Iban.normalize(it.iban) == n }
+    return synchronized(payments) { payments.filter { Iban.normalize(it.iban) == n } }
+  }
+
+  override suspend fun record(payment: PastPayment) {
+    payments += payment
+  }
+}
+
+/** Akce po varování jen zaznamená (testy, režim bez telefonu). */
+class FakeActions : Actions {
+  var calls = 0
+  val reported = mutableListOf<PaymentRequest>()
+
+  override suspend fun callTrustedContact() {
+    calls++
+  }
+
+  override suspend fun reportFraud(request: PaymentRequest) {
+    reported += request
   }
 }
 
