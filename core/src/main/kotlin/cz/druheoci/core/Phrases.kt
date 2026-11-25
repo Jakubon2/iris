@@ -49,6 +49,7 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
           val typical = Czech.amount(risk.typicalAmountMinor ?: 0, req.currency)
           "Pozor. Tomuto účtu obvykle platíte kolem $typical. Tohle je ${amount(req)}. Opravdu zaplatit?"
         }
+        RiskLevel.DUPLICATE -> "Pozor. Tuto platbu jste už zaplatila. Opravdu zaplatit znovu?" // TODO core agent
         RiskLevel.REPORTED -> warning()
       }
 

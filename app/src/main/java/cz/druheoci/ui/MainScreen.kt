@@ -170,6 +170,7 @@ private fun RiskChip(risk: RiskAssessment?, reported: Boolean = false) {
         RiskLevel.KNOWN -> (if (risk?.paidMonthly == true) "Známý příjemce · platíte měsíčně" else "Známý příjemce") to Green
         RiskLevel.NEW_RECIPIENT -> "Nový příjemce" to Orange
         RiskLevel.UNUSUAL_AMOUNT -> "Neobvyklá částka" to Orange
+        RiskLevel.DUPLICATE -> "Už zaplaceno" to Orange
         RiskLevel.REPORTED -> "Nahlášený účet · neplatit" to Red
       }
   Box(Modifier.background(color.copy(alpha = 0.15f), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 4.dp)) {

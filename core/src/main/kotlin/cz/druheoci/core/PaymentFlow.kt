@@ -175,7 +175,7 @@ class PaymentFlow(
         VoiceIntent.NO, VoiceIntent.CANCEL -> return false
         VoiceIntent.REPEAT -> prompt = question
         VoiceIntent.DETAILS -> prompt = phrases.details(request) + " " + question
-        VoiceIntent.UNCLEAR, VoiceIntent.TIMEOUT -> {
+        VoiceIntent.UNCLEAR, VoiceIntent.TIMEOUT, VoiceIntent.BALANCE, VoiceIntent.SPENDING -> {
           unclear++
           prompt = if (unclear >= 2) phrases.useButtons else phrases.onlyYesNo
         }

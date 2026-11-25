@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -22,6 +23,15 @@ android {
     manifestPlaceholders["mwdat_client_token"] = "0"
 
     // Jen ARM (skutečné telefony). Zmenší APK, x86 by bylo potřeba jen pro emulátor.
+    // ČS sandbox (stretch): klíč a token jen v local.properties, nikdy v repu.
+    val local = Properties().apply {
+      val f = rootProject.file("local.properties")
+      if (f.exists()) f.inputStream().use { load(it) }
+    }
+    buildConfigField("String", "CSAS_API_KEY", "\"${local.getProperty("csas.apiKey", "")}\"")
+    buildConfigField("String", "CSAS_ACCESS_TOKEN", "\"${local.getProperty("csas.accessToken", "")}\"")
+    buildConfigField("boolean", "CSAS_SANDBOX", "${local.getProperty("csas.sandbox", "true")}")
+
     ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
   }
 
@@ -37,7 +47,10 @@ android {
     }
   }
 
-  buildFeatures { compose = true }
+  buildFeatures {
+    compose = true
+    buildConfig = true
+  }
 
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_17
@@ -58,6 +71,10 @@ dependencies {
   implementation(libs.androidx.lifecycle.viewmodel.compose)
   implementation(libs.androidx.biometric)
   implementation(libs.mlkit.barcode)
+  implementation(libs.mlkit.text)
+  implementation(libs.androidx.camera.camera2)
+  implementation(libs.androidx.camera.lifecycle)
+  implementation(libs.androidx.camera.view)
   implementation(libs.mwdat.core)
   implementation(libs.mwdat.camera)
   implementation(libs.mwdat.mockdevice)

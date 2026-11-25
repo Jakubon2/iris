@@ -42,7 +42,11 @@ data class PaymentRequest(
     val specificSymbol: String? = null,
     val dueDate: LocalDate? = null,
     val rawPayload: String = "",
+    /** Odkud platba pochází: QR Platba, nebo text faktury přečtený OCR (méně spolehlivé). */
+    val source: PaymentSource = PaymentSource.QR,
 )
+
+enum class PaymentSource { QR, INVOICE_TEXT }
 
 sealed interface QrResult {
   data class Found(val request: PaymentRequest) : QrResult
@@ -66,17 +70,24 @@ data class PastPayment(
     val amountMinor: Long,
     val date: LocalDate,
     val name: String? = null,
+    val variableSymbol: String? = null,
+    /** Čas zaplacení (pro „zaplatila jste dnes v 13:05“), null u starší historie. */
+    val time: java.time.LocalTime? = null,
 )
 
 interface PaymentHistory {
   suspend fun paymentsTo(iban: String): List<PastPayment>
+
+  /** Zapíše provedenou platbu (pro hlídání dvojí platby). Výchozí: nic. */
+  suspend fun record(payment: PastPayment) {}
 }
 
 interface ReportedAccounts {
   suspend fun isReported(iban: String): Boolean
 }
 
-enum class RiskLevel { KNOWN, NEW_RECIPIENT, UNUSUAL_AMOUNT, REPORTED }
+/** Priorita: REPORTED > DUPLICATE > UNUSUAL_AMOUNT > NEW_RECIPIENT > KNOWN. */
+enum class RiskLevel { KNOWN, NEW_RECIPIENT, UNUSUAL_AMOUNT, DUPLICATE, REPORTED }
 
 data class RiskAssessment(
     val level: RiskLevel,
@@ -85,6 +96,8 @@ data class RiskAssessment(
     /** Medián minulých plateb na tento účet. */
     val typicalAmountMinor: Long?,
     val paidMonthly: Boolean,
+    /** Stejná platba (účet + částka + VS) už byla zaplacena – kdy. */
+    val duplicateOf: PastPayment? = null,
 )
 
 // ---------- hlas (C) ----------
@@ -92,7 +105,7 @@ data class RiskAssessment(
 enum class Tone { LISTENING, GOT_IT, WARNING, SUCCESS, ERROR }
 
 /** Záměr z odpovědi. Pojmenováno VoiceIntent, aby se to nepletlo s android.content.Intent. */
-enum class VoiceIntent { YES, NO, REPEAT, DETAILS, CANCEL, UNCLEAR, TIMEOUT }
+enum class VoiceIntent { YES, NO, REPEAT, DETAILS, CANCEL, UNCLEAR, TIMEOUT, BALANCE, SPENDING }
 
 /** Co uživatel řekl (pro titulky) a jak jsme to pochopili. */
 data class Heard(val intent: VoiceIntent, val text: String? = null)
@@ -125,6 +138,41 @@ sealed interface PaymentResult {
 interface Bank {
   suspend fun pay(request: PaymentRequest): PaymentResult
 }
+
+// ---------- akce mimo platbu (D) ----------
+
+/** Co se stane po varování Strážce. Implementace v :app (simulovaný hovor, nahlášení). */
+interface Actions {
+  suspend fun callTrustedContact()
+
+  suspend fun reportFraud(request: PaymentRequest)
+}
+
+// ---------- data účtu (ČS sandbox nebo fake) ----------
+
+data class Balance(val availableMinor: Long, val currency: String = "CZK")
+
+/** amountMinor: záporné = odchozí platba. */
+data class AccountTransaction(
+    val date: LocalDate,
+    val amountMinor: Long,
+    val counterparty: String? = null,
+    val category: String? = null,
+)
+
+interface AccountData {
+  /** Pro titulky a pitch: „API České spořitelny (sandbox)“ / „demo data“. */
+  val sourceLabel: String
+
+  suspend fun balance(): Balance
+
+  suspend fun transactions(from: LocalDate, to: LocalDate): List<AccountTransaction>
+}
+
+// ---------- měření latence ----------
+
+/** Jedna změřená fáze interakce, např. „ťuknutí → první věta“. */
+data class Timing(val phase: String, val ms: Long)
 
 // ---------- uživatel ----------
 
