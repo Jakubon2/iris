@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Druhé oči – rekvizity k tisku</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #e9ecec; color: #111; font-family: "DejaVu Sans", "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.4; }
+  .page { width: 210mm; height: 297mm; padding: 16mm 16mm 14mm; margin: 0 auto 8mm; background: #fff; position: relative; overflow: hidden; page-break-after: always; break-after: page; }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  @media print { html, body { background: #fff; } .page { margin: 0; } }
+  .demo-band { position: absolute; top: 0; left: 0; right: 0; background: #111; color: #fff; text-align: center; font-weight: 700; letter-spacing: .08em; font-size: 9pt; padding: 2.2mm 0; }
+  .demo-foot { position: absolute; bottom: 7mm; left: 16mm; right: 16mm; border-top: 0.3mm solid #999; padding-top: 2mm; font-size: 8pt; color: #555; display: flex; justify-content: space-between; }
+  h1 { font-size: 18pt; margin: 6mm 0 1mm; }
+  h2 { font-size: 12pt; margin: 6mm 0 2mm; }
+  .muted { color: #555; }
+  .row { display: flex; gap: 10mm; align-items: flex-start; }
+  .grow { flex: 1; min-width: 0; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border-bottom: 0.25mm solid #bbb; padding: 1.8mm 1.5mm; text-align: left; vertical-align: top; }
+  th { font-size: 8.5pt; text-transform: uppercase; letter-spacing: .04em; color: #444; border-bottom: 0.4mm solid #333; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .total td { font-weight: 700; font-size: 12pt; border-bottom: 0.5mm solid #111; }
+  .paybox { border: 0.5mm solid #111; padding: 5mm; display: flex; gap: 7mm; align-items: center; margin-top: 7mm; }
+  .paybox dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 1.2mm 4mm; }
+  .paybox dt { color: #555; }
+  .paybox dd { margin: 0; font-weight: 600; }
+  .qr { display: block; image-rendering: pixelated; }
+  .qr-cap { font-size: 8pt; text-align: center; margin-top: 1.5mm; color: #333; }
+  .cut { border: 0.4mm dashed #666; position: relative; }
+  .cut { margin-top: 6mm; }
+  .cut::before { content: "✂ vystřihnout"; position: absolute; top: -4.5mm; left: 0; font-size: 7.5pt; color: #666; }
+  .sticker { width: 100mm; height: 100mm; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5mm; background: #fff; }
+  .sticker .t { font-weight: 800; font-size: 11pt; letter-spacing: .02em; }
+  .sticker .s { font-size: 7pt; color: #444; }
+  .sign { width: 178mm; height: 90mm; padding: 8mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .sign .big { font-size: 28pt; font-weight: 800; line-height: 1.05; }
+  .sign .mid { font-size: 13pt; }
+  .tag { display: inline-block; border: 0.3mm solid #111; padding: 0.5mm 2mm; font-size: 8pt; font-weight: 700; }
+  .note { background: #f2f2f2; padding: 3mm 4mm; font-size: 9pt; margin-top: 5mm; }
+  .plan td:first-child { font-weight: 700; width: 38mm; }
+</style>
+</head>
+<body>
+
+<!-- (a) Scéna A: vyúčtování telekomunikačních služeb -->
+<section class="page">
+  <div class="demo-band">DEMO – FIKTIVNÍ DOKLAD, HACKATHON · NEJDE O SKUTEČNÝ DOKLAD ŽÁDNÉ SPOLEČNOSTI</div>
+  <div class="row" style="margin-top:8mm">
+    <div class="grow">
+      <h1>Vyúčtování telekomunikačních služeb</h1>
+      <div class="muted">Zúčtovací období 1. 11. 2026 – 30. 11. 2026 · Číslo vyúčtování 2026-11-0042</div>
+    </div>
+  </div>
+
+  <div class="row" style="margin-top:8mm">
+    <div class="grow">
+      <h2>Odběratel</h2>
+      Marie Dvořáková<br>Lipová 12<br>120 00 Praha 2<br><span class="muted">Zákaznické číslo 77 120 445</span>
+    </div>
+    <div class="grow">
+      <h2>Dodavatel (dle QR: „O2“)</h2>
+      Fiktivní dodavatel pro účely dema<br><span class="muted">Bez loga, bez vazby na skutečnou společnost.</span>
+    </div>
+  </div>
+
+  <h2 style="margin-top:9mm">Přehled služeb</h2>
+  <table>
+    <thead><tr><th>Služba</th><th>Období</th><th class="num">Částka</th></tr></thead>
+    <tbody>
+      <tr><td>Mobilní tarif – neomezené volání, 20 GB dat</td><td>11/2026</td><td class="num">699,00 Kč</td></tr>
+      <tr><td>Pevný internet 250 Mb/s</td><td>11/2026</td><td class="num">450,00 Kč</td></tr>
+      <tr><td>Televize – základní balíček</td><td>11/2026</td><td class="num">100,00 Kč</td></tr>
+      <tr class="total"><td>Celkem k úhradě</td><td></td><td class="num">1 249,00 Kč</td></tr>
+    </tbody>
+  </table>
+
+  <div class="paybox">
+    <div>
+      <img class="qr" src="qr/O2.png" alt="QR Platba 1 249 Kč" style="width:90mm;height:90mm">
+      <div class="qr-cap">QR Platba · naskenujte brýlemi</div>
+    </div>
+    <dl>
+      <dt>Částka</dt><dd>1 249,00 Kč</dd>
+      <dt>Účet</dt><dd>1234567890/0800</dd>
+      <dt>IBAN</dt><dd>CZ07 0800 0000 0012 3456 7890</dd>
+      <dt>Var. symbol</dt><dd>2611</dd>
+      <dt>Splatnost</dt><dd>30. 11. 2026</dd>
+      <dt>Zpráva</dt><dd>Vyúčtování listopad</dd>
+    </dl>
+  </div>
+  <div class="note">Scéna A: Strážce zná tento účet (placeno každý měsíc) → „Tomuto účtu platíte každý měsíc. Zaplatit?“</div>
+  <div class="demo-foot"><span>Druhé oči · rekvizita A · DEMO</span><span>Číslo účtu je smyšlené, nepatří žádné firmě.</span></div>
+</section>
+
+<!-- (b) Scéna B: parkovací automat -->
+<section class="page">
+  <div class="demo-band">DEMO – REKVIZITA PRO HACKATHON · NEPLATIT</div>
+  <h1 style="margin-top:8mm">Parkovací automat (kartonová rekvizita)</h1>
+  <div class="muted">Pravou cedulku nalepte na krabici. Nálepku s podvrženým QR nalepte přes ni (nebo vedle), jako to dělají podvodníci.</div>
+
+  <h2 style="margin-top:9mm">1 · Pravá cedulka automatu</h2>
+  <div class="cut sign">
+    <div>
+      <div class="tag">ZÓNA P1</div>
+      <div class="big" style="margin-top:4mm">PARKOVACÍ AUTOMAT</div>
+      <div class="mid" style="margin-top:2mm">Parkovné 40 Kč / hodina · Po–Pá 8–18 h</div>
+    </div>
+    <div class="mid">Platba mincemi nebo kartou u automatu.<br><b>Automat nepřijímá platby QR kódem.</b></div>
+    <div style="font-size:7pt;color:#555">DEMO · fiktivní automat pro hackathon</div>
+  </div>
+
+  <h2 style="margin-top:10mm">2 · Podvržená nálepka 10 × 10 cm</h2>
+  <div class="cut sticker">
+    <div class="t">RYCHLÁ PLATBA PARKOVNÉHO</div>
+    <img class="qr" src="qr/PARKING_SCAM.png" alt="Podvržený QR" style="width:76mm;height:76mm">
+    <div class="t" style="font-size:9pt">Naskenujte a zaplaťte 80 Kč</div>
+    <div class="s">DEMO · podvržený QR pro hackathon</div>
+  </div>
+  <div class="demo-foot"><span>Druhé oči · rekvizita B · DEMO</span><span>Účet 2900112233/2010 je smyšlený a v demu „nahlášený“.</span></div>
+</section>
+
+<!-- (c) Faktura řemeslníka -->
+<section class="page">
+  <div class="demo-band">DEMO – FIKTIVNÍ DOKLAD, HACKATHON</div>
+  <h1 style="margin-top:8mm">Faktura – daňový doklad č. 2026-1125</h1>
+  <div class="muted">Datum vystavení 25. 11. 2026 · Datum splatnosti 9. 12. 2026</div>
+
+  <div class="row" style="margin-top:8mm">
+    <div class="grow">
+      <h2>Dodavatel</h2>
+      Instalatér Novák (fiktivní)<br>Dlouhá 5<br>130 00 Praha 3<br><span class="muted">IČO 00000000 · neplátce DPH</span>
+    </div>
+    <div class="grow">
+      <h2>Odběratel</h2>
+      Marie Dvořáková<br>Lipová 12<br>120 00 Praha 2
+    </div>
+  </div>
+
+  <h2 style="margin-top:9mm">Položky</h2>
+  <table>
+    <thead><tr><th>Popis</th><th class="num">Množství</th><th class="num">Cena</th></tr></thead>
+    <tbody>
+      <tr><td>Oprava kohoutku v kuchyni – práce</td><td class="num">2 h</td><td class="num">1 800,00 Kč</td></tr>
+      <tr><td>Kartuše a těsnění</td><td class="num">1 ks</td><td class="num">1 200,00 Kč</td></tr>
+      <tr><td>Doprava</td><td class="num">1×</td><td class="num">500,00 Kč</td></tr>
+      <tr class="total"><td>Celkem k úhradě</td><td></td><td class="num">3 500,00 Kč</td></tr>
+    </tbody>
+  </table>
+
+  <div class="paybox">
+    <div>
+      <img class="qr" src="qr/HANDYMAN.png" alt="QR Platba 3 500 Kč" style="width:80mm;height:80mm">
+      <div class="qr-cap">QR Platba</div>
+    </div>
+    <dl>
+      <dt>Částka</dt><dd>3 500,00 Kč</dd>
+      <dt>Účet</dt><dd>19-4455667788/0100</dd>
+      <dt>IBAN</dt><dd>CZ36 0100 0000 1944 5566 7788</dd>
+      <dt>Var. symbol</dt><dd>20261125</dd>
+      <dt>Zpráva</dt><dd>Oprava kohoutku</dd>
+    </dl>
+  </div>
+  <div class="note">Strážce: nový příjemce → „…na účet, kterému jste ještě neplatila. Účet končí sedm sedm osm osm.“</div>
+  <div class="demo-foot"><span>Druhé oči · rekvizita C · DEMO</span><span>Číslo účtu je smyšlené.</span></div>
+</section>
+
+<!-- (d) Vyúčtování energií – neobvyklá částka -->
+<section class="page">
+  <div class="demo-band">DEMO – FIKTIVNÍ DOKLAD, HACKATHON</div>
+  <h1 style="margin-top:8mm">Vyúčtování dodávky elektřiny</h1>
+  <div class="muted">Fiktivní dodavatel „Energie Praha“ · Zúčtovací období 11/2025 – 10/2026</div>
+
+  <div class="row" style="margin-top:8mm">
+    <div class="grow">
+      <h2>Odběrné místo</h2>
+      Marie Dvořáková<br>Lipová 12, 120 00 Praha 2<br><span class="muted">EAN 000000000000000000 (demo)</span>
+    </div>
+    <div class="grow">
+      <h2>Shrnutí</h2>
+      Měsíční zálohy obvykle kolem 1 200 Kč.<br>Tato platba: <b>doplatek 12 000 Kč</b>.
+    </div>
+  </div>
+
+  <h2 style="margin-top:9mm">Rozpis</h2>
+  <table>
+    <thead><tr><th>Položka</th><th class="num">Částka</th></tr></thead>
+    <tbody>
+      <tr><td>Spotřeba za období</td><td class="num">26 400,00 Kč</td></tr>
+      <tr><td>Uhrazené zálohy</td><td class="num">−14 400,00 Kč</td></tr>
+      <tr class="total"><td>Doplatek k úhradě</td><td class="num">12 000,00 Kč</td></tr>
+    </tbody>
+  </table>
+
+  <div class="paybox">
+    <div>
+      <img class="qr" src="qr/ENERGY_UNUSUAL.png" alt="QR Platba 12 000 Kč" style="width:80mm;height:80mm">
+      <div class="qr-cap">QR Platba</div>
+    </div>
+    <dl>
+      <dt>Částka</dt><dd>12 000,00 Kč</dd>
+      <dt>Účet</dt><dd>7788990011/0300</dd>
+      <dt>IBAN</dt><dd>CZ96 0300 0000 0077 8899 0011</dd>
+      <dt>Var. symbol</dt><dd>880011</dd>
+    </dl>
+  </div>
+  <div class="note">Strážce: neobvyklá částka → varovný tón, „Tomuto účtu obvykle platíte kolem tisíc dvě stě korun. Tohle je dvanáct tisíc korun. Opravdu zaplatit?“</div>
+  <div class="demo-foot"><span>Druhé oči · rekvizita D · DEMO</span><span>Číslo účtu je smyšlené.</span></div>
+</section>
+
+<!-- Tahák pro demo -->
+<section class="page">
+  <div class="demo-band">TAHÁK PRO DEMO · NETISKNOUT PRO POROTU</div>
+  <h1 style="margin-top:8mm">Scénáře a co říct v pitchi</h1>
+  <table class="plan" style="margin-top:6mm">
+    <thead><tr><th>Scénář</th><th>Očekávaná reakce Strážce</th><th>Co říct v pitchi</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>A · Vyúčtování (O2, 1 249 Kč)</td>
+        <td>Známý příjemce. „Platba tisíc dvě stě čtyřicet devět korun pro O2. Tomuto účtu platíte každý měsíc. Zaplatit?“ → „Ano“ → otisk → „Zaplaceno. Najdete to v Georgi.“</td>
+        <td>„Žádný formulář, žádný IBAN. Marie se jen podívá a řekne ano. Podpis je otisk prstu v telefonu.“</td>
+      </tr>
+      <tr>
+        <td>B · Parkovací automat (podvržený QR, 80 Kč)</td>
+        <td>Nahlášený účet. Varovný tón, pomalu: „Pozor. Tomuto účtu jste nikdy neplatila a jiní klienti ho nahlásili jako podvodný. Doporučuji neplatit. Chcete zavolat Lence?“ Platba se nenabídne.</td>
+        <td>Vrchol. Brýle nasadit porotci. „Aplikace vás chrání jen uvnitř aplikace. Tady banka zasáhla dřív, než vznikl jakýkoli formulář.“</td>
+      </tr>
+      <tr>
+        <td>C · Faktura řemeslníka (3 500 Kč)</td>
+        <td>Nový příjemce. „…na účet, kterému jste ještě neplatila. Účet končí sedm sedm osm osm. Zaplatit?“</td>
+        <td>Jen na dotaz poroty: „Strážce neblokuje, informuje. Jméno z QR kódu píše autor, proto mluvíme o historii, ne o jménu.“</td>
+      </tr>
+      <tr>
+        <td>D · Elektřina (12 000 Kč)</td>
+        <td>Neobvyklá částka. Varovný tón: „Tomuto účtu obvykle platíte kolem tisíc dvě stě korun. Tohle je dvanáct tisíc korun. Opravdu zaplatit?“</td>
+        <td>Jen na dotaz poroty: „Pravidla jsou vysvětlitelná. Žádná černá skříňka, žádná data mimo telefon.“</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="note" style="margin-top:8mm">
+    Tisk: A4, měřítko 100 % („Skutečná velikost“), bez okrajů tiskárny přizpůsobených stránce. Po tisku změřte QR pravítkem (A: 9 cm, B: 7,6 cm, C a D: 8 cm).
+    Nálepku B nalepte na tvrdý papír, ať se nekroutí. Před demem ověřte maximální vzdálenost čtení brýlemi.
+  </div>
+  <div class="demo-foot"><span>Druhé oči · tahák</span><span>Všechna čísla účtů jsou smyšlená.</span></div>
+</section>
+
+</body>
+</html>
