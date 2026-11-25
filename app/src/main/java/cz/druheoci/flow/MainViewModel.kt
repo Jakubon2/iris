@@ -126,6 +126,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   val csas: CsasSession? =
       CsasSession(app, BuildConfig.CSAS_API_KEY, BuildConfig.CSAS_CLIENT_ID, BuildConfig.CSAS_CLIENT_SECRET, BuildConfig.CSAS_SANDBOX)
           .takeIf { it.isConfigured }
+          .also { Log.i(TAG, "ČS přihlášení: ${if (it != null) "nastaveno" else "chybí údaje v BuildConfig"}") }
   private val csasAccounts: CsasAccountData? =
       csas?.let { s -> CsasAccountData(s.apiKey, { s.accessToken() }, s.sandbox) }
   private val fakeAccounts = FakeAccountData()

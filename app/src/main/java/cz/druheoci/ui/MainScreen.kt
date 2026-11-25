@@ -143,6 +143,11 @@ fun MainScreen(vm: MainViewModel, onRegisterGlasses: () -> Unit, onConnectGlasse
               modifier = Modifier.semantics { heading() },
           )
           GlassesLine(vm, settings.camera)
+          if (session != null) {
+            CsasConnectRow(session, csasLoggedIn) { csasLogin = true }
+          } else {
+            Text("Spořitelna: v tomto buildu chybí přihlašovací údaje (local.properties) – platí demo banka.", fontSize = 16.sp)
+          }
           MainButton(running) { if (running) vm.stop() else vm.button.tap() }
           StateCard(state)
           Actions(state, vm)
@@ -153,7 +158,6 @@ fun MainScreen(vm: MainViewModel, onRegisterGlasses: () -> Unit, onConnectGlasse
           ) {
             Text("Zeptat se banky: zůstatek a výdaje", fontSize = 20.sp, modifier = Modifier.padding(vertical = 8.dp))
           }
-          session?.let { CsasConnectRow(it, csasLoggedIn) { csasLogin = true } }
           DeveloperSection(vm, onRegisterGlasses, onConnectGlasses)
         }
       }
