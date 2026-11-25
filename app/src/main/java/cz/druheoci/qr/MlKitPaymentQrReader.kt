@@ -15,6 +15,7 @@ import cz.druheoci.core.PaymentQrReader
 import cz.druheoci.core.Photo
 import cz.druheoci.core.QrResult
 import cz.druheoci.core.SpaydParser
+import cz.druheoci.core.TextReader
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers
@@ -27,7 +28,9 @@ import kotlinx.coroutines.withContext
  * 2. Když QR není: rozpoznání textu (latinka) → [InvoiceTextParser] (číslo účtu / IBAN, částka, VS).
  *    Výsledek má source = INVOICE_TEXT a UI ho označí „Přečteno z textu faktury – zkontrolujte“.
  */
-class MlKitPaymentQrReader(private val readInvoiceText: Boolean = true) : PaymentQrReader {
+class MlKitPaymentQrReader(private val readInvoiceText: Boolean = true) : PaymentQrReader, TextReader {
+  /** OCR text poslední fotky – read() a text() nad stejnou fotkou nerozpoznávají dvakrát. */
+  @Volatile private var lastText: Pair<Photo, String>? = null
   private val scanner =
       BarcodeScanning.getClient(BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build())
   private val textRecognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
@@ -51,9 +54,22 @@ class MlKitPaymentQrReader(private val readInvoiceText: Boolean = true) : Paymen
 
     val t1 = System.currentTimeMillis()
     val text = textRecognizer.process(image).await().text
+    lastText = photo to text
     val request = withContext(Dispatchers.Default) { InvoiceTextParser.parse(text) }
     Log.i(TAG, "LATENCE čtení textu faktury: ${System.currentTimeMillis() - t1} ms (${if (request != null) "nalezeno" else "nic"})")
     return if (request != null) QrResult.Found(request) else QrResult.NoQr
+  }
+
+  /** Text na fotce (dopisy, cenovky). */
+  override suspend fun text(photo: Photo): String? {
+    lastText?.let { (p, t) -> if (p === photo) return t }
+    val bitmap =
+        withContext(Dispatchers.Default) { BitmapFactory.decodeByteArray(photo.bytes, 0, photo.bytes.size) } ?: return null
+    val t0 = System.currentTimeMillis()
+    val text = textRecognizer.process(InputImage.fromBitmap(bitmap, photo.rotationDegrees)).await().text
+    Log.i(TAG, "LATENCE OCR textu: ${System.currentTimeMillis() - t0} ms (${text.length} znaků)")
+    lastText = photo to text
+    return text
   }
 
   private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { cont ->

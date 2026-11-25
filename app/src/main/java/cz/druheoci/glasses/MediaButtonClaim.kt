@@ -17,7 +17,16 @@ import android.view.KeyEvent
  * třeba Spotify. Dokud je aplikace v popředí, držíme vlastní aktivní MediaSession ve stavu PLAYING
  * a krátce „přehrajeme“ ticho, takže povel přijde k nám a místo hudby spustí kontrolu platby.
  */
-class MediaButtonClaim(context: Context, private val onTap: () -> Unit) {
+/**
+ * Mapování (Ray-Ban Meta posílá gesta dotykové plochy jako AVRCP povely):
+ * PLAY_PAUSE / PLAY / PAUSE / HEADSETHOOK = 1× ťuknutí, NEXT = 2×, PREVIOUS = 3×. Keycode se vždy loguje.
+ */
+class MediaButtonClaim(
+    context: Context,
+    private val onTap: () -> Unit,
+    private val onDoubleTap: () -> Unit = {},
+    private val onTripleTap: () -> Unit = {},
+) {
   private val session =
       MediaSession(context, "DruheOci").apply {
         setCallback(
@@ -28,7 +37,15 @@ class MediaButtonClaim(context: Context, private val onTap: () -> Unit) {
                     else @Suppress("DEPRECATION") mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
                 if (event?.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
                   Log.i(TAG, "mediální tlačítko z brýlí: ${KeyEvent.keyCodeToString(event.keyCode)}")
-                  onTap()
+                  when (event.keyCode) {
+                    KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+                    KeyEvent.KEYCODE_MEDIA_PLAY,
+                    KeyEvent.KEYCODE_MEDIA_PAUSE,
+                    KeyEvent.KEYCODE_HEADSETHOOK -> onTap()
+                    KeyEvent.KEYCODE_MEDIA_NEXT -> onDoubleTap()
+                    KeyEvent.KEYCODE_MEDIA_PREVIOUS -> onTripleTap()
+                    else -> Unit
+                  }
                 }
                 return true // spotřebovat – nepustit dál k jiné aplikaci
               }
@@ -36,21 +53,27 @@ class MediaButtonClaim(context: Context, private val onTap: () -> Unit) {
               override fun onPlay() = onTap()
 
               override fun onPause() = onTap()
+
+              override fun onSkipToNext() = onDoubleTap()
+
+              override fun onSkipToPrevious() = onTripleTap()
             })
         setPlaybackState(
             PlaybackState.Builder()
-                .setActions(PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE)
+                .setActions(
+                    PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
+                        PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS)
                 .setState(PlaybackState.STATE_PLAYING, 0, 1f)
                 .build())
       }
 
-  /** Volat v onResume. */
+  /** Aktivní, dokud je aplikace v popředí nebo běží služba na pozadí. */
   fun claim() {
     session.isActive = true
     playSilence()
   }
 
-  /** Volat v onPause – mimo aplikaci ať ťuknutí ovládá hudbu jako obvykle. */
+  /** Mimo aplikaci (bez služby) ať ťuknutí ovládá hudbu jako obvykle. */
   fun release() {
     session.isActive = false
   }

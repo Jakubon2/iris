@@ -70,6 +70,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
@@ -100,6 +101,10 @@ data class Settings(
     val demoLocation: Boolean = true,
     /** Platba přes ČS Payments API (sandbox) – jen když je účet Spořitelny připojený; jinak falešná banka. */
     val payViaCsas: Boolean = true,
+    /** Malé platby známým příjemcům jen hlasem do tohoto limitu (Kč). 0 = vždy otisk. */
+    val voiceOnlyLimitKc: Int = 500,
+    /** Ranní přehled při prvním připojení brýlí za den. */
+    val morningBriefing: Boolean = true,
 )
 
 /** Demo poloha: asi 250 m od bankomatu ČS pro nevidomé na Brandejsově náměstí (Praha 6 – Suchdol). */
@@ -121,12 +126,32 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                   runCatching { DemoData.Scenario.valueOf(settingsPrefs.getString("scenario", null)!!) }
                       .getOrDefault(DemoData.Scenario.O2),
               glassesMic = settingsPrefs.getBoolean("glassesMic", false),
+              voiceOnlyLimitKc = settingsPrefs.getInt("voiceOnlyLimitKc", 500),
+              morningBriefing = settingsPrefs.getBoolean("morningBriefing", true),
           ))
   val settings: StateFlow<Settings> = _settings.asStateFlow()
 
   private var activityRef: WeakReference<FragmentActivity>? = null
 
+  /** Aktivita je na obrazovce (onResume…onPause). Mimo ni = telefon v kapse / zamčený. */
+  private val _foreground = MutableStateFlow(false)
+  val foreground: StateFlow<Boolean> = _foreground.asStateFlow()
+
+  private val _serviceRunning = MutableStateFlow(false)
+  /** Běží služba na pozadí (ťuknutí funguje i se zhasnutým telefonem). */
+  val serviceRunning: StateFlow<Boolean> = _serviceRunning.asStateFlow()
+
   val glasses = DatGlasses(viewModelScope)
+
+  /** Gesta dotykové plochy brýlí přes AVRCP: 1× / 2× / 3× ťuknutí (ne Spotify). */
+  private val mediaClaim by lazy {
+    cz.druheoci.glasses.MediaButtonClaim(
+        app,
+        onTap = { glasses.externalTap() },
+        onDoubleTap = { onDoubleTap() },
+        onTripleTap = { onTripleTap() },
+    )
+  }
   private val mock = MockGlasses(app)
   private val phoneCamera = PhoneCameraPhotoSource(app) { activityRef?.get() }
   val button = ButtonTrigger()
@@ -214,6 +239,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     viewModelScope.launch { s.exchangeCode(code) }
   }
 
+  private val biometricAuthorizer = BiometricAuthorizer { activityRef?.get() }
+
+  /**
+   * Otisk prstu: když je aplikace na pozadí (telefon v kapse / zamčený), ukáže full-screen oznámení,
+   * počká až 45 s na otevření aktivity a pak spustí BiometricPrompt.
+   */
+  private val backgroundAwareAuthorizer =
+      object : Authorizer {
+        override suspend fun authorize(request: PaymentRequest): Boolean {
+          if (!_foreground.value) {
+            val ctx = getApplication<Application>()
+            cz.druheoci.service.AuthNotifier.show(ctx, request)
+            val opened = kotlinx.coroutines.withTimeoutOrNull(45_000) { _foreground.first { it } } != null
+            cz.druheoci.service.AuthNotifier.cancel(ctx)
+            if (!opened) return false
+            kotlinx.coroutines.delay(400) // aktivita musí být plně RESUMED pro BiometricPrompt
+          }
+          return biometricAuthorizer.authorize(request)
+        }
+      }
+
   private var job: Job? = null
 
   private val _flow = MutableStateFlow(buildFlow(_settings.value))
@@ -240,13 +286,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val old = _settings.value
     val new = change(old)
     if (new == old) return
-    val rebuild = new.copy(demoMode = old.demoMode, contactPhone = old.contactPhone, glassesMic = old.glassesMic) != old
+    val rebuild =
+        new.copy(demoMode = old.demoMode, contactPhone = old.contactPhone, glassesMic = old.glassesMic, morningBriefing = old.morningBriefing) !=
+            old
     _settings.value = new
     androidVoice.useGlassesMic = new.glassesMic
     settingsPrefs.edit()
         .putString("camera", new.camera.name)
         .putString("scenario", new.scenario.name)
         .putBoolean("glassesMic", new.glassesMic)
+        .putInt("voiceOnlyLimitKc", new.voiceOnlyLimitKc)
+        .putBoolean("morningBriefing", new.morningBriefing)
         .apply()
     Log.i(TAG, "Zdroj fotky: ${new.camera.label}")
     if (!rebuild) return
@@ -276,8 +326,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         else FakePaymentQrReader(s.scenario, today)
     val voice: VoiceIO =
         if (s.voice) SlowableVoice(androidVoice) { profile.value.slowSpeech } else ConsoleVoiceIO(listenDelayMs = 60_000)
-    val authorizer: Authorizer =
-        if (s.biometric) BiometricAuthorizer { activityRef?.get() } else FakeAuthorizer(true)
+    val authorizer: Authorizer = if (s.biometric) backgroundAwareAuthorizer else FakeAuthorizer(true)
     return PaymentFlow(
         photos = photos,
         reader = reader,
@@ -303,13 +352,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         history = history,
         location = { if (_settings.value.demoLocation) DEMO_LOCATION else deviceLocation.current() },
         atmFinder = atmFinder,
+        textReader = reader as? cz.druheoci.core.TextReader,
+        confirmPolicy = cz.druheoci.core.ConfirmPolicy(s.voiceOnlyLimitKc.coerceAtLeast(0) * 100L),
+        phoneAway = { !_foreground.value },
     )
   }
+
 
   private fun sampleBytes(s: DemoData.Scenario): ByteArray =
       getApplication<Application>().assets.open("samples/${s.name}.png").use { it.readBytes() }
 
-  /** Ťuknutí na brýle nebo velké tlačítko: spustí interakci, nebo ji zastaví. */
+  /**
+   * Ťuknutí na brýle nebo velké tlačítko: chytrá interakce (fotka + poslech souběžně → platba, otázka,
+   * dopis, cenovka). Během interakce ťuknutí = stop.
+   */
   fun onTap() {
     if (job?.isActive == true) {
       stop()
@@ -317,7 +373,78 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
     val cam = _settings.value.camera
     if (cam == CameraMode.GLASSES || cam == CameraMode.MOCK_GLASSES) glasses.prewarm()
-    launchInteraction { it.run() }
+    launchInteraction { it.smart() }
+  }
+
+  /** Dvojí ťuknutí: během otázky „Zaplatit?“ = zopakuj, mimo interakci = zeptat se banky (jen poslech). */
+  fun onDoubleTap() {
+    Log.i(TAG, "dvojí ťuknutí")
+    if (job?.isActive == true) {
+      if (_flow.value.state.value is FlowState.Asking) answer(VoiceIntent.REPEAT)
+      return
+    }
+    askBank()
+  }
+
+  /** Trojí ťuknutí: zrušit běžící interakci. */
+  fun onTripleTap() {
+    Log.i(TAG, "trojí ťuknutí")
+    if (job?.isActive == true) stop()
+  }
+
+  /** Ranní přehled hned (z nastavení / z UI). */
+  fun briefingNow() {
+    if (job?.isActive == true) stop()
+    briefingPrefs.edit().putLong("day", java.time.LocalDate.now().toEpochDay()).apply()
+    val stopped = stoppedThisWeek()
+    launchInteraction { it.briefing(stopped) }
+  }
+
+  private val briefingPrefs = app.getSharedPreferences("briefing", android.content.Context.MODE_PRIVATE)
+
+  private fun stoppedThisWeek(): Int {
+    val since = LocalDateTime.now().minusDays(7)
+    return historyStore.events.value.count { it.type == EventType.STOPPED && it.at.isAfter(since) }
+  }
+
+  /** Při prvním připojení brýlí za den (a je-li zapnuto) přečte ranní přehled. */
+  private fun maybeMorningBriefing() {
+    if (!_settings.value.morningBriefing || job?.isActive == true) return
+    if (!profile.value.onboardingDone) return
+    val today = java.time.LocalDate.now().toEpochDay()
+    if (briefingPrefs.getLong("day", -1) == today) return
+    briefingNow()
+  }
+
+  // ---------- popředí, služba na pozadí ----------
+
+  fun onActivityResumed() {
+    _foreground.value = true
+    mediaClaim.claim()
+  }
+
+  fun onActivityPaused() {
+    _foreground.value = false
+    if (!_serviceRunning.value) mediaClaim.release()
+  }
+
+  fun onServiceStarted() {
+    _serviceRunning.value = true
+    mediaClaim.claim()
+    Log.i(TAG, "služba na pozadí běží")
+  }
+
+  fun onServiceStopped() {
+    if (!_serviceRunning.value) return
+    _serviceRunning.value = false
+    if (!_foreground.value) mediaClaim.release()
+    Log.i(TAG, "služba na pozadí zastavena")
+  }
+
+  /** Zapnout/vypnout službu na pozadí (UI: čip Brýle, průvodce, nastavení). Spouštět jen z popředí. */
+  fun setBackgroundService(on: Boolean) {
+    val ctx = getApplication<Application>()
+    if (on) cz.druheoci.service.DruheOciService.start(ctx) else cz.druheoci.service.DruheOciService.stop(ctx)
   }
 
   /** „Zeptat se banky“: zůstatek a výdaje (ČS sandbox nebo demo data), odpověď hlasem. */
@@ -486,6 +613,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         lastRisk = null
       }
       is FlowState.BankAnswer -> event(EventType.BANK_QUESTION, null, st.text)
+      is FlowState.Spoken -> event(EventType.BANK_QUESTION, null, st.text)
       else -> Unit
     }
   }
@@ -503,6 +631,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   override fun onCleared() {
     stop()
     glasses.disconnect()
+    mediaClaim.destroy()
     androidVoice.shutdown()
   }
 
@@ -526,6 +655,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // Předem načíst veřejná data ČS, ať jsou odpovědi do ucha okamžité.
     viewModelScope.launch { transparent?.warmUp() }
     viewModelScope.launch { csasAtms?.warmUp() }
+    // Ranní přehled: první připojení brýlí za den.
+    viewModelScope.launch {
+      glasses.state.collect {
+        if (it == cz.druheoci.core.GlassesState.READY && _settings.value.camera == CameraMode.GLASSES) {
+          kotlinx.coroutines.delay(1_500)
+          maybeMorningBriefing()
+        }
+      }
+    }
   }
 }
 

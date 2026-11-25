@@ -6,11 +6,11 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
-import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.meta.wearable.dat.core.Wearables
@@ -27,9 +27,12 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** FragmentActivity kvůli BiometricPrompt. Obrazovka zůstává rozsvícená (demo, žádná služba na popředí). */
+/**
+ * FragmentActivity kvůli BiometricPrompt. Stav aplikace drží ViewModel na úrovni Application (AppGraph),
+ * sdílený se službou na pozadí – ťuknutí na brýle funguje i se zhasnutým telefonem.
+ */
 class MainActivity : FragmentActivity() {
-  private val vm: MainViewModel by viewModels()
+  private val vm: MainViewModel by lazy { cz.druheoci.service.AppGraph.vm(this) }
 
   /** Udělená systémová oprávnění (pro průvodce). */
   private val grantedPermissions = MutableStateFlow<Set<String>>(emptySet())
@@ -60,7 +63,6 @@ class MainActivity : FragmentActivity() {
       }
 
   private var wearablesInitialized = false
-  private val mediaClaim by lazy { cz.druheoci.glasses.MediaButtonClaim(this) { vm.glasses.externalTap() } }
 
   private fun initWearables() {
     if (wearablesInitialized) return
@@ -90,6 +92,7 @@ class MainActivity : FragmentActivity() {
     enableEdgeToEdge()
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     vm.attach(this)
+    showOverLockScreenIfAuth(intent)
     grantedPermissions.value = grantedNow()
     // Při prvním spuštění žádá o oprávnění průvodce (s vysvětlením); později už jen tiše doplníme.
     if (vm.profile.value.onboardingDone && grantedNow().size < neededPermissions().size) {
@@ -111,6 +114,7 @@ class MainActivity : FragmentActivity() {
             },
             fixGlasses = { issue -> fixGlasses(issue) },
             openActivity = { i -> runCatching { startActivity(i) } },
+            setBackgroundService = { on -> vm.setBackgroundService(on) },
         )
     setContent { MainScreen(vm = vm, callbacks = callbacks) }
   }
@@ -127,24 +131,43 @@ class MainActivity : FragmentActivity() {
 
   override fun onResume() {
     super.onResume()
-    mediaClaim.claim()
+    vm.onActivityResumed()
     grantedPermissions.value = grantedNow()
     if (wearablesInitialized) vm.glasses.onAppResumed()
+    // Po průvodci držet aplikaci připravenou i na pozadí (služba typu microphone jde spustit jen z popředí).
+    if (vm.profile.value.onboardingDone && !vm.serviceRunning.value && grantedNow().contains(Manifest.permission.BLUETOOTH_CONNECT)) {
+      vm.setBackgroundService(true)
+    }
   }
 
   override fun onPause() {
-    mediaClaim.release()
+    vm.onActivityPaused()
     super.onPause()
+  }
+
+  /** Demo režim: tlačítka hlasitosti = skrytý ovladač Ano/Ne. */
+  override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+    if (cz.druheoci.ui.DemoKeys.handle(keyCode, vm)) return true
+    return super.onKeyDown(keyCode, event)
+  }
+
+  /** Otevření z oznámení „Potvrďte platbu“ – ukázat se i přes zamčenou obrazovku a rozsvítit ji. */
+  private fun showOverLockScreenIfAuth(i: Intent?) {
+    if (i?.getBooleanExtra(cz.druheoci.service.AuthNotifier.EXTRA_AUTH, false) != true) return
+    if (Build.VERSION.SDK_INT >= 27) {
+      setShowWhenLocked(true)
+      setTurnScreenOn(true)
+    }
   }
 
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
+    showOverLockScreenIfAuth(intent)
     if (wearablesInitialized) vm.glasses.handleIntent(this, intent)
   }
 
   override fun onDestroy() {
-    mediaClaim.destroy()
     vm.attach(null)
     super.onDestroy()
   }
