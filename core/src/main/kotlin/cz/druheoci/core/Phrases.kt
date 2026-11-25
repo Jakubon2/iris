@@ -16,6 +16,9 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
   private val platila get() = if (user.feminine) "platila" else "platil"
 
   val listening = "Poslouchám."
+  val moment = "Moment."
+  val nothingFound = "Nic jsem nenašla. Podívejte se na QR kód, nebo se zeptejte."
+  val voiceConfirmed = "Malá platba známému příjemci, potvrzeno hlasem."
   val biometric = "Přiložte prst k telefonu. Uvidíte tam stejnou částku."
   val paid = "Zaplaceno. Najdete to v Georgi."
   val cancelled = "Platba zrušena."
@@ -142,4 +145,6 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
   }
 
   fun beforeBiometric(req: PaymentRequest) = "Platba ${amount(req)}. $biometric"
+
+  fun pullOutPhone(req: PaymentRequest) = "Platba ${amount(req)}. Vytáhněte telefon a přiložte prst."
 }

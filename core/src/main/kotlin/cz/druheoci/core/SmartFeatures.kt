@@ -1,0 +1,231 @@
+package cz.druheoci.core
+
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+/**
+ * Odstupňované potvrzení: malá platba ZNÁMÉMU příjemci smí projít jen hlasem („ano“), jako bezkontaktní
+ * platba kartou do limitu. Všechno ostatní (nový, neobvyklý, dvojí, nahlášený) vždy otisk prstu.
+ * voiceOnlyLimitMinor = 0 → vypnuto (vždy otisk).
+ */
+data class ConfirmPolicy(val voiceOnlyLimitMinor: Long = 0) {
+  fun voiceOnly(request: PaymentRequest, risk: RiskAssessment): Boolean {
+    val amount = request.amountMinor ?: return false
+    return voiceOnlyLimitMinor > 0 &&
+        risk.level == RiskLevel.KNOWN &&
+        risk.lastPaid != null &&
+        request.source == PaymentSource.QR &&
+        amount <= voiceOnlyLimitMinor
+  }
+}
+
+/** České řadové číslovky ve 2. pádě pro data: „patnáctého prosince“. */
+object CzechDates {
+  private val ORD =
+      listOf(
+          "", "prvního", "druhého", "třetího", "čtvrtého", "pátého", "šestého", "sedmého", "osmého", "devátého",
+          "desátého", "jedenáctého", "dvanáctého", "třináctého", "čtrnáctého", "patnáctého", "šestnáctého",
+          "sedmnáctého", "osmnáctého", "devatenáctého", "dvacátého")
+
+  fun dayGenitive(day: Int): String =
+      when {
+        day in 1..20 -> ORD[day]
+        day in 21..29 -> "dvacátého " + ORD[day - 20]
+        day == 30 -> "třicátého"
+        day == 31 -> "třicátého prvního"
+        else -> day.toString()
+      }
+
+  /** „patnáctého prosince“ (+ rok, když není letošní). */
+  fun spoken(date: LocalDate, today: LocalDate): String {
+    val base = "${dayGenitive(date.dayOfMonth)} ${Czech.monthGenitive(date)}"
+    return if (date.year == today.year) base else "$base ${date.year}"
+  }
+}
+
+/** Shrnutí dopisu / dokumentu z OCR textu. Bez LLM – klíčová slova a InvoiceTextParser. */
+object LetterSummarizer {
+  data class Letter(
+      val sender: String?,
+      val kind: String?,
+      val amountMinor: Long?,
+      val dueDate: LocalDate?,
+      val variableSymbol: String?,
+      /** Platba připravená k zaplacení (účet + částka), jinak null. */
+      val payment: PaymentRequest?,
+  )
+
+  private val KNOWN_SENDERS =
+      listOf(
+          "ČEZ", "PRE", "innogy", "E.ON", "Pražská plynárenská", "Pražské vodovody", "O2", "T-Mobile", "Vodafone",
+          "ČSSZ", "Česká správa sociálního zabezpečení", "Finanční úřad", "VZP", "Všeobecná zdravotní pojišťovna",
+          "Česká spořitelna", "Česká pošta", "Úřad práce", "Magistrát", "Městský úřad", "Exekutorský úřad")
+
+  private val KINDS =
+      linkedMapOf(
+          "upomínka" to listOf("upominka", "upomínka", "výzva k úhradě", "vyzva k uhrade", "po splatnosti"),
+          "vyúčtování" to listOf("vyúčtování", "vyuctovani", "vyúčtovaní"),
+          "výpis" to listOf("výpis z účtu", "vypis z uctu", "výpis", "vypis"),
+          "faktura" to listOf("faktura", "daňový doklad", "danovy doklad"),
+          "rozhodnutí" to listOf("rozhodnutí", "rozhodnuti"),
+          "oznámení" to listOf("oznámení", "oznameni", "informujeme", "sdělujeme", "sdelujeme"),
+      )
+
+  fun parse(text: String?): Letter? {
+    if (text.isNullOrBlank() || text.length < 20) return null
+    val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+    val low = text.lowercase()
+    val kind = KINDS.entries.firstOrNull { (_, keys) -> keys.any { low.contains(it) } }?.key
+    val sender = senderOf(lines)
+    val payment = InvoiceTextParser.parse(text)
+    val amount = payment?.amountMinor ?: amountOf(text)
+    val due = payment?.dueDate ?: dueOf(text)
+    val vs = payment?.variableSymbol
+    // Dopis musí aspoň něco říct: odesílatel + typ, nebo částka.
+    if (kind == null && amount == null) return null
+    if (sender == null && kind == null) return null
+    return Letter(sender, kind, amount, due, vs, payment)
+  }
+
+  /** „Dopis od ČEZ: vyúčtování, doplatek tisíc dvě stě korun, splatnost patnáctého prosince.“ */
+  fun summarize(text: String?, today: LocalDate = LocalDate.now()): String? = parse(text)?.let { describe(it, today) }
+
+  fun describe(l: Letter, today: LocalDate): String = buildString {
+    append(if (l.sender != null) "Dopis od ${l.sender}" else "Dopis")
+    val parts = mutableListOf<String>()
+    l.kind?.let { parts += it }
+    l.amountMinor?.let {
+      val word = if (l.kind == "vyúčtování") "doplatek" else "k úhradě"
+      parts += "$word ${Czech.amount(it)}"
+    }
+    l.dueDate?.let { parts += "splatnost ${CzechDates.spoken(it, today)}" }
+    if (parts.isNotEmpty()) append(": ").append(parts.joinToString(", "))
+    append(".")
+    if (l.amountMinor != null && l.payment == null) append(" Číslo účtu jsem nenašla, zaplaťte prosím v Georgi.")
+  }
+
+  private fun senderOf(lines: List<String>): String? {
+    val head = lines.take(8).joinToString("\n")
+    KNOWN_SENDERS.firstOrNull { head.contains(it, ignoreCase = true) }?.let { return it }
+    for ((i, l) in lines.withIndex()) {
+      val low = l.lowercase()
+      if (low.startsWith("odesílatel") || low.startsWith("odesilatel") || low.startsWith("dodavatel")) {
+        val rest = l.substringAfter(':', "").trim()
+        if (rest.length >= 2) return rest.take(40)
+        lines.getOrNull(i + 1)?.let { return it.take(40) }
+      }
+    }
+    KNOWN_SENDERS.firstOrNull { lines.joinToString(" ").contains(it, ignoreCase = true) }?.let { return it }
+    // První řádek, který vypadá jako název (písmena, ne adresa ani datum).
+    return lines.take(3).firstOrNull { l -> l.count { it.isLetter() } >= 3 && l.none { it.isDigit() } && l.length <= 40 }
+  }
+
+  private val AMOUNT_NEAR =
+      Regex("""(?i)(k\s*úhradě|k\s*uhrade|doplatek|částka|castka|celkem)[^0-9]{0,30}(\d{1,3}(?:[ . ]\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*(kč|czk|,-)?""")
+
+  private fun amountOf(text: String): Long? {
+    val m = AMOUNT_NEAR.find(text) ?: return null
+    val raw = m.groupValues[2].replace(" ", "").replace(".", "").replace(" ", "")
+    val whole = raw.substringBefore(',').toLongOrNull() ?: return null
+    val frac = raw.substringAfter(',', "").padEnd(2, '0').take(2).toLongOrNull() ?: 0
+    return whole * 100 + frac
+  }
+
+  private val DUE = Regex("""(?i)splatnost\w*[^0-9]{0,20}(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})""")
+
+  private fun dueOf(text: String): LocalDate? {
+    val m = DUE.find(text) ?: return null
+    return runCatching { LocalDate.of(m.groupValues[3].toInt(), m.groupValues[2].toInt(), m.groupValues[1].toInt()) }.getOrNull()
+  }
+}
+
+/** Cena v cizí měně na cenovce / jídelním lístku → orientační cena v korunách. */
+object PriceTag {
+  data class Price(val currency: String, val amountMinor: Long)
+
+  private val SYMBOL_BEFORE = Regex("""([€$£])\s?(\d{1,6}(?:[.,]\d{1,2})?)""")
+  private val SYMBOL_AFTER = Regex("""(\d{1,6}(?:[.,]\d{1,2})?)\s?(€|EUR|eur|USD|usd|\$|£|GBP)""")
+
+  fun find(text: String?): Price? {
+    if (text.isNullOrBlank()) return null
+    SYMBOL_BEFORE.find(text)?.let { m -> return Price(code(m.groupValues[1]), minor(m.groupValues[2]) ?: return@let) }
+    SYMBOL_AFTER.find(text)?.let { m -> return Price(code(m.groupValues[2]), minor(m.groupValues[1]) ?: return@let) }
+    return null
+  }
+
+  private fun code(s: String) =
+      when (s.uppercase()) {
+        "€", "EUR" -> "EUR"
+        "$", "USD" -> "USD"
+        "£", "GBP" -> "GBP"
+        else -> s.uppercase()
+      }
+
+  private fun minor(s: String): Long? {
+    val norm = s.replace(',', '.')
+    return runCatching { BigDecimal(norm).multiply(BigDecimal(100)).setScale(0, RoundingMode.HALF_UP).toLong() }.getOrNull()
+  }
+
+  /** haléře za cizí měnu → přibližně korun, zaokrouhleno pro řeč. */
+  fun czkMinor(price: Price, czkPerUnitMinor: Long): Long {
+    val exact = price.amountMinor * czkPerUnitMinor / 100 // haléře
+    val kc = exact / 100
+    val rounded =
+        when {
+          kc < 100 -> kc
+          kc < 1000 -> (kc + 5) / 10 * 10
+          else -> (kc + 50) / 100 * 100
+        }
+    return rounded * 100
+  }
+
+  fun sentence(price: Price, czkPerUnitMinor: Long?): String {
+    if (czkPerUnitMinor == null || czkPerUnitMinor <= 0) return "Vidím cenu v cizí měně, ale kurz teď nemám k dispozici."
+    return "To je asi ${Czech.amount(czkMinor(price, czkPerUnitMinor))}."
+  }
+}
+
+/** Ranní přehled: pozdrav, co přišlo, co čeká k zaplacení, co Strážce zastavil. */
+object Briefing {
+  suspend fun build(
+      user: UserProfile,
+      now: LocalDateTime,
+      data: AccountData?,
+      stoppedThisWeek: Int,
+  ): String {
+    val hour = now.hour
+    val greeting = if (hour < 10) "Dobré ráno" else if (hour < 18) "Dobrý den" else "Dobrý večer"
+    val parts = mutableListOf("$greeting, ${user.name}.")
+    val today = now.toLocalDate()
+    if (data != null) {
+      val incoming =
+          runCatching { data.transactions(today.minusDays(1), today) }.getOrDefault(emptyList()).filter { it.amountMinor > 0 }
+      incoming.maxByOrNull { it.amountMinor }?.let { tx ->
+        val n = BankQuestionParser.normalize(tx.counterparty.orEmpty() + " " + tx.category.orEmpty())
+        val what =
+            when {
+              "duchod" in n || "cssz" in n -> "důchod"
+              "mzda" in n || "vyplata" in n || "plat" in n.split(' ') -> "výplata"
+              else -> "platba" + (tx.counterparty?.let { " od $it" } ?: "")
+            }
+        val day = if (tx.date == today) "Dnes" else "Včera"
+        val verb = if (what == "důchod") "přišel" else "přišla"
+        parts += "$day vám $verb $what, ${Czech.amount(tx.amountMinor)}."
+      }
+      val upcoming = runCatching { BankAnswers(user) { today }.answer(BankQuestion.UpcomingBills, data) }.getOrNull()
+      if (upcoming != null && upcoming.startsWith("Podle minulých měsíců")) {
+        val first = upcoming.substringAfter(": ").split(" Obvykle ").first().trim()
+        parts += if (first.endsWith(".")) first else "$first."
+      }
+      runCatching { data.balance() }.getOrNull()?.let { parts += "Na účtu máte ${Czech.amount(it.availableMinor, it.currency)}." }
+    }
+    if (stoppedThisWeek > 0) {
+      val plateb = Czech.form(stoppedThisWeek.toLong(), "podezřelou platbu", "podezřelé platby", "podezřelých plateb")
+      val count = if (stoppedThisWeek == 1) "jednu" else Czech.number(stoppedThisWeek.toLong(), Czech.Gender.FEMININE)
+      parts += "Strážce tento týden zastavil $count $plateb."
+    }
+    return parts.joinToString(" ")
+  }
+}

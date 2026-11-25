@@ -223,6 +223,11 @@ interface ExchangeRates {
   suspend fun czkFor(currency: String): Long?
 }
 
+/** Rozpoznaný text na fotce (OCR) – pro dopisy a cenovky. null = žádný text / nedostupné. */
+interface TextReader {
+  suspend fun text(photo: Photo): String?
+}
+
 // ---------- měření latence ----------
 
 /** Jedna změřená fáze interakce, např. „ťuknutí → první věta“. */

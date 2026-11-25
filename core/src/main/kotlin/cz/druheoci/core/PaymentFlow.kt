@@ -52,6 +52,9 @@ sealed interface FlowState {
   /** Odpověď na dotaz „Kolik mám na účtu?“ apod. sourceLabel = odkud data jsou (sandbox ČS / demo data). */
   data class BankAnswer(val text: String, val sourceLabel: String) : FlowState
 
+  /** Odpověď bez platby: ranní přehled, shrnutí dopisu, cenovka, „nic jsem nenašla“. */
+  data class Spoken(val title: String, val text: String) : FlowState
+
   data object Cancelled : FlowState
 
   data class Failed(val message: String) : FlowState
@@ -96,6 +99,14 @@ class PaymentFlow(
     private val fundsCheck: FundsCheck? = null,
     /** Kurzy měn pro „Kolik je euro?“; null = „Kurzy teď nemám k dispozici.“ */
     private val rates: ExchangeRates? = null,
+    /** OCR text fotky (dopisy, cenovky) pro chytré ťuknutí; null = jen QR/faktury. */
+    private val textReader: TextReader? = null,
+    /** Malé platby známým příjemcům jen hlasem (výchozí vypnuto = vždy otisk). */
+    private val confirmPolicy: ConfirmPolicy = ConfirmPolicy(),
+    /** true = telefon není v ruce (aplikace na pozadí / zamčeno) → říct „Vytáhněte telefon…“. */
+    private val phoneAway: () -> Boolean = { false },
+    /** Jak dlouho při chytrém ťuknutí poslouchat otázku souběžně s focením. */
+    private val smartListenMs: Long = 4_000,
 ) {
   private val _state = MutableStateFlow<FlowState>(FlowState.Idle)
   val state: StateFlow<FlowState> = _state.asStateFlow()
@@ -143,6 +154,34 @@ class PaymentFlow(
       throw e
     } catch (e: Exception) {
       fail("Něco se pokazilo. Zkuste to prosím znovu.")
+    }
+  }
+
+  /**
+   * Chytré ťuknutí: „Moment.“ a SOUČASNĚ fotka + poslech. QR/faktura má přednost (platba),
+   * jinak otázka na banku, jinak dopis, jinak cenovka v cizí měně, jinak „nic jsem nenašla“.
+   */
+  suspend fun smart() = interaction {
+    try {
+      smartInternal()
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      fail("Něco se pokazilo. Zkuste to prosím znovu.")
+    }
+  }
+
+  /** Ranní přehled (při prvním připojení brýlí za den nebo z nastavení). */
+  suspend fun briefing(stoppedThisWeek: Int) = interaction {
+    try {
+      val text = Briefing.build(phrases.profile, now(), accountData, stoppedThisWeek)
+      _state.value = FlowState.Spoken("Ranní přehled", text)
+      voice.tone(Tone.GOT_IT)
+      say(text)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      fail(phrases.bankUnavailable)
     }
   }
 
@@ -202,12 +241,17 @@ class PaymentFlow(
       heard.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
       question = understand(heard, today)
     }
+    if (question == BankQuestion.Unknown) {
+      say(phrases.bankNotUnderstood)
+      _state.value = FlowState.Cancelled
+      return
+    }
+    answerQuestion(question)
+  }
+
+  private suspend fun answerQuestion(question: BankQuestion) {
     when (question) {
-      BankQuestion.Unknown -> {
-        say(phrases.bankNotUnderstood)
-        _state.value = FlowState.Cancelled
-        return
-      }
+      BankQuestion.Unknown -> return
       BankQuestion.Atm -> return answerAtm()
       is BankQuestion.ExchangeRate -> {
         val tr = clock()
@@ -268,14 +312,7 @@ class PaymentFlow(
     say(phrases.listening)
     record("ťuknutí → první věta", clock() - t0)
 
-    // Brýle nepřipojené: buď kamera telefonu, nebo jasná chyba (ne „brýle nepořídily fotku“).
-    val source =
-        if (photos.state.value == GlassesState.READY) photos
-        else if (fallbackPhotos != null) {
-          say(phrases.disconnected)
-          fallbackPhotos
-        } else return fail(phrases.glassesNotConnected)
-
+    val source = photoSource() ?: return
     _state.value = FlowState.Capturing
     val qr = captureAndRead(source) ?: return
     val request =
@@ -285,25 +322,116 @@ class PaymentFlow(
           is QrResult.NotPayment -> return fail(phrases.notPayment)
           is QrResult.Invalid -> return fail(phrases.invalid)
         }
+    proceedWithPayment(request, t0)
+  }
+
+  /** Brýle nepřipojené: buď kamera telefonu, nebo jasná chyba (ne „brýle nepořídily fotku“). null = ohlášená chyba. */
+  private suspend fun photoSource(): PhotoSource? =
+      if (photos.state.value == GlassesState.READY) photos
+      else if (fallbackPhotos != null) {
+        say(phrases.disconnected)
+        fallbackPhotos
+      } else {
+        fail(phrases.glassesNotConnected)
+        null
+      }
+
+  private suspend fun smartInternal() {
+    val t0 = clock()
+    _state.value = FlowState.Listening
+    voice.tone(Tone.LISTENING)
+    say(phrases.moment)
+    record("ťuknutí → první slovo", clock() - t0)
+    val today = now().toLocalDate()
+
+    val source = photoSource() ?: return
+    _state.value = FlowState.Capturing
+    coroutineScope {
+      // Fotka a poslech souběžně. Poslech bez tlačítek (tlačítka patří k otázkám „Zaplatit?“).
+      val listening = async { runCatching { voice.listen(smartListenMs) }.getOrNull() }
+      val tc = clock()
+      val photo = withTimeoutOrNull(captureTimeoutMs) { runCatching { source.capture() }.getOrNull() }
+      record("fotka", clock() - tc)
+      val qr =
+          photo?.let {
+            val tr = clock()
+            runCatching { reader.read(it) }.getOrNull().also { record("čtení QR", clock() - tr) }
+          }
+
+      // 1) Platba má přednost – poslech hned ukončit.
+      if (qr is QrResult.Found) {
+        listening.cancel()
+        voice.stop()
+        val letter = if (qr.request.source == PaymentSource.INVOICE_TEXT) photo?.let { letterOf(it) } else null
+        letter?.let { say(LetterSummarizer.describe(it, today)) }
+        proceedWithPayment(qr.request, t0, invoiceAnnounced = letter != null)
+        return@coroutineScope
+      }
+
+      // 2) Otázka na banku.
+      val heard = listening.await()
+      heard?.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
+      val question = heard?.let { understand(it, today) } ?: BankQuestion.Unknown
+      if (question != BankQuestion.Unknown) {
+        record("ťuknutí → odpověď", clock() - t0)
+        answerQuestion(question)
+        return@coroutineScope
+      }
+
+      // QR, který není platební / je poškozený – srozumitelná hláška.
+      if (qr is QrResult.NotPayment) return@coroutineScope fail(phrases.notPayment)
+      if (qr is QrResult.Invalid) return@coroutineScope fail(phrases.invalid)
+
+      // 3) Dopis / dokument, 4) cenovka v cizí měně.
+      val text = photo?.let { p -> runCatching { textReader?.text(p) }.getOrNull() }
+      LetterSummarizer.parse(text)?.let { l ->
+        val summary = LetterSummarizer.describe(l, today)
+        _state.value = FlowState.Spoken("Dopis", summary)
+        voice.tone(Tone.GOT_IT)
+        say(summary)
+        return@coroutineScope
+      }
+      PriceTag.find(text)?.let { price ->
+        val rate = runCatching { rates?.czkFor(price.currency) }.getOrNull()
+        val sentence = PriceTag.sentence(price, rate)
+        _state.value = FlowState.Spoken("Cena v korunách", sentence)
+        voice.tone(Tone.GOT_IT)
+        say(sentence)
+        return@coroutineScope
+      }
+      if (photo == null && heard == null) return@coroutineScope fail(phrases.noPhoto)
+      _state.value = FlowState.Spoken("Nic nenalezeno", phrases.nothingFound)
+      say(phrases.nothingFound)
+    }
+  }
+
+  private suspend fun letterOf(photo: Photo): LetterSummarizer.Letter? =
+      runCatching { textReader?.text(photo) }.getOrNull()?.let { LetterSummarizer.parse(it) }
+
+  /** Společná část platby: Strážce → otázka → potvrzení → banka. */
+  private suspend fun proceedWithPayment(request: PaymentRequest, t0: Long, invoiceAnnounced: Boolean = false) {
     voice.tone(Tone.GOT_IT)
     if (request.amountMinor == null || request.amountMinor <= 0) return fail(phrases.noAmount)
 
-    val tg = clock()
-    val risk = guardian.assess(request)
-    record("Strážce", clock() - tg)
+    // Strážce a kontrola zůstatku souběžně (rychlost: obojí může jít po síti).
+    val (risk, enough) =
+        coroutineScope {
+          val tg = clock()
+          val riskAsync = async { guardian.assess(request).also { record("Strážce", clock() - tg) } }
+          val fundsAsync =
+              async {
+                val funds = fundsCheck ?: return@async null
+                val tf = clock()
+                runCatching { funds.hasFunds(request) }.getOrNull().also { record("kontrola zůstatku", clock() - tf) }
+              }
+          riskAsync.await() to fundsAsync.await()
+        }
     _state.value = FlowState.Assessed(request, risk)
 
     if (risk.level == RiskLevel.REPORTED) return warnAndOfferCall(request)
     if (risk.level == RiskLevel.UNUSUAL_AMOUNT || risk.level == RiskLevel.DUPLICATE) voice.tone(Tone.WARNING)
-    if (request.source == PaymentSource.INVOICE_TEXT) say(phrases.invoiceFromText)
-
-    val funds = fundsCheck
-    if (funds != null) {
-      val tf = clock()
-      val enough = runCatching { funds.hasFunds(request) }.getOrNull()
-      record("kontrola zůstatku", clock() - tf)
-      if (enough == false) return fail(phrases.insufficientFunds)
-    }
+    if (request.source == PaymentSource.INVOICE_TEXT && !invoiceAnnounced) say(phrases.invoiceFromText)
+    if (enough == false) return fail(phrases.insufficientFunds)
 
     record("ťuknutí → otázka", clock() - t0)
     if (!askForConsent(request, risk)) {
@@ -312,15 +440,19 @@ class PaymentFlow(
       return
     }
 
-    _state.value = FlowState.AwaitingBiometric(request)
-    say(phrases.beforeBiometric(request))
-    val ta = clock()
-    val authorized = authorizer.authorize(request)
-    record("otisk", clock() - ta)
-    if (!authorized) {
-      say(phrases.notConfirmed)
-      _state.value = FlowState.Cancelled
-      return
+    if (confirmPolicy.voiceOnly(request, risk)) {
+      say(phrases.voiceConfirmed)
+    } else {
+      _state.value = FlowState.AwaitingBiometric(request)
+      say(if (phoneAway()) phrases.pullOutPhone(request) else phrases.beforeBiometric(request))
+      val ta = clock()
+      val authorized = authorizer.authorize(request)
+      record("otisk", clock() - ta)
+      if (!authorized) {
+        say(phrases.notConfirmed)
+        _state.value = FlowState.Cancelled
+        return
+      }
     }
 
     _state.value = FlowState.Paying(request)
