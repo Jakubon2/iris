@@ -32,7 +32,7 @@ class MainActivity : FragmentActivity() {
   private val vm: MainViewModel by viewModels()
 
   /** Udělená systémová oprávnění (pro průvodce). */
-  private val grantedPermissions = MutableStateFlow(grantedNow())
+  private val grantedPermissions = MutableStateFlow<Set<String>>(emptySet())
 
   private val androidPermissions =
       registerForActivityResult(RequestMultiplePermissions()) { result ->
@@ -89,6 +89,7 @@ class MainActivity : FragmentActivity() {
     enableEdgeToEdge()
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     vm.attach(this)
+    grantedPermissions.value = grantedNow()
     // Při prvním spuštění žádá o oprávnění průvodce (s vysvětlením); později už jen tiše doplníme.
     if (vm.profile.value.onboardingDone && grantedNow().size < neededPermissions().size) {
       androidPermissions.launch(neededPermissions())

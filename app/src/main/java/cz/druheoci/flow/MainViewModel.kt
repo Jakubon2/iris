@@ -209,22 +209,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   private val _calling = MutableStateFlow(false)
   val calling: StateFlow<Boolean> = _calling.asStateFlow()
 
-  init {
-    viewModelScope.launch { merge(button.taps, glasses.taps).collect { onTap() } }
-    viewModelScope.launch {
-      var logged = 0
-      timings.collect { list ->
-        if (list.size < logged) logged = 0
-        list.drop(logged).forEach { Log.i(TAG, "LATENCE ${it.phase}: ${it.ms} ms") }
-        logged = list.size
-      }
-    }
-    Log.i(TAG, "Data účtu: ${accountData.sourceLabel}")
-    viewModelScope.launch { _flow.flatMapLatest { it.state }.collect { onFlowState(it) } }
-    // Předem načíst veřejná data ČS, ať jsou odpovědi do ucha okamžité.
-    viewModelScope.launch { transparent?.warmUp() }
-    viewModelScope.launch { csasAtms?.warmUp() }
-  }
+
 
   fun attach(activity: FragmentActivity?) {
     activityRef = activity?.let { WeakReference(it) }
@@ -483,6 +468,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
   companion object {
     private const val TAG = "DruheOci"
+  }
+
+  // Init až na konci: všechny vlastnosti výše už jsou inicializované (collect na Main.immediate běží hned).
+  init {
+    viewModelScope.launch { merge(button.taps, glasses.taps).collect { onTap() } }
+    viewModelScope.launch {
+      var logged = 0
+      timings.collect { list ->
+        if (list.size < logged) logged = 0
+        list.drop(logged).forEach { Log.i(TAG, "LATENCE ${it.phase}: ${it.ms} ms") }
+        logged = list.size
+      }
+    }
+    Log.i(TAG, "Data účtu: ${accountData.sourceLabel}")
+    viewModelScope.launch { _flow.flatMapLatest { it.state }.collect { onFlowState(it) } }
+    // Předem načíst veřejná data ČS, ať jsou odpovědi do ucha okamžité.
+    viewModelScope.launch { transparent?.warmUp() }
+    viewModelScope.launch { csasAtms?.warmUp() }
   }
 }
 
