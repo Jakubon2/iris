@@ -184,7 +184,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
    * Data účtu: po přihlášení ke Spořitelně ze sandboxu, jinak (a při jakékoli chybě API) demo data,
    * aby demo nikdy nespadlo.
    */
-  val accountData: AccountData =
+  val ledger = cz.druheoci.bank.LocalLedger(app)
+
+  private val baseAccountData: AccountData =
       object : AccountData {
         private fun live() = csasAccounts?.takeIf { csas?.loggedIn?.value == true }
 
@@ -197,6 +199,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         override suspend fun transactions(from: java.time.LocalDate, to: java.time.LocalDate) =
             live()?.let { runCatching { it.transactions(from, to) }.getOrNull() } ?: fakeAccounts.transactions(from, to)
       }
+
+  /** Zůstatek a výdaje včetně plateb provedených v aplikaci (sandbox i demo data jsou statická). */
+  val accountData: AccountData = ledger.overlay { baseAccountData }
+
+  private val rates: cz.druheoci.core.ExchangeRates =
+      if (BuildConfig.CSAS_API_KEY.isNotBlank())
+          cz.druheoci.bank.csas.CsasExchangeRates(BuildConfig.CSAS_API_KEY, BuildConfig.CSAS_SANDBOX, cz.druheoci.core.fake.FakeExchangeRates())
+      else cz.druheoci.core.fake.FakeExchangeRates()
 
   /** Návrat z přihlášení ke Spořitelně (WebView zachytil https://localhost/callback?code=…). */
   fun onCsasCode(code: String) {
@@ -276,7 +286,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         authorizer = authorizer,
         bank = csasBank ?: bank,
         phrases = phrases(),
-        fundsCheck = csasBank,
+        // Nejdřív banka (ČS balanceCheck), když neví, tak zůstatek včetně plateb z aplikace.
+        fundsCheck =
+            object : cz.druheoci.core.FundsCheck {
+              override suspend fun hasFunds(request: PaymentRequest): Boolean? {
+                csasBank?.let { b -> runCatching { b.hasFunds(request) }.getOrNull()?.let { return it } }
+                val amount = request.amountMinor ?: return null
+                return runCatching { accountData.balance().availableMinor >= amount }.getOrNull()
+              }
+            },
+        rates = rates,
         // Brýle nepřipojené nebo bez fotky → pokračovat kamerou telefonu.
         fallbackPhotos = if (s.camera == CameraMode.GLASSES) phoneCamera else null,
         actions = actions,
@@ -439,6 +458,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         lastRisk = st.risk.level
       }
       is FlowState.Done -> {
+        ledger.record(st.request)
         event(EventType.PAID, st.request)
         family.vibrate(p, FamilyAlerts.Haptic.SUCCESS)
         lastRisk = null
