@@ -102,9 +102,21 @@ fun MainScreen(vm: MainViewModel, onRegisterGlasses: () -> Unit, onConnectGlasse
   val flowState by stateFlow.collectAsState(initial = FlowState.Idle)
   val captions by captionsFlow.collectAsState(initial = emptyList())
   val state: FlowState = if (calling) FlowState.CallingContact(CONTACT) else flowState
+  var csasLogin by remember { mutableStateOf(false) }
+  val csasLoggedIn by (vm.csas?.loggedIn ?: remember { kotlinx.coroutines.flow.MutableStateFlow(false) }).collectAsState()
 
   MaterialTheme(colorScheme = AppColors) {
-    if (settings.demoMode) {
+    val session = vm.csas
+    if (csasLogin && session != null) {
+      CsasLoginScreen(
+          session = session,
+          onCode = {
+            vm.onCsasCode(it)
+            csasLogin = false
+          },
+          onClose = { csasLogin = false },
+      )
+    } else if (settings.demoMode) {
       DemoScreen(
           captions = captions,
           state = state,
@@ -137,6 +149,7 @@ fun MainScreen(vm: MainViewModel, onRegisterGlasses: () -> Unit, onConnectGlasse
           ) {
             Text("Zeptat se banky: zůstatek a výdaje", fontSize = 20.sp, modifier = Modifier.padding(vertical = 8.dp))
           }
+          session?.let { CsasConnectRow(it, csasLoggedIn) { csasLogin = true } }
           DeveloperSection(vm, onRegisterGlasses, onConnectGlasses)
         }
       }

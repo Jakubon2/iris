@@ -29,6 +29,8 @@ android {
       if (f.exists()) f.inputStream().use { load(it) }
     }
     buildConfigField("String", "CSAS_API_KEY", "\"${local.getProperty("csas.apiKey", "")}\"")
+    buildConfigField("String", "CSAS_CLIENT_ID", "\"${local.getProperty("csas.clientId", "")}\"")
+    buildConfigField("String", "CSAS_CLIENT_SECRET", "\"${local.getProperty("csas.clientSecret", "")}\"")
     buildConfigField("String", "CSAS_ACCESS_TOKEN", "\"${local.getProperty("csas.accessToken", "")}\"")
     buildConfigField("boolean", "CSAS_SANDBOX", "${local.getProperty("csas.sandbox", "true")}")
 

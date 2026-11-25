@@ -31,7 +31,8 @@ class CsasException(val status: Int, val errorCode: String?) :
  */
 class CsasAccountData(
     private val apiKey: String,
-    private val accessToken: String,
+    /** Platný access token (CsasSession ho obnovuje z refresh tokenu); null = nepřihlášeno. */
+    private val accessToken: suspend () -> String?,
     private val sandbox: Boolean = true,
     private val accountId: String? = null,
 ) : AccountData {
@@ -81,8 +82,9 @@ class CsasAccountData(
         pick
       }
 
-  private suspend fun get(path: String): String =
-      withContext(Dispatchers.IO) {
+  private suspend fun get(path: String): String {
+    val token = accessToken() ?: throw CsasException(401, "NOT_LOGGED_IN")
+    return withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         cache[path]?.let { (at, body) -> if (now - at < CACHE_MS) return@withContext body }
         val conn = URL(baseUrl + path).openConnection() as HttpURLConnection
@@ -92,7 +94,7 @@ class CsasAccountData(
           conn.readTimeout = TIMEOUT_MS
           conn.setRequestProperty("Accept", "application/json")
           conn.setRequestProperty("WEB-API-key", apiKey)
-          if (accessToken.isNotBlank()) conn.setRequestProperty("Authorization", "Bearer $accessToken")
+          conn.setRequestProperty("Authorization", "Bearer $token")
           val status = conn.responseCode
           val stream = if (status in 200..299) conn.inputStream else conn.errorStream
           val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
@@ -104,6 +106,7 @@ class CsasAccountData(
           conn.disconnect()
         }
       }
+  }
 
   /** {"status":412,"errors":[{"error":"KEY_MISSING"}]} → "KEY_MISSING". */
   private fun errorCode(body: String): String? =

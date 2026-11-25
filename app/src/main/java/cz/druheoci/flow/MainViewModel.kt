@@ -12,6 +12,7 @@ import cz.druheoci.bank.AppActions
 import cz.druheoci.bank.BiometricAuthorizer
 import cz.druheoci.bank.RuntimeReportedAccounts
 import cz.druheoci.bank.csas.CsasAccountData
+import cz.druheoci.bank.csas.CsasSession
 import cz.druheoci.bank.csas.CsasAtmFinder
 import cz.druheoci.bank.csas.CsasTransparentAccounts
 import cz.druheoci.bank.csas.DeviceLocation
@@ -118,13 +119,37 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   private val phrases = Phrases(UserProfile(), today)
   private val actions = AppActions(app, reported) { _settings.value.contactPhone }
 
-  /** ČS sandbox, když jsou v local.properties klíč a token; jinak demo data. */
+  /** Přihlášení ke Spořitelně (OAuth v aplikaci, refresh token 180 dní). */
+  val csas: CsasSession? =
+      CsasSession(app, BuildConfig.CSAS_API_KEY, BuildConfig.CSAS_CLIENT_ID, BuildConfig.CSAS_CLIENT_SECRET, BuildConfig.CSAS_SANDBOX)
+          .takeIf { it.isConfigured }
+  private val csasAccounts: CsasAccountData? =
+      csas?.let { s -> CsasAccountData(s.apiKey, { s.accessToken() }, s.sandbox) }
+  private val fakeAccounts = FakeAccountData()
+
+  /**
+   * Data účtu: po přihlášení ke Spořitelně ze sandboxu, jinak (a při jakékoli chybě API) demo data,
+   * aby demo nikdy nespadlo.
+   */
   val accountData: AccountData =
-      if (BuildConfig.CSAS_API_KEY.isNotBlank() && BuildConfig.CSAS_ACCESS_TOKEN.isNotBlank()) {
-        CsasAccountData(BuildConfig.CSAS_API_KEY, BuildConfig.CSAS_ACCESS_TOKEN, BuildConfig.CSAS_SANDBOX)
-      } else {
-        FakeAccountData()
+      object : AccountData {
+        private fun live() = csasAccounts?.takeIf { csas?.loggedIn?.value == true }
+
+        override val sourceLabel: String
+          get() = live()?.sourceLabel ?: fakeAccounts.sourceLabel
+
+        override suspend fun balance() =
+            live()?.let { runCatching { it.balance() }.getOrNull() } ?: fakeAccounts.balance()
+
+        override suspend fun transactions(from: java.time.LocalDate, to: java.time.LocalDate) =
+            live()?.let { runCatching { it.transactions(from, to) }.getOrNull() } ?: fakeAccounts.transactions(from, to)
       }
+
+  /** Návrat z přihlášení ke Spořitelně (WebView zachytil https://localhost/callback?code=…). */
+  fun onCsasCode(code: String) {
+    val s = csas ?: return
+    viewModelScope.launch { s.exchangeCode(code) }
+  }
 
   private var job: Job? = null
 
