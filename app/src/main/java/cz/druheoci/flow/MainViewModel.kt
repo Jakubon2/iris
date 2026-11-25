@@ -47,6 +47,22 @@ import cz.druheoci.glasses.DatGlasses
 import cz.druheoci.glasses.MockGlasses
 import cz.druheoci.qr.MlKitPaymentQrReader
 import cz.druheoci.voice.AndroidVoiceIO
+import cz.druheoci.voice.ListenState
+import cz.druheoci.glasses.GlassesIssue
+import cz.druheoci.history.EventType
+import cz.druheoci.history.HistoryEvent
+import cz.druheoci.history.HistoryStore
+import cz.druheoci.profile.FamilyAlerts
+import cz.druheoci.profile.Profile
+import cz.druheoci.profile.ProfileStore
+import cz.druheoci.core.Czech
+import cz.druheoci.core.Heard
+import cz.druheoci.core.Iban
+import cz.druheoci.core.PaymentRequest
+import cz.druheoci.core.RiskLevel
+import cz.druheoci.core.Tone
+import android.content.Intent
+import java.time.LocalDateTime
 import java.lang.ref.WeakReference
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -105,6 +121,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   val button = ButtonTrigger()
   private val androidVoice by lazy { AndroidVoiceIO(app) }
   val voiceStatus: StateFlow<String> get() = androidVoice.status
+  /** Stav poslechu pro indikátor „Mluvte teď“. */
+  val listenState: StateFlow<ListenState> get() = androidVoice.listenState
+  val partialText: StateFlow<String?> get() = androidVoice.partialText
+  val voiceError: StateFlow<String?> get() = androidVoice.lastErrorText
+  /** Proč brýle nejdou použít (aktualizace, oprávnění…), null = v pořádku. */
+  val glassesIssue: StateFlow<GlassesIssue?> get() = glasses.issue
 
   private val bank = FakeBank()
   private val today = { java.time.LocalDate.now() }
@@ -119,8 +141,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   private val atmFinder: AtmFinder = csasAtms ?: FakeAtmFinder()
   private val deviceLocation = DeviceLocation(app)
   private val guardian = Guardian(history, reported, today, verified)
-  private val phrases = Phrases(UserProfile(), today)
-  private val actions = AppActions(app, reported) { _settings.value.contactPhone }
+  /** Profil (jméno, blízká osoba, přístupnost, onboarding) – uložený jen v telefonu. */
+  val profileStore = ProfileStore(app)
+  val profile: StateFlow<Profile> = profileStore.profile
+  /** Přehled: časová osa zaplacených a zastavených plateb. */
+  val historyStore = HistoryStore(app)
+  private val family = FamilyAlerts(app)
+  private fun phrases() = Phrases(profile.value.toUserProfile(), today)
+  private val actions = AppActions(app, reported) { profile.value.contactPhone.ifBlank { _settings.value.contactPhone } }
 
   /** Přihlášení ke Spořitelně (OAuth v aplikaci, refresh token 180 dní). */
   val csas: CsasSession? =
@@ -192,6 +220,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       }
     }
     Log.i(TAG, "Data účtu: ${accountData.sourceLabel}")
+    viewModelScope.launch { _flow.flatMapLatest { it.state }.collect { onFlowState(it) } }
     // Předem načíst veřejná data ČS, ať jsou odpovědi do ucha okamžité.
     viewModelScope.launch { transparent?.warmUp() }
     viewModelScope.launch { csasAtms?.warmUp() }
@@ -232,7 +261,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val reader: PaymentQrReader =
         if (s.realQrReader) MlKitPaymentQrReader(readInvoiceText = s.readInvoices)
         else FakePaymentQrReader(s.scenario, today)
-    val voice: VoiceIO = if (s.voice) androidVoice else ConsoleVoiceIO(listenDelayMs = 60_000)
+    val voice: VoiceIO =
+        if (s.voice) SlowableVoice(androidVoice) { profile.value.slowSpeech } else ConsoleVoiceIO(listenDelayMs = 60_000)
     val authorizer: Authorizer =
         if (s.biometric) BiometricAuthorizer { activityRef?.get() } else FakeAuthorizer(true)
     return PaymentFlow(
@@ -242,7 +272,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         voice = voice,
         authorizer = authorizer,
         bank = csasBank ?: bank,
-        phrases = phrases,
+        phrases = phrases(),
         fundsCheck = csasBank,
         // Brýle nepřipojené nebo bez fotky → pokračovat kamerou telefonu.
         fallbackPhotos = if (s.camera == CameraMode.GLASSES) phoneCamera else null,
@@ -329,6 +359,122 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
   val isIdle: Boolean get() = _flow.value.state.value is FlowState.Idle
 
+  // ---------- profil a onboarding ----------
+
+  fun updateProfile(change: (Profile) -> Profile) {
+    val old = profile.value
+    profileStore.update(change)
+    // Jméno, rod nebo blízká osoba jsou ve větách → sestavit tok znovu.
+    if (old.toUserProfile() != profile.value.toUserProfile()) {
+      stop()
+      _flow.value = buildFlow(_settings.value)
+    }
+  }
+
+  fun completeOnboarding() = updateProfile { it.copy(onboardingDone = true) }
+
+  fun restartOnboarding() = updateProfile { it.copy(onboardingDone = false) }
+
+  // ---------- test hlasu (onboarding) ----------
+
+  private val _voiceTest = MutableStateFlow<String?>(null)
+  /** Výsledek testu „Řekněte ano“: text pro uživatele, null = zatím nic. */
+  val voiceTest: StateFlow<String?> = _voiceTest.asStateFlow()
+
+  fun testVoice() {
+    if (job?.isActive == true) stop()
+    _voiceTest.value = null
+    job =
+        viewModelScope.launch {
+          _running.value = true
+          androidVoice.beginInteraction()
+          try {
+            androidVoice.speak("Vyzkoušíme hlas. Po tónu řekněte ano.", profile.value.slowSpeech)
+            val heard: Heard = androidVoice.listen(6_000)
+            _voiceTest.value =
+                when (heard.intent) {
+                  cz.druheoci.core.VoiceIntent.YES -> "Slyšela jsem „${heard.text ?: "ano"}“. Hlas funguje."
+                  cz.druheoci.core.VoiceIntent.TIMEOUT, cz.druheoci.core.VoiceIntent.UNCLEAR ->
+                      heard.text?.let { "Slyšela jsem „$it“, ale ne „ano“. Zkuste to znovu." }
+                          ?: "Nic jsem neslyšela. Zkuste to znovu, nebo použijte tlačítka."
+                  else -> "Slyšela jsem „${heard.text ?: heard.intent.name.lowercase()}“. Rozpoznávání funguje."
+                }
+            if (heard.intent == cz.druheoci.core.VoiceIntent.YES) androidVoice.tone(Tone.SUCCESS)
+          } finally {
+            androidVoice.endInteraction()
+            _running.value = false
+          }
+        }
+  }
+
+  // ---------- Přehled, rodinný dohled, haptika ----------
+
+  private var lastRequest: PaymentRequest? = null
+  private var lastRisk: RiskLevel? = null
+  private val _lastAlert = MutableStateFlow<String?>(null)
+  /** Text posledního upozornění pro blízkou osobu (pro tlačítko „Poslat SMS“). */
+  val lastAlert: StateFlow<String?> = _lastAlert.asStateFlow()
+
+  private fun event(type: EventType, req: PaymentRequest?, detail: String? = null) =
+      historyStore.add(
+          HistoryEvent(
+              type = type,
+              at = LocalDateTime.now(),
+              amountMinor = req?.amountMinor,
+              label = req?.recipientName,
+              accountLast4 = req?.iban?.let { Iban.last4(it) },
+              detail = detail,
+          ))
+
+  private fun onFlowState(st: FlowState) {
+    val p = profile.value
+    when (st) {
+      is FlowState.Assessed -> {
+        lastRequest = st.request
+        lastRisk = st.risk.level
+      }
+      is FlowState.Done -> {
+        event(EventType.PAID, st.request)
+        family.vibrate(p, FamilyAlerts.Haptic.SUCCESS)
+        lastRisk = null
+      }
+      is FlowState.Warned -> {
+        event(EventType.STOPPED, st.request, "Nahlášený účet")
+        family.vibrate(p, FamilyAlerts.Haptic.WARNING)
+        val text = alertText(st.request)
+        _lastAlert.value = text
+        family.notifyContact(p, text)
+        lastRisk = null
+      }
+      is FlowState.Reported -> {
+        event(EventType.REPORTED, st.request)
+        family.notifyContact(p, "${p.userName} nahlásila bance podezřelý účet končící ${Iban.last4(st.request.iban)}.")
+      }
+      FlowState.Cancelled -> {
+        val req = lastRequest
+        when (lastRisk) {
+          RiskLevel.DUPLICATE -> event(EventType.DUPLICATE, req, "Platba nebyla zaplacena podruhé")
+          RiskLevel.UNUSUAL_AMOUNT -> event(EventType.UNUSUAL, req, "Neobvyklá částka – nezaplaceno")
+          null -> Unit
+          else -> event(EventType.CANCELLED, req)
+        }
+        lastRisk = null
+      }
+      is FlowState.BankAnswer -> event(EventType.BANK_QUESTION, null, st.text)
+      else -> Unit
+    }
+  }
+
+  private fun alertText(req: PaymentRequest): String {
+    val amount = Czech.amountForDisplay(req.amountMinor ?: 0, req.currency)
+    val who = req.recipientName?.let { " („$it“)" } ?: ""
+    val name = profile.value.userName.ifBlank { "Uživatel" }
+    return "Strážce zastavil platbu $amount na nahlášený účet končící ${Iban.last4(req.iban)}$who. $name nic nezaplatila."
+  }
+
+  /** Připravená SMS blízké osobě s posledním upozorněním (null = chybí číslo). */
+  fun smsToContact(): Intent? = _lastAlert.value?.let { family.smsIntent(profile.value, it) }
+
   override fun onCleared() {
     stop()
     glasses.disconnect()
@@ -338,4 +484,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   companion object {
     private const val TAG = "DruheOci"
   }
+}
+
+/** Pomalá řeč z nastavení přístupnosti: všechny věty se čtou pomaleji (jako varování). */
+private class SlowableVoice(private val inner: VoiceIO, private val slow: () -> Boolean) : VoiceIO by inner {
+  override suspend fun speak(text: String, slow: Boolean) = inner.speak(text, slow || this.slow())
 }
