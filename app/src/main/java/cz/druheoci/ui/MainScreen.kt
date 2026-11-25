@@ -1,5 +1,6 @@
 package cz.druheoci.ui
 
+import androidx.compose.ui.unit.sp
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -158,6 +159,7 @@ fun HomeScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -> Un
     Header(profile.userName)
     StatusRow(vm, callbacks, onCsasLogin, onOpenSettings)
     IssueBanner(vm, callbacks)
+    SampleModeBanner(vm)
 
     MainActionButton(running) { if (running) vm.stop() else vm.button.tap() }
 
@@ -333,6 +335,29 @@ fun IssueBanner(vm: MainViewModel, callbacks: AppCallbacks) {
         Text("Do té doby fotím kamerou telefonu.", style = MaterialTheme.typography.bodyMedium, color = s.muted)
       }
       action?.let { BigButton(it, { callbacks.fixGlasses(current) }, color = s.warn, minHeight = 56.dp) }
+    }
+  }
+}
+
+
+/** Ukázkový režim čte uložený obrázek scénáře, ne kameru – musí být na první pohled vidět. */
+@Composable
+private fun SampleModeBanner(vm: MainViewModel) {
+  val settings by vm.settings.collectAsState()
+  if (settings.camera != CameraMode.PHONE_SAMPLE) return
+  androidx.compose.material3.Surface(
+      color = androidx.compose.ui.graphics.Color(0xFFB3261E),
+      contentColor = androidx.compose.ui.graphics.Color.White,
+      shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+      modifier = Modifier.fillMaxWidth(),
+  ) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Text("UKÁZKOVÝ REŽIM", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 18.sp)
+      Text("Nečtu kameru – použije se uložený obrázek „${settings.scenario.title}“.", fontSize = 16.sp)
+      androidx.compose.material3.OutlinedButton(
+          onClick = { vm.update { it.copy(camera = CameraMode.GLASSES) } },
+          colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = androidx.compose.ui.graphics.Color.White),
+      ) { Text("Přepnout na brýle") }
     }
   }
 }

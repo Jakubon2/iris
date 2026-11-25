@@ -85,7 +85,7 @@ enum class CameraMode(val label: String) {
 data class Settings(
     /** Experimentální mikrofon brýlí (SCO). Výchozí: mikrofon telefonu, zvuk do brýlí v plné kvalitě. */
     val glassesMic: Boolean = false,
-    val camera: CameraMode = CameraMode.PHONE_SAMPLE,
+    val camera: CameraMode = CameraMode.GLASSES,
     val scenario: DemoData.Scenario = DemoData.Scenario.O2,
     /** false = čtečka QR se nepoužije a vrátí rovnou zvolený scénář. */
     val realQrReader: Boolean = true,
@@ -112,7 +112,16 @@ val DEMO_LOCATION = 50.1358 to 14.3765
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModel(app: Application) : AndroidViewModel(app) {
-  private val _settings = MutableStateFlow(Settings())
+  private val settingsPrefs = app.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
+  private val _settings =
+      MutableStateFlow(
+          Settings(
+              camera = runCatching { CameraMode.valueOf(settingsPrefs.getString("camera", null)!!) }.getOrDefault(CameraMode.GLASSES),
+              scenario =
+                  runCatching { DemoData.Scenario.valueOf(settingsPrefs.getString("scenario", null)!!) }
+                      .getOrDefault(DemoData.Scenario.O2),
+              glassesMic = settingsPrefs.getBoolean("glassesMic", false),
+          ))
   val settings: StateFlow<Settings> = _settings.asStateFlow()
 
   private var activityRef: WeakReference<FragmentActivity>? = null
@@ -224,6 +233,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val rebuild = new.copy(demoMode = old.demoMode, contactPhone = old.contactPhone, glassesMic = old.glassesMic) != old
     _settings.value = new
     androidVoice.useGlassesMic = new.glassesMic
+    settingsPrefs.edit()
+        .putString("camera", new.camera.name)
+        .putString("scenario", new.scenario.name)
+        .putBoolean("glassesMic", new.glassesMic)
+        .apply()
+    Log.i(TAG, "Zdroj fotky: ${new.camera.label}")
     if (!rebuild) return
     stop()
     viewModelScope.launch {
