@@ -4,6 +4,8 @@ Záznam toho, co se dělalo, zatímco byl tým pryč. Nejnovější nahoře.
 
 ## Čt 26. 11. – noc
 
+- **Snímky obrazovek bez telefonu** (Robolectric + Roborazzi): 55 snímků v `docs/screenshots/` – telefon světlý/tmavý/velké písmo + projektor. Spuštění `./gradlew :app:recordRoborazziDebug`. Nalezené problémy v `docs/screenshots/ISSUES.md` (nejvážnější: tlačítka Ano/Ne pod ohybem obrazovky, na projektoru se usekne poslední titulek). Opravy právě běží.
+
 - **APK v17** (`druhe-oci-v17.apk`, sha256 začíná `e3b8ca584721ccbb`): opravy pádů z revize kódu (níže).
 - **Opravy, které by mohly shodit demo:** DAT inicializace jednou za proces (dřív pád při volání bez oprávnění / nové aktivitě), výjimky z korutin už neshodí aplikaci (globální handler), otisk/kamera s mrtvou aktivitou, SpeechRecognizer jen na hlavním vlákně, služba na pozadí bez oprávnění Bluetooth se nespustí (dřív pád), poškozená uložená data nesmažou Přehled ani neshodí start. „Připravit demo“ teď vypíná i platbu přes Payments API ČS.
 - **CLAUDE.md a README** přepsané podle skutečného stavu (architektura, zjištění z hardwaru, rychlý start, řešení problémů).
