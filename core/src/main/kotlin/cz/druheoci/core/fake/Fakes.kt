@@ -154,3 +154,10 @@ class FakeAtmFinder(
 ) : cz.druheoci.core.AtmFinder {
   override suspend fun nearest(lat: Double, lng: Double, forBlind: Boolean): cz.druheoci.core.Atm? = atm
 }
+
+/** Demo kurzy (haléře za 1 jednotku). Ve sandboxu ČS jsou kurzy z roku 2022, proto demo hodnoty. */
+class FakeExchangeRates(
+    private val rates: Map<String, Long> = mapOf("EUR" to 2_430, "USD" to 2_250, "GBP" to 2_870, "CHF" to 2_560, "PLN" to 570, "HUF" to 6)
+) : cz.druheoci.core.ExchangeRates {
+  override suspend fun czkFor(currency: String): Long? = rates[currency]
+}

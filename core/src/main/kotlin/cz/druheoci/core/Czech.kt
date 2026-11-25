@@ -122,4 +122,7 @@ object Czech {
     if (km == 1L) return "asi kilometr"
     return "asi ${number(km)} ${form(km, "kilometr", "kilometry", "kilometrů")}"
   }
+
+  /** „listopadu“ – pro „15. listopadu“. */
+  fun monthGenitive(date: LocalDate): String = MONTH_GENITIVE[date.monthValue - 1]
 }

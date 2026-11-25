@@ -94,6 +94,8 @@ class PaymentFlow(
     private val atmFinder: AtmFinder? = null,
     /** Kontrola dostatku peněz před otázkou; null = nekontroluje se. */
     private val fundsCheck: FundsCheck? = null,
+    /** Kurzy měn pro „Kolik je euro?“; null = „Kurzy teď nemám k dispozici.“ */
+    private val rates: ExchangeRates? = null,
 ) {
   private val _state = MutableStateFlow<FlowState>(FlowState.Idle)
   val state: StateFlow<FlowState> = _state.asStateFlow()
@@ -189,33 +191,62 @@ class PaymentFlow(
     _state.value = FlowState.Listening
     voice.tone(Tone.LISTENING)
     say(phrases.askBankPrompt)
-    val data = accountData
+    val today = now().toLocalDate()
     var heard = listenOrButton()
     heard.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
-    // Jedna nejasná odpověď (šum, rozpoznávač nestihl začít) ještě neznamená konec – zeptat se znovu.
-    if (heard.intent == VoiceIntent.UNCLEAR || heard.intent == VoiceIntent.TIMEOUT) {
+    var question = understand(heard, today)
+    // Nejasná odpověď nebo nepochopená otázka: jednou poradit, na co se lze ptát, a poslouchat znovu.
+    if (question == BankQuestion.Unknown) {
       say(phrases.askBankRetry)
       heard = listenOrButton()
       heard.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
+      question = understand(heard, today)
     }
-    if (heard.intent == VoiceIntent.ATM) return answerAtm()
-    if (data == null) return fail(phrases.bankUnavailable)
-    val text =
-        when (heard.intent) {
-          VoiceIntent.BALANCE -> phrases.balance(data.balance())
-          VoiceIntent.SPENDING -> {
-            val today = now().toLocalDate()
-            val outgoing = data.transactions(today.withDayOfMonth(1), today).filter { it.amountMinor < 0 }
-            phrases.spending(-outgoing.sumOf { it.amountMinor }, outgoing.minByOrNull { it.amountMinor })
-          }
-          else -> {
-            say(phrases.bankNotUnderstood)
-            _state.value = FlowState.Cancelled
-            return
-          }
-        }
+    when (question) {
+      BankQuestion.Unknown -> {
+        say(phrases.bankNotUnderstood)
+        _state.value = FlowState.Cancelled
+        return
+      }
+      BankQuestion.Atm -> return answerAtm()
+      is BankQuestion.ExchangeRate -> {
+        val tr = clock()
+        val czk = runCatching { rates?.czkFor(question.currency) }.getOrNull()
+        record("kurz", clock() - tr)
+        val text = bankAnswers.exchangeRate(question.currency, czk)
+        _state.value = FlowState.BankAnswer(text, "Kurzy České spořitelny")
+        say(text)
+        return
+      }
+      BankQuestion.Help -> {
+        val text = bankAnswers.help
+        _state.value = FlowState.BankAnswer(text, "Druhé oči")
+        say(text)
+        return
+      }
+      else -> Unit
+    }
+    val data = accountData ?: return fail(phrases.bankUnavailable)
+    val tq = clock()
+    val text = bankAnswers.answer(question, data)
+    record("odpověď banky", clock() - tq)
     _state.value = FlowState.BankAnswer(text, data.sourceLabel)
     say(text)
+  }
+
+  private val bankAnswers by lazy { BankAnswers(phrases.profile) { now().toLocalDate() } }
+
+  /** Text (všechny hypotézy) → otázka; když text nic neříká, záložně podle hrubého záměru z klasifikátoru. */
+  private fun understand(heard: Heard, today: java.time.LocalDate): BankQuestion {
+    val texts = (listOfNotNull(heard.text) + heard.alternatives).distinct()
+    val q = BankQuestionParser.parseBest(texts, today)
+    if (q != BankQuestion.Unknown) return q
+    return when (heard.intent) {
+      VoiceIntent.BALANCE -> BankQuestion.Balance
+      VoiceIntent.SPENDING -> BankQuestion.Spending(null)
+      VoiceIntent.ATM -> BankQuestion.Atm
+      else -> BankQuestion.Unknown
+    }
   }
 
   /** „Kde je bankomat?“ – preferuje bankomat pro nevidomé (persona), data z ČS Places API. */

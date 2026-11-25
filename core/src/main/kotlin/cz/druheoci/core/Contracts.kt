@@ -118,7 +118,12 @@ enum class Tone { LISTENING, GOT_IT, WARNING, SUCCESS, ERROR }
 enum class VoiceIntent { YES, NO, REPEAT, DETAILS, CANCEL, UNCLEAR, TIMEOUT, BALANCE, SPENDING, ATM }
 
 /** Co uživatel řekl (pro titulky) a jak jsme to pochopili. */
-data class Heard(val intent: VoiceIntent, val text: String? = null)
+data class Heard(
+    val intent: VoiceIntent,
+    val text: String? = null,
+    /** Všechny hypotézy rozpoznávače (nejlepší první) – pro porozumění otázkám na banku. */
+    val alternatives: List<String> = emptyList(),
+)
 
 interface VoiceIO {
   suspend fun tone(tone: Tone)
@@ -209,6 +214,13 @@ data class Atm(
 interface AtmFinder {
   /** Nejbližší bankomat; forBlind = preferovat bankomat pro nevidomé. */
   suspend fun nearest(lat: Double, lng: Double, forBlind: Boolean): Atm?
+}
+
+// ---------- kurzy (ČS Exchange rates API nebo fake) ----------
+
+interface ExchangeRates {
+  /** Kolik haléřů stojí 1 jednotka měny (EUR, USD…); null = neznámo. */
+  suspend fun czkFor(currency: String): Long?
 }
 
 // ---------- měření latence ----------

@@ -10,6 +10,9 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
   /** Komu nabídnout zavolat po varování (3. pád), null = nenabízet. */
   val trustedContactDative: String? get() = user.trustedContactDative
 
+  /** Profil uživatele (rod pro „platila/platil“) – pro odpovědi banky. */
+  val profile: UserProfile get() = user
+
   private val platila get() = if (user.feminine) "platila" else "platil"
 
   val listening = "Poslouchám."
@@ -32,9 +35,15 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
   val noPaymentMade = "Dobře. Nic jsem nezaplatila."
   val fraudReported = "Děkuji, účet jsem nahlásila bance."
   val invoiceFromText = "Faktura nemá QR kód, údaje jsem přečetla z textu."
-  val askBankPrompt = "Na co se chcete zeptat? Například kolik mám na účtu, nebo kde je bankomat."
+  val askBankPrompt: String
+    get() = "Na co se chcete zeptat? Třeba kolik mám na účtu, co jsem naposledy ${if (user.feminine) "platila" else "platil"}, nebo kde je bankomat."
   val bankUnavailable = "Přehled účtu teď není k dispozici."
-  val askBankRetry = "Nerozuměla jsem. Zkuste to prosím znovu."
+  val askBankRetry: String
+    get() {
+      val utratila = if (user.feminine) "utratila" else "utratil"
+      return "Nerozuměla jsem. Můžete se zeptat třeba: kolik mám na účtu, kolik jsem minulý měsíc $utratila za jídlo, " +
+          "nebo co jsem naposledy ${if (user.feminine) "platila" else "platil"}."
+    }
   val bankNotUnderstood: String
     get() = "Tomu nerozumím. Zeptejte se, kolik máte na účtu, kolik jste tento měsíc ${if (user.feminine) "utratila" else "utratil"}, nebo kde je bankomat."
 

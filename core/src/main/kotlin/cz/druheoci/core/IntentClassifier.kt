@@ -36,9 +36,9 @@ object IntentClassifier {
   fun classify(hypotheses: List<String>): Heard {
     for (h in hypotheses) {
       val i = classify(h)
-      if (i != VoiceIntent.UNCLEAR) return Heard(i, h)
+      if (i != VoiceIntent.UNCLEAR) return Heard(i, h, hypotheses)
     }
-    return Heard(VoiceIntent.UNCLEAR, hypotheses.firstOrNull())
+    return Heard(VoiceIntent.UNCLEAR, hypotheses.firstOrNull(), hypotheses)
   }
 
   fun normalize(text: String): String =

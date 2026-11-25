@@ -293,7 +293,7 @@ class PaymentFlowTest {
     val s = Setup(DemoData.Scenario.O2, listOf(VoiceIntent.UNCLEAR, VoiceIntent.BALANCE))
     s.flow.askBank()
     assertIs<FlowState.BankAnswer>(s.flow.state.value)
-    assertTrue("Nerozuměla jsem. Zkuste to prosím znovu." in s.voice.spoken)
+    assertTrue(s.voice.spoken.any { it.startsWith("Nerozuměla jsem. Můžete se zeptat") }, s.voice.spoken.toString())
   }
 
   @Test
