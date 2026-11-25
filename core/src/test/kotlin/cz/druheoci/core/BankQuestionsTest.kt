@@ -150,13 +150,13 @@ class BankQuestionsTest {
 
     val ceka = answers.answer(UpcomingBills, data)
     assertTrue(ceka.startsWith("Podle minulých měsíců vás čeká:"), ceka)
-    assertTrue("Nájem" in ceka || "O2" in ceka, ceka)
+    assertTrue("platíte nájem" in ceka || "O2" in ceka, ceka)
 
     val nic = answers.answer(q("kolik jsem dnes utratila"), data)
     assertEquals("Dnes jste nic nezaplatila.", nic)
 
     val nejvetsi = answers.answer(LargestExpense(BankQuestionParser.thisMonth(today)), data)
-    assertTrue(nejvetsi.startsWith("Tento měsíc byla vaše největší platba Nájem, devět tisíc osm set korun"), nejvetsi)
+    assertTrue(nejvetsi.startsWith("Tento měsíc byla vaše největší platba nájem, devět tisíc osm set korun"), nejvetsi)
   }
 
   @Test

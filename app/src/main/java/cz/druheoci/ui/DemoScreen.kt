@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -54,7 +56,9 @@ fun DemoScreen(vm: MainViewModel) {
 
   DruheOciTheme(largeText = true, dark = true) {
     Box(Modifier.fillMaxSize().background(DemoBackground).safeDrawingPadding()) {
-      Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+      // Bez scrollu: pruh výsledku nahoře, obsah uprostřed (oříznutý), ovládací lišta dole ve vlastním
+      // prostoru – titulky už nepřetékají přes lištu a nejnovější věta je vždy vidět.
+      Column(Modifier.fillMaxSize()) {
         val banner: Pair<String, Color>? =
             when (state) {
               is FlowState.Warned -> "PLATBA ZASTAVENA" to Color(0xFFC62828)
@@ -63,21 +67,21 @@ fun DemoScreen(vm: MainViewModel) {
               else -> null
             }
         banner?.let { (text, color) ->
-          Box(Modifier.fillMaxWidth().background(color).padding(vertical = 22.dp, horizontal = 28.dp)) {
+          Box(Modifier.fillMaxWidth().background(color).padding(vertical = 18.dp, horizontal = 28.dp)) {
             Text(
                 text,
                 color = Color.White,
                 style = MaterialTheme.typography.displayLarge,
+                maxLines = 1,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
             )
           }
         }
         val spoken = Bridge.spoken(state)
-        // Na projektoru (na šířku) dva sloupce: vlevo výsledek, vpravo titulky.
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).clipToBounds()) {
           val wide = maxWidth > 720.dp
           val left: @Composable () -> Unit = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (banner == null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
               EyesMark(DemoAccent, 36.dp)
               Text(
                   "Druhé oči",
@@ -88,43 +92,57 @@ fun DemoScreen(vm: MainViewModel) {
             }
             ListenIndicator(listen == ListenState.LISTENING, listen == ListenState.PREPARING, partial, null)
             if (spoken != null) SpokenCard(spoken.first, spoken.second, dark = true)
-            else if (state !is FlowState.Idle) StateCard(cardModel(state, profile.contactDative, profile.feminine), big = true)
-            if (state is FlowState.Asking) AnswerButtons(vm::answer, big = false)
+            else if (state !is FlowState.Idle)
+                // Když je nahoře velký pruh, nadpis karty by ho jen opakoval.
+                StateCard(cardModel(state, profile.contactDative, profile.feminine), big = !wide, showTitle = banner == null)
+            // Na projektoru (na šířku) bez tlačítek – odpovídá se hlasem, záloha je skrytý ovladač.
+            if (state is FlowState.Asking && !wide) AnswerButtons(vm::answer, big = false)
           }
           val right: @Composable () -> Unit = {
             if (captions.isEmpty()) Text("Ťukněte na brýle…", color = Color(0xFFCFD8DC), style = MaterialTheme.typography.displaySmall)
-            Captions(captions, profile.userName, dark = true, big = true)
+            Captions(captions, profile.userName, dark = true, big = true, last = 2)
           }
           if (wide) {
             Row(Modifier.padding(28.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
               Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) { left() }
-              Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) { right() }
+              // Titulky zarovnané dolů – nejnovější věta je u spodní hrany, nikdy pod ní.
+              // Vždy odscrollováno na konec → nejnovější věta je vidět, i když se texty nevejdou.
+              val capScroll = rememberScrollState()
+              androidx.compose.runtime.LaunchedEffect(captions.size, captions.lastOrNull()?.text) { capScroll.scrollTo(capScroll.maxValue) }
+              androidx.compose.runtime.LaunchedEffect(capScroll.maxValue) { capScroll.scrollTo(capScroll.maxValue) }
+              Column(
+                  Modifier.weight(1f).fillMaxHeight().verticalScroll(capScroll),
+                  verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.Bottom),
+              ) { right() }
             }
           } else {
-            Column(Modifier.padding(28.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Column(Modifier.padding(28.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(20.dp)) {
               left()
               right()
             }
           }
         }
-        Spacer(Modifier.height(80.dp))
+        Row(
+            Modifier.fillMaxWidth().background(Color(0x33000000)).padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+          TextButton(onClick = { cz.druheoci.ui.concept.ConceptNav.open = true }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
+            Text("Koncept v bance", color = Color(0xFFCFD8DC))
+          }
+          TextButton(onClick = { vm.update { it.copy(demoMode = false) } }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
+            Text("Ukončit demo", color = Color(0xFFCFD8DC))
+          }
+          Button(
+              onClick = { if (running) vm.stop() else Bridge.tap(vm) },
+              modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+              colors = ButtonDefaults.buttonColors(containerColor = DemoAccent, contentColor = DemoBackground),
+          ) {
+            Text(if (running) "Zastavit" else "Spustit")
+          }
+        }
       }
       HiddenDemoCorners(vm)
-      Row(Modifier.align(Alignment.BottomEnd).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = { cz.druheoci.ui.concept.ConceptNav.open = true }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
-          Text("Koncept v bance", color = Color(0xFFCFD8DC))
-        }
-        TextButton(onClick = { vm.update { it.copy(demoMode = false) } }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
-          Text("Ukončit demo", color = Color(0xFFCFD8DC))
-        }
-        Button(
-            onClick = { if (running) vm.stop() else Bridge.tap(vm) },
-            modifier = Modifier.defaultMinSize(minHeight = 48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = DemoAccent, contentColor = DemoBackground),
-        ) {
-          Text(if (running) "Zastavit" else "Spustit")
-        }
-      }
     }
   }
 }

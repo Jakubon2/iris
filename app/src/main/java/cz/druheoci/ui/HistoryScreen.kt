@@ -83,7 +83,7 @@ private fun SummaryCard(stopped: Int, protectedMinor: Long, paid: Int, paidMinor
       Text("Tento měsíc", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
       Text(
           if (stopped == 0) "Strážce zatím nemusel nic zastavit."
-          else "Strážce zastavil ${Czech.number(stopped.toLong())} ${Czech.form(stopped.toLong(), "podezřelou platbu", "podezřelé platby", "podezřelých plateb")}",
+          else "Strážce zastavil ${if (stopped == 1) "jednu" else Czech.number(stopped.toLong(), Czech.Gender.FEMININE)} ${Czech.form(stopped.toLong(), "podezřelou platbu", "podezřelé platby", "podezřelých plateb")}",
           style = MaterialTheme.typography.headlineSmall,
           color = MaterialTheme.colorScheme.onPrimaryContainer,
       )
@@ -139,7 +139,7 @@ private fun EventRow(e: HistoryEvent) {
             listOfNotNull(
                 e.amountMinor?.let { Czech.amountForDisplay(it) },
                 e.label,
-                e.accountLast4?.let { "účet …$it" },
+                e.accountLast4?.let { "účet\u00A0…\u2060$it" },
             )
         if (parts.isNotEmpty()) Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodyLarge)
         e.detail?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = s.muted) }

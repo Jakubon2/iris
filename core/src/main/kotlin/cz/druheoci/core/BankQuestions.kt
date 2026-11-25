@@ -377,7 +377,7 @@ class BankAnswers(private val user: UserProfile, private val today: () -> LocalD
 
   private suspend fun largest(p: Period, data: AccountData, t: LocalDate): String {
     val b = outgoing(data, p).minByOrNull { it.amountMinor } ?: return "${p.label} jste nic ne$zaplatila."
-    return "${p.label} byla vaše největší platba ${b.counterparty ?: "bez názvu"}, ${Czech.amount(-b.amountMinor)}, ${dateWords(b.date, t)}."
+    return "${p.label} byla vaše největší platba ${b.counterparty?.let(::commonNounLower) ?: "bez názvu"}, ${Czech.amount(-b.amountMinor)}, ${dateWords(b.date, t)}."
   }
 
   private suspend fun paymentsTo(q: BankQuestion.PaymentsTo, data: AccountData, t: LocalDate): String {
@@ -415,9 +415,15 @@ class BankAnswers(private val user: UserProfile, private val today: () -> LocalD
         regular.joinToString(" ") { (name, next, amount) ->
           val inDays = ChronoUnit.DAYS.between(t, next)
           val whenText = if (inDays <= 1) (if (inDays == 0L) "dnes" else "zítra") else "kolem ${next.dayOfMonth}. ${Czech.monthGenitive(next)}"
-          "Obvykle $whenText platíte $name ${Czech.amount(amount)}."
+          "Obvykle $whenText platíte ${commonNounLower(name)} ${Czech.amount(amount)}."
         }
     return "Podle minulých měsíců vás čeká: $list"
+  }
+
+  /** „Nájem“ uprostřed věty → „nájem“; vlastní jména (O2, Albert, Energie Praha) beze změny. */
+  private fun commonNounLower(name: String): String {
+    val common = setOf("nájem", "elektřina", "plyn", "voda", "internet", "telefon", "pojištění", "školné", "kapesné", "důchod", "výplata", "spoření", "hypotéka", "splátka")
+    return if (name.lowercase() in common) name.replaceFirstChar { it.lowercase() } else name
   }
 
   private fun dateWords(d: LocalDate, t: LocalDate): String =

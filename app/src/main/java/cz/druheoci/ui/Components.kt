@@ -292,7 +292,7 @@ private fun toneOf(risk: RiskAssessment): Tone =
     }
 
 @Composable
-fun StateCard(m: CardModel, big: Boolean = false) {
+fun StateCard(m: CardModel, big: Boolean = false, showTitle: Boolean = true) {
   val (container, accent) = toneColors(m.tone)
   val live = if (m.tone == Tone.DANGER) LiveRegionMode.Assertive else LiveRegionMode.Polite
   val icon =
@@ -310,7 +310,7 @@ fun StateCard(m: CardModel, big: Boolean = false) {
     Row(Modifier.fillMaxWidth()) {
       Box(Modifier.width(8.dp).defaultMinSize(minHeight = 96.dp).background(if (m.tone == Tone.NEUTRAL) Color.Transparent else accent))
       Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (showTitle) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
           Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(if (big) 44.dp else 28.dp))
           Text(
               m.title,
@@ -346,7 +346,7 @@ fun PaymentInfo(req: PaymentRequest, big: Boolean = false) {
       color = MaterialTheme.colorScheme.onSurface,
   )
   if (req.recipientName != null) {
-    Text("Jméno pochází z dokladu, banka ho neověřuje.", style = MaterialTheme.typography.bodySmall, color = LocalSemantic.current.muted)
+    Text("Jméno pochází z dokladu, banka ho neověřuje.", style = MaterialTheme.typography.labelSmall, color = LocalSemantic.current.muted, maxLines = 2)
   }
   val last4 = Iban.last4(req.iban)
   Text(
@@ -425,14 +425,15 @@ fun WarnedButtons(contactDative: String, onCall: () -> Unit, onReport: () -> Uni
 // ---------- titulky ----------
 
 @Composable
-fun Captions(lines: List<CaptionLine>, userName: String, dark: Boolean = false, big: Boolean = false) {
+fun Captions(lines: List<CaptionLine>, userName: String, dark: Boolean = false, big: Boolean = false, last: Int = Int.MAX_VALUE) {
   if (lines.isEmpty()) return
   val base = if (dark) Color.White else MaterialTheme.colorScheme.onSurface
   val muted = if (dark) Color(0xFFCFD8DC) else LocalSemantic.current.muted
   val danger = if (dark) Color(0xFFFF9E91) else LocalSemantic.current.danger
   Column(verticalArrangement = Arrangement.spacedBy(if (big) 14.dp else 8.dp)) {
     if (!dark) SectionTitle("Co zaznělo")
-    for (line in lines) {
+    // Na projektoru jen posledních pár vět – nejnovější musí být vždy vidět.
+    for (line in lines.takeLast(last)) {
       val who = if (line.speaker == Speaker.APP) "Druhé oči" else userName.ifBlank { "Vy" }
       val color =
           when {

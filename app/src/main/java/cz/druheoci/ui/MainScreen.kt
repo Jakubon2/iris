@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -157,6 +158,11 @@ fun HomeScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -> Un
   val state: FlowState = if (calling) FlowState.CallingContact(profile.contactDative) else flowState
   val spoken = Bridge.spoken(state)
 
+  // Akce, na které uživatel musí odpovědět (Ano/Ne, Zavolat/Nahlásit), jsou ukotvené dole –
+  // vždy vidět bez scrollování, i při velkém písmu.
+  val hasStickyActions = state is FlowState.Asking || state is FlowState.Warned
+  val interacting = running || state !is FlowState.Idle
+
   Box(Modifier.fillMaxSize()) {
   Column(
       Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
@@ -165,9 +171,10 @@ fun HomeScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -> Un
     Header(profile.userName, Modifier.demoDoubleTapStart(vm))
     StatusRow(vm, callbacks, onCsasLogin, onOpenSettings)
     IssueBanner(vm, callbacks)
-    SampleModeBanner(vm)
+    SampleModeBanner(vm, compact = interacting)
 
-    MainActionButton(running) { if (running) vm.stop() else Bridge.tap(vm) }
+    // Během interakce je výsledek nahoře a tlačítko Zastavit kompaktní pod ním.
+    if (!interacting) MainActionButton(running = false, compact = false) { Bridge.tap(vm) }
 
     ListenIndicator(
         listening = listen == ListenState.LISTENING,
@@ -176,18 +183,13 @@ fun HomeScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -> Un
         error = if (listen == ListenState.ERROR) voiceError else null,
     )
 
-    if (spoken != null) SpokenCard(spoken.first, spoken.second)
-    else StateCard(cardModel(state, profile.contactDative, profile.feminine))
-    when (state) {
-      is FlowState.Asking -> AnswerButtons(vm::answer)
-      is FlowState.Warned ->
-          WarnedButtons(
-              profile.contactDative,
-              onCall = vm::callContact,
-              onReport = vm::reportFraud,
-              onSms = vm.smsToContact()?.let { i -> { callbacks.openActivity(i) } }.takeIf { lastAlert != null },
-          )
-      else -> Unit
+    if (interacting) {
+      if (spoken != null) SpokenCard(spoken.first, spoken.second)
+      else StateCard(cardModel(state, profile.contactDative, profile.feminine))
+      MainActionButton(running = running, compact = true) { if (running) vm.stop() else Bridge.tap(vm) }
+    } else {
+      if (spoken != null) SpokenCard(spoken.first, spoken.second)
+      else StateCard(cardModel(state, profile.contactDative, profile.feminine))
     }
 
     SecondaryButton("Zeptat se banky", vm::askBank)
@@ -199,7 +201,30 @@ fun HomeScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -> Un
     SecondaryButton("Ranní přehled", onClick = { Bridge.briefing(vm) })
     GestureHelp()
     Captions(captions, profile.userName)
-    Spacer(Modifier.height(8.dp))
+    // Místo pro ukotvené akce dole, aby nezakryly obsah.
+    Spacer(Modifier.height(if (hasStickyActions) 220.dp else 8.dp))
+  }
+  if (hasStickyActions) {
+    androidx.compose.material3.Surface(
+        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 3.dp,
+        shadowElevation = 8.dp,
+    ) {
+      Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+        when (state) {
+          is FlowState.Asking -> AnswerButtons(vm::answer)
+          is FlowState.Warned ->
+              WarnedButtons(
+                  profile.contactDative,
+                  onCall = vm::callContact,
+                  onReport = vm::reportFraud,
+                  onSms = vm.smsToContact()?.let { i -> { callbacks.openActivity(i) } }.takeIf { lastAlert != null },
+              )
+          else -> Unit
+        }
+      }
+    }
   }
   HiddenDemoCorners(vm)
   }
@@ -233,26 +258,30 @@ fun EyesMark(color: Color, size: androidx.compose.ui.unit.Dp = 28.dp) {
 }
 
 @Composable
-private fun MainActionButton(running: Boolean, onClick: () -> Unit) {
+private fun MainActionButton(running: Boolean, compact: Boolean, onClick: () -> Unit) {
   val s = LocalSemantic.current
+  // Výstražné tlačítko vždy tmavě červené s bílým textem (v tmavém motivu je s.danger světle růžová).
+  val dangerButton = if (s.danger.luminance() > 0.4f) Color(0xFFB3261E) else s.danger
   Button(
       onClick = onClick,
       modifier =
-          Modifier.fillMaxWidth().defaultMinSize(minHeight = 132.dp).semantics {
+          Modifier.fillMaxWidth().defaultMinSize(minHeight = if (compact) 64.dp else 132.dp).semantics {
             contentDescription =
                 if (running) "Zastavit. Ukončí právě probíhající kontrolu."
                 else "Ťukněte na brýle nebo sem. Podívejte se na QR kód, fakturu nebo dopis, nebo se rovnou na něco zeptejte."
           },
       shape = MaterialTheme.shapes.extraLarge,
-      colors = ButtonDefaults.buttonColors(containerColor = if (running) s.danger else MaterialTheme.colorScheme.primary),
+      colors =
+          if (running) ButtonDefaults.buttonColors(containerColor = dangerButton, contentColor = Color.White)
+          else ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
   ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
       Text(
           if (running) "Zastavit" else "Ťukněte na brýle nebo sem",
-          style = MaterialTheme.typography.headlineMedium,
+          style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
           textAlign = androidx.compose.ui.text.style.TextAlign.Center,
       )
-      if (!running)
+      if (!running && !compact)
           Text(
               "Podívejte se na QR kód, dopis, nebo se zeptejte",
               style = MaterialTheme.typography.bodyLarge,
@@ -292,7 +321,11 @@ private fun StatusRow(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: (
         loggedIn -> "Spořitelna připojena" to Health.OK
         else -> "Připojit Spořitelnu" to Health.PROBLEM
       }
-  Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+  @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+  androidx.compose.foundation.layout.FlowRow(
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
     StatusChip(Icons.Filled.Face, gLabel, gHealth) {
       issue?.let(callbacks.fixGlasses) ?: if (settings.camera == CameraMode.GLASSES && glasses != GlassesState.READY) callbacks.connectGlasses() else onOpenSettings()
     }
@@ -362,22 +395,30 @@ fun IssueBanner(vm: MainViewModel, callbacks: AppCallbacks) {
 
 /** Ukázkový režim čte uložený obrázek scénáře, ne kameru – musí být na první pohled vidět. */
 @Composable
-private fun SampleModeBanner(vm: MainViewModel) {
+private fun SampleModeBanner(vm: MainViewModel, compact: Boolean = false) {
   val settings by vm.settings.collectAsState()
   if (settings.camera != CameraMode.PHONE_SAMPLE) return
   androidx.compose.material3.Surface(
-      color = androidx.compose.ui.graphics.Color(0xFFB3261E),
-      contentColor = androidx.compose.ui.graphics.Color.White,
-      shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+      color = Color(0xFFB3261E),
+      contentColor = Color.White,
+      shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
       modifier = Modifier.fillMaxWidth(),
   ) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-      Text("UKÁZKOVÝ REŽIM", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 18.sp)
-      Text("Nečtu kameru – použije se uložený obrázek „${settings.scenario.title}“.", fontSize = 16.sp)
-      androidx.compose.material3.OutlinedButton(
-          onClick = { vm.update { it.copy(camera = CameraMode.GLASSES) } },
-          colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = androidx.compose.ui.graphics.Color.White),
-      ) { Text("Přepnout na brýle") }
+    // Kompaktní jednořádkový pruh (během interakce jen štítek), aby nevytlačil výsledek dolů.
+    Row(
+        Modifier.padding(horizontal = 14.dp, vertical = if (compact) 6.dp else 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Column(Modifier.weight(1f)) {
+        Text("UKÁZKOVÝ REŽIM", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 16.sp)
+        if (!compact) Text("Nečtu kameru – obrázek „${settings.scenario.title}“.", fontSize = 14.sp, maxLines = 2)
+      }
+      if (!compact)
+          androidx.compose.material3.TextButton(
+              onClick = { vm.update { it.copy(camera = CameraMode.GLASSES) } },
+              colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color.White),
+          ) { Text("Na brýle") }
     }
   }
 }

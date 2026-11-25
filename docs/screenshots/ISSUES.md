@@ -1,3 +1,24 @@
+# Stav oprav (ověřeno novými snímky)
+
+| # | Problém | Stav |
+|---|---|---|
+| 1 | Tlačítka Ano/Ne a Zavolat/Nahlásit pod ohybem | ✅ ukotvená dole nad navigací, vidět i při písmu 1,6× (`bigfont_02`, `light_03`, `dark_03`) |
+| 2 | Projektor: titulky přes lištu, nejnovější věta uříznutá | ✅ lišta ve vlastním prostoru, titulky posledních 2 vět, automaticky na konec (`demo_02..04`) |
+| 3 | Ukázkový režim zabírá třetinu výšky | ✅ kompaktní pruh, během interakce jen štítek |
+| 4 | Tmavý motiv: Zastavit růžové s tmavým textem | ✅ tmavě červené s bílým textem ve všech motivech |
+| 5 | „zastavil jeden podezřelou platbu“ | ✅ „jednu / dvě / pět podezřelých plateb“ (`light_08`) |
+| 6 | „platíte Nájem“ | ✅ obecná jména kategorií malým písmenem (`BankQuestions.commonNounLower`) |
+| 7 | Stavové čipy uříznuté | ✅ zalamování (FlowRow) |
+| 8 | „účet …“ / „2233“ na dvou řádcích | ✅ nezlomitelná mezera + word joiner (`light_08`) |
+| 9 | Projektor: duplicitní nadpis „Platba zastavena“ | ✅ s velkým pruhem se nadpis karty i logo skryjí |
+| 10 | Koncept: nestejné dlaždice | ✅ stejná výška, text na střed |
+| 11 | „Jméno pochází z dokladu…“ dominantní při velkém písmu | ✅ menší řez (labelSmall) |
+| 12 | Průvodce krok 1 – prázdná plocha | zůstává (kosmetické, bez opravy) |
+
+Další změny: během interakce je výsledek nahoře a tlačítko Zastavit kompaktní pod ním; na projektoru na šířku se tlačítka Ano/Ne nezobrazují (odpověď hlasem, záloha skrytý ovladač).
+
+---
+
 # Vizuální problémy ze snímků (seřazeno podle závažnosti)
 
 Prohlédnuto: 55 snímků v `docs/screenshots/` (telefon světlý, tmavý, velké písmo a projektor 1920×1080).

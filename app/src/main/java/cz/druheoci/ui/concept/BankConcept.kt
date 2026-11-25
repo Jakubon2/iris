@@ -1,5 +1,9 @@
 package cz.druheoci.ui.concept
 
+import androidx.compose.foundation.layout.height
+
+import androidx.compose.foundation.layout.fillMaxHeight
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -240,10 +244,11 @@ private fun HomeTab(vm: MainViewModel, onGuard: () -> Unit, onSettings: () -> Un
       }
     }
     // Zkratky
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-      Shortcut("Platba", Icons.Filled.List, Modifier.weight(1f)) {}
-      Shortcut("Strážce plateb", Icons.Filled.Lock, Modifier.weight(1f), onGuard)
-      Shortcut("Brýle a sluchátka", Icons.Filled.Face, Modifier.weight(1f), onSettings)
+    // Stejně vysoké dlaždice (IntrinsicSize.Max + fillMaxHeight).
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max)) {
+      Shortcut("Platba", Icons.Filled.List, Modifier.weight(1f).fillMaxHeight()) {}
+      Shortcut("Strážce plateb", Icons.Filled.Lock, Modifier.weight(1f).fillMaxHeight(), onGuard)
+      Shortcut("Brýle a sluchátka", Icons.Filled.Face, Modifier.weight(1f).fillMaxHeight(), onSettings)
     }
     // Pohyby
     Text("Poslední pohyby", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
@@ -263,7 +268,7 @@ private fun Shortcut(label: String, icon: ImageVector, modifier: Modifier, onCli
       Box(Modifier.size(40.dp).background(Color(0xFFE6EDF8), CircleShape), contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription = null, tint = Blue)
       }
-      Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+      Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
   }
 }
