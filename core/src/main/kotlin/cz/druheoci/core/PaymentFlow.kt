@@ -356,18 +356,19 @@ class PaymentFlow(
   private suspend fun smartInternal() {
     val t0 = clock()
     _state.value = FlowState.Listening
-    voice.tone(Tone.LISTENING)
-    say(phrases.moment)
-    record("ťuknutí → první slovo", clock() - t0)
     val today = now().toLocalDate()
-
     val source = photoSource() ?: return
-    _state.value = FlowState.Capturing
+
     coroutineScope {
-      // Fotka a poslech souběžně. Poslech bez tlačítek (tlačítka patří k otázkám „Zaplatit?“).
-      val listening = async { runCatching { voice.listen(smartListenMs) }.getOrNull() }
+      // Fotka startuje HNED po ťuknutí – souběžně s tónem a „Moment.“ (dřív až po dořečení, ~1 s navíc).
       val tc = clock()
       val photoJob = async { captureWithFallback(source) }
+      voice.tone(Tone.LISTENING)
+      say(phrases.moment)
+      record("ťuknutí → první slovo", clock() - t0)
+      _state.value = FlowState.Capturing
+      // Poslech souběžně s fotkou. Bez tlačítek (tlačítka patří k otázkám „Zaplatit?“).
+      val listening = async { runCatching { voice.listen(smartListenMs) }.getOrNull() }
       // Žádné dlouhé ticho: když uživatel nic neřekl a fotka ještě není, ozvat se („Moment, dívám se.“).
       val filler = launch {
         val heard = listening.await()

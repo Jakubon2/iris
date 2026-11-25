@@ -4,6 +4,8 @@ Záznam toho, co se dělalo, zatímco byl tým pryč. Nejnovější nahoře.
 
 ## Čt 26. 11. – noc
 
+- **APK v19** (`druhe-oci-v19.apk`, sha256 začíná `88f7371611b1e25e`) – rychlejší chytré ťuknutí: fotka z brýlí startuje hned po ťuknutí souběžně s „Moment.“ (dřív až po dořečení, cca −1 s do otázky). Ověřit na hardwaru v Statistice zkoušek.
+
 - **APK v18** (`druhe-oci-v18.apk`, sha256 začíná `a9338626b68ab097`) – opravené UI podle snímků: Ano/Ne a Zavolat/Nahlásit ukotvené dole (vidět i při velkém písmu), projektor ukazuje vždy poslední titulky, kontrastní Zastavit v tmavém motivu, skloňování „jednu/dvě/pět podezřelých plateb“, čipy se zalamují. Ověřeno na nových snímcích v `docs/screenshots/`.
 
 - **Snímky obrazovek bez telefonu** (Robolectric + Roborazzi): 55 snímků v `docs/screenshots/` – telefon světlý/tmavý/velké písmo + projektor. Spuštění `./gradlew :app:recordRoborazziDebug`. Nalezené problémy v `docs/screenshots/ISSUES.md` (nejvážnější: tlačítka Ano/Ne pod ohybem obrazovky, na projektoru se usekne poslední titulek). Opravy právě běží.
