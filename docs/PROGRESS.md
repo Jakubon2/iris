@@ -4,6 +4,10 @@ Záznam toho, co se dělalo, zatímco byl tým pryč. Nejnovější nahoře.
 
 ## Čt 26. 11. – noc
 
+- **APK v17** (`druhe-oci-v17.apk`, sha256 začíná `e3b8ca584721ccbb`): opravy pádů z revize kódu (níže).
+- **Opravy, které by mohly shodit demo:** DAT inicializace jednou za proces (dřív pád při volání bez oprávnění / nové aktivitě), výjimky z korutin už neshodí aplikaci (globální handler), otisk/kamera s mrtvou aktivitou, SpeechRecognizer jen na hlavním vlákně, služba na pozadí bez oprávnění Bluetooth se nespustí (dřív pád), poškozená uložená data nesmažou Přehled ani neshodí start. „Připravit demo“ teď vypíná i platbu přes Payments API ČS.
+- **CLAUDE.md a README** přepsané podle skutečného stavu (architektura, zjištění z hardwaru, rychlý start, řešení problémů).
+
 - **Podklady k pitchi** v `pitch/`: `slides.pdf` (5 slidů hlavního pitche + 8 záložních na Q&A, vlastní značka, Atkinson Hyperlegible), `script.md` (text řečníka slovo od slova na 3:00 + 10 odpovědí na otázky poroty), `README.md` (jak přepínat slidy a zrcadlení telefonu). **Doplnit:** ověřené číslo o podvodech (slide 1 a 10) a čísla ze Statistiky zkoušek (slide 3 a 11), pak `node pitch/render.js`.
 
 - **APK v16** (`druhe-oci-v16.apk`, sha256 začíná `2b5eeab5d58e6edf`): statistika zkoušek + pojistka fotky + vše předchozí.
