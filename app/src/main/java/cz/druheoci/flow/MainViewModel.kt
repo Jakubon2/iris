@@ -182,6 +182,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   val profile: StateFlow<Profile> = profileStore.profile
   /** Přehled: časová osa zaplacených a zastavených plateb. */
   val historyStore = HistoryStore(app)
+
+  /** Statistika zkoušek (úspěšnost, latence) – čísla do pitche. „Připravit demo“ ji nemaže. */
+  val rehearsalStats = cz.druheoci.stats.RehearsalStats(app)
+  @Volatile private var answeredByButton = false
+  @Volatile private var attemptKind: cz.druheoci.stats.AttemptKind? = null
   private val family = FamilyAlerts(app)
   private fun phrases() = Phrases(profile.value.toUserProfile(), today)
   private val actions = AppActions(app, reported) { profile.value.contactPhone.ifBlank { _settings.value.contactPhone } }
@@ -459,12 +464,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     job =
         viewModelScope.launch {
           _running.value = true
+          answeredByButton = false
+          attemptKind = null
           if (useVoice) androidVoice.beginInteraction()
           try {
             block(f)
           } finally {
             if (useVoice) androidVoice.endInteraction()
             _running.value = false
+            runCatching { recordAttempt(f) }.onFailure { Log.w(TAG, "statistika: ${it.javaClass.simpleName}") }
           }
         }
   }
@@ -499,7 +507,60 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     _running.value = false
   }
 
-  fun answer(intent: VoiceIntent) = _flow.value.answer(intent)
+  fun answer(intent: VoiceIntent) {
+    if (_running.value) answeredByButton = true
+    _flow.value.answer(intent)
+  }
+
+  /** Zapíše jeden zkušební průchod do statistiky (podle konečného stavu, titulků a latencí). */
+  private fun recordAttempt(f: PaymentFlow) {
+    val st = f.state.value
+    val captions = f.captions.value
+    val unclear =
+        captions.count {
+          it.speaker == cz.druheoci.core.Speaker.APP &&
+              (it.text.startsWith("Řekněte prosím jen ano") || it.text.startsWith("Nerozuměla"))
+        }
+    val kind =
+        attemptKind
+            ?: when (st) {
+              is FlowState.Done, is FlowState.AwaitingBiometric, is FlowState.Paying -> cz.druheoci.stats.AttemptKind.PAYMENT
+              is FlowState.Warned, is FlowState.Reported, is FlowState.CallingContact -> cz.druheoci.stats.AttemptKind.WARNING
+              is FlowState.BankAnswer -> cz.druheoci.stats.AttemptKind.BANK
+              else -> cz.druheoci.stats.AttemptKind.OTHER
+            }
+    val outcome =
+        when (st) {
+          is FlowState.Done, is FlowState.Warned, is FlowState.Reported, is FlowState.CallingContact, is FlowState.BankAnswer ->
+              cz.druheoci.stats.AttemptOutcome.SUCCESS
+          is FlowState.Spoken -> if (st.title == "Nic nenalezeno") cz.druheoci.stats.AttemptOutcome.FAIL else cz.druheoci.stats.AttemptOutcome.SUCCESS
+          // Zrušeno: když kvůli nepochopení, je to neúspěch; „ne“ od uživatele je v pořádku.
+          FlowState.Cancelled -> if (unclear >= 2) cz.druheoci.stats.AttemptOutcome.FAIL else cz.druheoci.stats.AttemptOutcome.SUCCESS
+          is FlowState.Failed -> cz.druheoci.stats.AttemptOutcome.FAIL
+          else -> cz.druheoci.stats.AttemptOutcome.ABORTED
+        }
+    val t = f.timings.value.associate { it.phase to it.ms }
+    val detail =
+        when (st) {
+          is FlowState.Failed -> st.message
+          is FlowState.Spoken -> st.title
+          else -> st::class.simpleName.orEmpty()
+        }
+    rehearsalStats.add(
+        cz.druheoci.stats.Attempt(
+            atMs = System.currentTimeMillis(),
+            kind = kind,
+            outcome = outcome,
+            intervened = answeredByButton,
+            unclearCount = unclear,
+            firstWordMs = t["ťuknutí → první slovo"],
+            questionMs = t["ťuknutí → otázka"] ?: t["ťuknutí → odpověď"],
+            photoMs = t["fotka"],
+            userAnswerMs = t["odpověď uživatele"],
+            detail = detail,
+        ))
+    Log.i(TAG, "statistika: ${kind.label} – ${outcome.label}${if (answeredByButton) " (tlačítko)" else ""}")
+  }
 
   /** Tlačítko „Zavolat Lence“ po varování. Běží-li ještě dotaz, odpoví „ano“; jinak zavolá rovnou. */
   fun callContact() {
@@ -606,6 +667,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       is FlowState.Assessed -> {
         lastRequest = st.request
         lastRisk = st.risk.level
+        attemptKind =
+            if (st.risk.level == RiskLevel.REPORTED) cz.druheoci.stats.AttemptKind.WARNING else cz.druheoci.stats.AttemptKind.PAYMENT
       }
       is FlowState.Done -> {
         ledger.record(st.request)

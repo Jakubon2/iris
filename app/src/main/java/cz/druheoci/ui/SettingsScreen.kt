@@ -245,6 +245,7 @@ private fun DeveloperSection(vm: MainViewModel, callbacks: AppCallbacks) {
         modifier = Modifier.fillMaxWidth(),
     ) { Text("Připravit demo (vynulovat platby, vždy otisk, mikrofon telefonu)") }
     SecondaryButton("Znovu spustit průvodce", vm::restartOnboarding)
+    SecondaryButton("Statistika zkoušek", { StatsNav.open = true })
     SecondaryButton("Smazat přehled", vm.historyStore::clear)
   }
 }
