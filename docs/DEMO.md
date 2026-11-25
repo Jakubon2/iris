@@ -15,6 +15,8 @@ Scénář na 3 minuty podle `BRIEF.md`, příprava techniky a co dělat, když n
 
 **Nástup:** po scéně A i B řečník 2 s mlčí a nechá výsledek dopadnout. **Neukazovat:** bankomaty, kurzy, otázky na zůstatek, ranní přehled, nastavení, přihlášení do sandboxu ČS ani jméno testovacího klienta. To vše jen na otázky poroty.
 
+**Kartičky pro porotce** (`print/karticky-porota.pdf`): 3 stejně vypadající karty (1 = O2, 2 = řemeslník, 3 = podvod), porotce si ve scéně B vybere jednu naslepo; tahák s očekávanými větami je na 2. straně.
+
 **Na otázky poroty (jen když se zeptají):** 1× ťuknout a zeptat se „Kolik mám na účtu?“; koncept „Strážce v bankovní aplikaci“ (Nastavení → Koncept) na otázku „jak by to vypadalo v Georgi“.
 
 **Záchranné cesty:** hlas nerozumí → kolega podrží levý horní roh (Ano) / hlasitost nahoru v demo režimu. Brýle nefotí → aplikace vyfotí telefonem. Nic do 10 s → pustit záložní video bez omluvy. Porotce odmítne brýle → scénu B dělá Marie.

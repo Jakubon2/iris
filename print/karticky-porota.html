@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Kartičky pro porotu – Druhé oči</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Atkinson Hyperlegible", "DejaVu Sans", Arial, sans-serif; color: #1c2b2a; }
+  section.page { width: 210mm; height: 297mm; padding: 10mm 12mm; page-break-after: always; display: flex; flex-direction: column; gap: 0; }
+  section.page:last-child { page-break-after: auto; }
+  .cut { flex: 1; display: flex; align-items: center; justify-content: center; border-bottom: 0.4mm dashed #9aa5a4; position: relative; }
+  .cut:last-child { border-bottom: none; }
+  .cut::after { content: "✂ vystřihnout"; position: absolute; right: 0; bottom: 1mm; font-size: 7pt; color: #9aa5a4; }
+  .cut:last-child::after { content: ""; }
+  .card { width: 180mm; height: 84mm; border: 0.5mm solid #2f4a48; border-radius: 4mm; display: flex; overflow: hidden; background: #fff; position: relative; }
+  .card .qrwrap { width: 88mm; display: flex; align-items: center; justify-content: center; background: #fff; }
+  .card img.qr { width: 80mm; height: 80mm; image-rendering: pixelated; }
+  .card .text { flex: 1; background: #eef3f2; padding: 8mm 7mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .card .kind { font-size: 9pt; letter-spacing: 0.08em; text-transform: uppercase; color: #4d6260; }
+  .card h2 { margin: 2mm 0 0; font-size: 20pt; line-height: 1.15; }
+  .card p { margin: 0; font-size: 11pt; line-height: 1.35; }
+  .card .demo { font-size: 7pt; color: #6b7c7a; }
+  .card .num { position: absolute; right: 3mm; top: 2mm; font-size: 7pt; color: #b7c2c1; }
+  h1 { font-size: 18pt; margin: 0 0 4mm; }
+  table { width: 100%; border-collapse: collapse; font-size: 11pt; }
+  th, td { border: 0.3mm solid #c6d0cf; padding: 3mm; text-align: left; vertical-align: top; }
+  th { background: #eef3f2; }
+  .note { font-size: 10pt; color: #4d6260; margin-top: 5mm; line-height: 1.4; }
+</style>
+</head>
+<body>
+<section class="page">
+  <div class="cut"><div class="card"><span class="num">1</span>
+    <div class="qrwrap"><img class="qr" src="qr/O2.png" alt="QR kód 1"></div>
+    <div class="text"><div><div class="kind">Platba za parkování / služby</div><h2>Platba – naskenujte QR kód</h2></div>
+      <p>Podívejte se na QR kód a ťukněte na brýle.</p><div class="demo">DEMO – fiktivní doklad, hackathon</div></div></div></div>
+  <div class="cut"><div class="card"><span class="num">2</span>
+    <div class="qrwrap"><img class="qr" src="qr/HANDYMAN.png" alt="QR kód 2"></div>
+    <div class="text"><div><div class="kind">Platba za parkování / služby</div><h2>Platba – naskenujte QR kód</h2></div>
+      <p>Podívejte se na QR kód a ťukněte na brýle.</p><div class="demo">DEMO – fiktivní doklad, hackathon</div></div></div></div>
+  <div class="cut"><div class="card"><span class="num">3</span>
+    <div class="qrwrap"><img class="qr" src="qr/PARKING_SCAM.png" alt="QR kód 3"></div>
+    <div class="text"><div><div class="kind">Platba za parkování / služby</div><h2>Platba – naskenujte QR kód</h2></div>
+      <p>Podívejte se na QR kód a ťukněte na brýle.</p><div class="demo">DEMO – fiktivní doklad, hackathon</div></div></div></div>
+</section>
+<section class="page">
+  <h1>Tahák pro tým (porotě neukazovat)</h1>
+  <table>
+    <tr><th>Karta</th><th>Scénář</th><th>Co řekne Strážce</th><th>Co dál</th></tr>
+    <tr><td>1</td><td>Složenka O2, 1 249 Kč (známý příjemce)</td><td>„Platba tisíc dvě stě čtyřicet devět korun pro O2. Tomuto účtu platíte každý měsíc. Zaplatit?“</td><td>„Ano“ → otisk → „Zaplaceno.“</td></tr>
+    <tr><td>2</td><td>Řemeslník, 3 500 Kč (nový příjemce)</td><td>„Platba tři tisíce pět set korun na účet, kterému jste ještě neplatila. Účet končí …“</td><td>„Ano“ → otisk, nebo „Ne“ → „Platba zrušena.“</td></tr>
+    <tr><td>3</td><td>Podvržený QR, 80 Kč (nahlášený účet)</td><td>Varovný tón, pomalu: „Pozor. Tomuto účtu jste nikdy neplatila a jiní klienti ho nahlásili jako podvodný. Doporučuji neplatit. Chcete zavolat Lence?“</td><td>Platba se nenabídne. Červený pruh PLATBA ZASTAVENA.</td></tr>
+  </table>
+  <p class="note">Karty zamíchejte a nechte porotce vybrat jednu, aniž ví, která je podvodná. Číslo karty je jen malé šedé v pravém horním rohu. Před nástupem: Nastavení → Pro vývojáře → „Připravit demo“ (jinak karta 1 může hlásit „Tuto platbu jste už zaplatila“). Tisk v měřítku 100 %, QR kód má 8 cm.</p>
+</section>
+</body>
+</html>
