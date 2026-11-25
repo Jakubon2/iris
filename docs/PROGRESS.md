@@ -4,6 +4,8 @@ Záznam toho, co se dělalo, zatímco byl tým pryč. Nejnovější nahoře.
 
 ## Čt 26. 11. – noc
 
+- **APK v20** (`druhe-oci-v20.apk`, sha256 začíná `68d29f44f887cd1f`) – **oprava regrese:** při přepnutí Bluetooth na mikrofon brýlí (SCO) brýle samy pošlou mediální PAUSE, aplikace ho brala jako ťuknutí a interakci hned přerušila (nefungovaly QR ani otázky). Mediální povely se během interakce ignorují; výchozí mikrofon = telefon.
+
 - **APK v19** (`druhe-oci-v19.apk`, sha256 začíná `88f7371611b1e25e`) – rychlejší chytré ťuknutí: fotka z brýlí startuje hned po ťuknutí souběžně s „Moment.“ (dřív až po dořečení, cca −1 s do otázky). Ověřit na hardwaru v Statistice zkoušek.
 
 - **APK v18** (`druhe-oci-v18.apk`, sha256 začíná `a9338626b68ab097`) – opravené UI podle snímků: Ano/Ne a Zavolat/Nahlásit ukotvené dole (vidět i při velkém písmu), projektor ukazuje vždy poslední titulky, kontrastní Zastavit v tmavém motivu, skloňování „jednu/dvě/pět podezřelých plateb“, čipy se zalamují. Ověřeno na nových snímcích v `docs/screenshots/`.

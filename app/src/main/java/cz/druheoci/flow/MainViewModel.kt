@@ -85,7 +85,7 @@ enum class CameraMode(val label: String) {
 
 data class Settings(
     /** Experimentální mikrofon brýlí (SCO). Výchozí: mikrofon telefonu, zvuk do brýlí v plné kvalitě. */
-    val glassesMic: Boolean = true,
+    val glassesMic: Boolean = false,
     val camera: CameraMode = CameraMode.GLASSES,
     val scenario: DemoData.Scenario = DemoData.Scenario.O2,
     /** false = čtečka QR se nepoužije a vrátí rovnou zvolený scénář. */
@@ -125,7 +125,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
               scenario =
                   runCatching { DemoData.Scenario.valueOf(settingsPrefs.getString("scenario", null)!!) }
                       .getOrDefault(DemoData.Scenario.O2),
-              glassesMic = settingsPrefs.getBoolean("glassesMic", true),
+              glassesMic = settingsPrefs.getBoolean("glassesMic", false),
               voiceOnlyLimitKc = settingsPrefs.getInt("voiceOnlyLimitKc", 0),
               morningBriefing = settingsPrefs.getBoolean("morningBriefing", true),
           ))
@@ -156,8 +156,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   private val mediaClaim by lazy {
     cz.druheoci.glasses.MediaButtonClaim(
         app,
-        onTap = { glasses.externalTap() },
-        onDoubleTap = { onDoubleTap() },
+        // Během interakce mediální povely IGNOROVAT: při přepnutí Bluetooth na mikrofon brýlí (SCO)
+        // pošlou brýle samy PAUSE a interakce by se sama přerušila (viděno na Pixelu 10 + Ray-Ban Meta).
+        // Zastavení ťuknutím dál funguje přes pauzu DAT session.
+        onTap = { if (job?.isActive == true) Log.i(TAG, "mediální povel během interakce ignorován") else glasses.externalTap() },
+        onDoubleTap = { if (job?.isActive != true) onDoubleTap() },
         onTripleTap = { onTripleTap() },
     )
   }
