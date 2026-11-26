@@ -391,6 +391,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
    */
   fun onTap() {
     if (job?.isActive == true) {
+      // Přepnutí Bluetooth (mikrofon brýlí) pošle z brýlí pauzu session i mediální PAUSE – není to ťuknutí.
+      val sinceRoute = System.currentTimeMillis() - androidVoice.lastRouteChangeMs
+      if (sinceRoute < ROUTE_SETTLE_MS) {
+        Log.i(TAG, "pauza z brýlí ${sinceRoute} ms po přepnutí zvuku – ignoruji (není to ťuknutí)")
+        return
+      }
       stop()
       return
     }
@@ -753,6 +759,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
   companion object {
     private const val TAG = "DruheOci"
+    private const val ROUTE_SETTLE_MS = 2_500L
   }
 
   // Init až na konci: všechny vlastnosti výše už jsou inicializované (collect na Main.immediate běží hned).

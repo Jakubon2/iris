@@ -441,13 +441,20 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
       return null
     }
     var photo: Photo? = null
-    cam.stream
-        .capturePhoto()
-        .onSuccess { data -> photo = withContext(Dispatchers.Default) { toPhoto(data) } }
-        .onFailure { e, _ ->
-          Log.w(TAG, "fotka selhala: ${e.description}")
-          showError("Brýle nepořídily fotku. Zkuste to znovu.")
-        }
+    // Druhý pokus: přepnutí zvuku / krátká pauza session umí první capturePhoto shodit
+    // („Failed to capture photo“). Počkat, až stream zase běží, a zkusit znovu.
+    for (attempt in 1..2) {
+      if (attempt == 2) {
+        withTimeoutOrNull(2_000) { s.state.first { it == DeviceSessionState.STARTED } }
+        withTimeoutOrNull(2_000) { cam.stream.state.first { it == StreamState.STREAMING } } ?: break
+      }
+      cam.stream
+          .capturePhoto()
+          .onSuccess { data -> photo = withContext(Dispatchers.Default) { toPhoto(data) } }
+          .onFailure { e, _ -> Log.w(TAG, "fotka selhala (pokus $attempt): ${e.description}") }
+      if (photo != null) break
+    }
+    if (photo == null) showError("Brýle nepořídily fotku. Zkuste to znovu.")
     scheduleStop()
     return photo
   }

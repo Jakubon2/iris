@@ -368,6 +368,8 @@ class PaymentFlow(
       record("ťuknutí → první slovo", clock() - t0)
       _state.value = FlowState.Capturing
       // Poslech souběžně s fotkou. Bez tlačítek (tlačítka patří k otázkám „Zaplatit?“).
+      // Mikrofon brýlí (přepnutí Bluetooth) pozastaví kameru brýlí → nejdřív dofotit, pak poslouchat.
+      if (voice.switchesAudioRoute) photoJob.join()
       val listening = async { runCatching { voice.listen(smartListenMs) }.getOrNull() }
       // Žádné dlouhé ticho: když uživatel nic neřekl a fotka ještě není, ozvat se („Moment, dívám se.“).
       val filler = launch {

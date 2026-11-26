@@ -131,10 +131,32 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
       _status.value = "Zvuk: brýle/sluchátka, mikrofon: telefon."
       return
     }
+    // Mikrofon brýlí až při prvním poslechu: první věta a fotka z brýlí proběhnou v kvalitním A2DP
+    // (přepnutí do SCO pozastaví kameru i session brýlí).
+    usingSco = false
+    scoPending = false
+    scoWanted = true
+    applyAudioAttributes()
+    _status.value = "Zvuk: brýle, mikrofon brýlí se zapne při poslechu."
+  }
+
+  @Volatile private var scoWanted = false
+
+  /** Kdy se naposledy měnila zvuková trasa (přepnutí do SCO a zpět posílá z brýlí falešné pauzy). */
+  @Volatile var lastRouteChangeMs = 0L
+    private set
+
+  override val switchesAudioRoute: Boolean
+    get() = useGlassesMic
+
+  private fun switchToGlassesMicIfWanted() {
+    if (!scoWanted || usingSco) return
+    scoWanted = false
+    lastRouteChangeMs = System.currentTimeMillis()
     usingSco = routeToBluetooth()
     scoPending = usingSco
     applyAudioAttributes()
-    _status.value = if (usingSco) "Mikrofon a zvuk: přepínám na Bluetooth (brýle)…" else "Mikrofon a zvuk: telefon."
+    _status.value = if (usingSco) "Mikrofon a zvuk: Bluetooth (brýle)." else "Mikrofon a zvuk: telefon."
   }
 
   private fun applyAudioAttributes() {
@@ -152,6 +174,7 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
     while (System.currentTimeMillis() - start < SCO_WAIT_MS) {
       if (scoActive()) {
         scoPending = false
+        lastRouteChangeMs = System.currentTimeMillis()
         _status.value = "Mikrofon a zvuk: Bluetooth (brýle)."
         Log.i(TAG, "LATENCE Bluetooth SCO aktivní: ${System.currentTimeMillis() - start} ms")
         delay(SCO_SETTLE_MS)
@@ -179,6 +202,8 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
 
   /** Konec interakce: SCO vrátit hned, kanál s tichem a focus pustit až po ~2 s. */
   fun endInteraction() {
+    scoWanted = false
+    if (usingSco) lastRouteChangeMs = System.currentTimeMillis()
     releaseSco()
     output.endLater()
   }
@@ -252,6 +277,7 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
       setError("V telefonu není dostupné rozpoznávání řeči (aplikace Google / Speech Services).")
       return Heard(VoiceIntent.UNCLEAR, null)
     }
+    switchToGlassesMicIfWanted()
     ensureRoute()
     _partialText.value = null
     _lastErrorText.value = null

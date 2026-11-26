@@ -135,6 +135,13 @@ interface VoiceIO {
 
   /** Okamžitě přeruší řeč i naslouchání (ťuknutí během řeči). */
   fun stop()
+
+  /**
+   * true = poslech přepíná Bluetooth do telefonního profilu (mikrofon brýlí). To na Ray-Ban Meta
+   * pozastaví kameru brýlí → tok musí nejdřív vyfotit, teprve pak poslouchat.
+   */
+  val switchesAudioRoute: Boolean
+    get() = false
 }
 
 // ---------- autorizace a banka (D) ----------
