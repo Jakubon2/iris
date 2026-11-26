@@ -17,8 +17,11 @@ class GuardianAndPhrasesTest {
 
   @Test
   fun `kazdy demo scenar ma ocekavanou uroven`() = runTest {
+    // NAME_MISMATCH potřebuje registr jmen (kontrakt v2) – bez něj by FAKE_ENERGY byl jen nový příjemce.
+    val withNames =
+        Guardian(FakePaymentHistory(today), FakeReportedAccounts(), { today }, null, cz.druheoci.core.fake.FakePayeeRegistry())
     for (s in DemoData.Scenario.entries) {
-      assertEquals(s.expected, guardian.assess(DemoData.request(s, today)).level, s.name)
+      assertEquals(s.expected, withNames.assess(DemoData.request(s, today)).level, s.name)
     }
   }
 

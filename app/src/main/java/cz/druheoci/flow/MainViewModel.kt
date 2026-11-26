@@ -201,7 +201,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   private val csasAtms: CsasAtmFinder? = if (csasKey.isNotBlank()) CsasAtmFinder(csasKey, BuildConfig.CSAS_SANDBOX) else null
   private val atmFinder: AtmFinder = csasAtms ?: FakeAtmFinder()
   private val deviceLocation = DeviceLocation(app)
-  private val guardian = Guardian(history, reported, today, verified)
+  /** Kontrakt v2 (JayJay): jména majitelů účtů – transparentní účty ČS, pak demo registr. */
+  private val payees =
+      cz.druheoci.core.fake.CompositePayeeRegistry(listOfNotNull(transparent, cz.druheoci.core.fake.FakePayeeRegistry()))
+  private val guardian = Guardian(history, reported, today, verified, payees)
   /** Profil (jméno, blízká osoba, přístupnost, onboarding) – uložený jen v telefonu. */
   val profileStore = ProfileStore(app)
   val profile: StateFlow<Profile> = profileStore.profile

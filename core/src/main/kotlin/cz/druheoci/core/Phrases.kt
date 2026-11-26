@@ -91,7 +91,7 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
 
   /** Hlavní otázka podle výsledku Strážce. Pro REPORTED vrací varování (platba se nenabízí). */
   fun question(req: PaymentRequest, risk: RiskAssessment): String {
-    val q = baseQuestion(req, risk)
+    val q = withNameCheck(baseQuestion(req, risk), risk)
     // Údaje z OCR faktury: vždy přečíst konec účtu, ať ho uživatel může porovnat s papírem.
     if (req.source == PaymentSource.INVOICE_TEXT && risk.level != RiskLevel.REPORTED && "končí" !in q) {
       val i = q.lastIndexOf(". ")
@@ -151,6 +151,20 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
 
   /** Nový příjemce, jehož jméno sedí s registrem: doplněk k otázce. */
   val nameMatches = "Jméno odpovídá účtu."
+
+  /** Doplní větu o jménu u nového příjemce (MATCH / CLOSE_MATCH). Jinde otázku nemění. */
+  private fun withNameCheck(q: String, risk: RiskAssessment): String {
+    if (risk.level != RiskLevel.NEW_RECIPIENT || risk.verified != null) return q
+    val nc = risk.nameCheck ?: return q
+    val extra =
+        when (nc.result) {
+          NameMatch.MATCH -> nameMatches
+          NameMatch.CLOSE_MATCH -> nc.registeredName?.let { "Účet je vedený na jméno ${it.trimEnd('.', ' ')}." } ?: return q
+          else -> return q
+        }
+    val i = q.lastIndexOf("Zaplatit?")
+    return if (i < 0) q else q.substring(0, i) + extra + " " + q.substring(i)
+  }
   // --- konec JayJay ---
 
   fun details(req: PaymentRequest): String = buildString {

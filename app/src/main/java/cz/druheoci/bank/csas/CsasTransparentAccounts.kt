@@ -21,7 +21,7 @@ class CsasTransparentAccounts(
     private val apiKey: String,
     private val sandbox: Boolean = true,
     private val timeoutMs: Int = 4_000,
-) : VerifiedAccounts {
+) : VerifiedAccounts, cz.druheoci.core.PayeeRegistry {
   private val mutex = Mutex()
   private var cache: Map<String, String>? = null
   private var failedAt = 0L
@@ -33,6 +33,9 @@ class CsasTransparentAccounts(
     val n = Iban.normalize(iban)
     return map[n]?.let { VerifiedAccount(n, it, sourceLabel) }
   }
+
+  /** Kontrakt v2: jméno majitele transparentního účtu (veřejný registr), jinak null. */
+  override suspend fun holderName(iban: String): String? = lookup(iban)?.name
 
   /** Předem načíst (při startu aplikace), ať je lookup při platbě okamžitý. */
   suspend fun warmUp(): Int = load()?.size ?: 0

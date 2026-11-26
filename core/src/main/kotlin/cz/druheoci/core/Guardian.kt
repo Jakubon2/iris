@@ -7,7 +7,11 @@ import java.time.YearMonth
  * Strážce: posoudí platbu podle historie klienta a seznamu nahlášených účtů.
  * Říká jen fakta, která banka zná. Nikdy netvrdí, komu účet patří.
  *
- * Priorita: REPORTED > DUPLICATE > UNUSUAL_AMOUNT (> 3× medián) > NEW_RECIPIENT (žádná historie) > KNOWN.
+ * Priorita: REPORTED > NAME_MISMATCH > DUPLICATE > UNUSUAL_AMOUNT (> 3× medián) > NEW_RECIPIENT (žádná historie)
+ * > KNOWN.
+ *
+ * NAME_MISMATCH (kontrakt v2): jméno z QR nesedí se jménem majitele účtu v [payees]. Registr nesmí shodit
+ * platbu – chyba nebo timeout = [NameMatch.UNAVAILABLE].
  *
  * DUPLICATE: stejný účet + stejná částka + stejný VS. Se shodným VS hlídáme 45 dní,
  * když VS chybí na obou stranách jen 7 dní (aby pravidelná měsíční platba bez VS nebyla „dvojí“).
@@ -18,6 +22,8 @@ class Guardian(
     private val today: () -> LocalDate = { LocalDate.now() },
     /** Veřejný registr transparentních účtů (volitelný). Úroveň rizika nemění, jen doplní ověřené jméno. */
     private val verified: VerifiedAccounts? = null,
+    /** Registr jmen majitelů účtů (kontrakt v2, volitelný). */
+    private val payees: PayeeRegistry? = null,
 ) {
   suspend fun assess(req: PaymentRequest): RiskAssessment {
     val iban = Iban.normalize(req.iban)
@@ -27,9 +33,13 @@ class Guardian(
     val monthly = isMonthly(past)
     val duplicate = findDuplicate(req, past)
 
+    val isReported = reported.isReported(iban)
+    val nameCheck = if (isReported) null else checkName(req, iban)
+
     val level =
         when {
-          reported.isReported(iban) -> RiskLevel.REPORTED
+          isReported -> RiskLevel.REPORTED
+          nameCheck?.result == NameMatch.NO_MATCH -> RiskLevel.NAME_MISMATCH
           duplicate != null -> RiskLevel.DUPLICATE
           past.isEmpty() -> RiskLevel.NEW_RECIPIENT
           req.amountMinor != null && typical != null && typical > 0 &&
@@ -44,7 +54,22 @@ class Guardian(
         } catch (e: Exception) {
           null
         }
-    return RiskAssessment(level, last, typical, monthly, duplicate, verifiedAccount)
+    return RiskAssessment(level, last, typical, monthly, duplicate, verifiedAccount, nameCheck)
+  }
+
+  /** null = neověřovalo se (registr chybí nebo QR jméno neuvádí). */
+  private suspend fun checkName(req: PaymentRequest, iban: String): NameCheck? {
+    val registry = payees ?: return null
+    if (req.recipientName.isNullOrBlank()) return null
+    val holder =
+        try {
+          kotlinx.coroutines.withTimeoutOrNull(NAME_TIMEOUT_MS) { registry.holderName(iban) }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          null
+        } ?: return NameCheck(NameMatch.UNAVAILABLE)
+    return PayeeNameMatcher.check(req.recipientName, holder)
   }
 
   private fun findDuplicate(req: PaymentRequest, past: List<PastPayment>): PastPayment? {
@@ -71,6 +96,7 @@ class Guardian(
     const val UNUSUAL_FACTOR = 3
     const val DUPLICATE_DAYS = 45L
     const val DUPLICATE_DAYS_NO_VS = 7L
+    const val NAME_TIMEOUT_MS = 700L
 
     internal fun median(values: List<Long>): Long? {
       if (values.isEmpty()) return null
