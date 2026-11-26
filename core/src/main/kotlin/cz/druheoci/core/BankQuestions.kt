@@ -82,7 +82,21 @@ sealed interface BankQuestion {
 
   data object Help : BankQuestion
 
+  /** Otázka mimo peníze a platby (kontrakt v2) – zdvořile odmítnout. */
+  data object OffTopic : BankQuestion
+
+  /** Častá otázka s kurátorovanou odpovědí (kontrakt v2), id z BankFaq. */
+  data class Faq(val id: String) : BankQuestion
+
   data object Unknown : BankQuestion
+}
+
+/**
+ * Převede otázku na záměr (kontrakt v2). Implementace s LLM v :app dostane JEN text otázky,
+ * nikdy data účtu. Volá se až když [BankQuestionParser] vrátí [BankQuestion.Unknown].
+ */
+interface QuestionRouter {
+  suspend fun route(text: String, today: LocalDate): BankQuestion
 }
 
 object BankQuestionParser {
@@ -318,6 +332,9 @@ class BankAnswers(private val user: UserProfile, private val today: () -> LocalD
       is BankQuestion.PaymentsTo -> paymentsTo(q, data, t)
       BankQuestion.UpcomingBills -> upcoming(data, t)
       BankQuestion.Help -> help
+      // Kontrakt v2: výchozí znění, Poppy nahradí (BankFaq, věta pro OffTopic v Phrases).
+      BankQuestion.OffTopic -> "S tím vám neporadím, jsem tu na peníze a platby."
+      is BankQuestion.Faq -> help
       BankQuestion.Atm, is BankQuestion.ExchangeRate, BankQuestion.Unknown -> help
     }
   }

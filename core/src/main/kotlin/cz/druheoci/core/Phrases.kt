@@ -128,6 +128,7 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
           val whenPaid = risk.duplicateOf?.let { " " + Czech.whenPaid(it.date, it.time, today()) } ?: ""
           "Pozor. Tuto platbu ${amount(req)} jste už $zaplatila$whenPaid. Opravdu zaplatit znovu?"
         }
+        RiskLevel.NAME_MISMATCH -> nameMismatchWarning(req)
         RiskLevel.REPORTED -> warning()
       }
   }
@@ -136,6 +137,21 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
     val call = user.trustedContactDative?.let { " Chcete zavolat $it?" } ?: ""
     return "Pozor. Tomuto účtu jste nikdy ne$platila a jiní klienti ho nahlásili jako podvodný. Doporučuji neplatit.$call"
   }
+
+  // --- JayJay ---
+  /**
+   * Jméno z QR nesedí s majitelem účtu (NAME_MISMATCH). Nikdy neříká, komu účet skutečně patří.
+   * Znění schvaluje Poppy.
+   */
+  fun nameMismatchWarning(req: PaymentRequest): String {
+    val who = req.recipientName?.let { "Na QR kódu je uvedeno $it, ale účet" } ?: "Účet"
+    val call = user.trustedContactDative?.let { " Chcete zavolat $it?" } ?: ""
+    return "Pozor. $who patří někomu jinému. Doporučuji neplatit.$call"
+  }
+
+  /** Nový příjemce, jehož jméno sedí s registrem: doplněk k otázce. */
+  val nameMatches = "Jméno odpovídá účtu."
+  // --- konec JayJay ---
 
   fun details(req: PaymentRequest): String = buildString {
     append("Účet ${ending(req)}.")

@@ -86,8 +86,12 @@ interface ReportedAccounts {
   suspend fun isReported(iban: String): Boolean
 }
 
-/** Priorita: REPORTED > DUPLICATE > UNUSUAL_AMOUNT > NEW_RECIPIENT > KNOWN. */
-enum class RiskLevel { KNOWN, NEW_RECIPIENT, UNUSUAL_AMOUNT, DUPLICATE, REPORTED }
+/**
+ * Priorita: REPORTED > NAME_MISMATCH > DUPLICATE > UNUSUAL_AMOUNT > NEW_RECIPIENT > KNOWN.
+ * NAME_MISMATCH (kontrakt v2): jméno v QR nesedí se jménem majitele účtu v registru. V demu se chová
+ * jako REPORTED – platbu nenabídne, nabídne zavolat blízké osobě.
+ */
+enum class RiskLevel { KNOWN, NEW_RECIPIENT, UNUSUAL_AMOUNT, DUPLICATE, NAME_MISMATCH, REPORTED }
 
 data class RiskAssessment(
     val level: RiskLevel,
@@ -100,7 +104,42 @@ data class RiskAssessment(
     val duplicateOf: PastPayment? = null,
     /** Účet je ve veřejném registru (transparentní účet) – banka SMÍ říct, komu patří. */
     val verified: VerifiedAccount? = null,
+    /** Ověření jména příjemce (kontrakt v2). null = neověřovalo se (registr chybí nebo QR jméno nemá). */
+    val nameCheck: NameCheck? = null,
 )
+
+// ---------- ověření jména příjemce (kontrakt v2, JayJay) ----------
+
+/** Výsledek porovnání jména z QR se jménem majitele účtu. */
+enum class NameMatch { MATCH, CLOSE_MATCH, NO_MATCH, UNAVAILABLE }
+
+/**
+ * @param registeredName jméno z registru – vyplněné JEN u [NameMatch.CLOSE_MATCH] (smí se říct nahlas).
+ *   Při [NameMatch.NO_MATCH] je vždy null: Strážce nikdy neříká, komu účet patří.
+ */
+data class NameCheck(val result: NameMatch, val registeredName: String? = null)
+
+/** Registr jmen majitelů účtů (banka, transparentní účty, demo). */
+interface PayeeRegistry {
+  /** null = jméno nezjištěno. */
+  suspend fun holderName(iban: String): String?
+}
+
+// ---------- falešný odkaz v textu (kontrakt v2, Poppy + JayJay) ----------
+
+enum class ScamReason { LOOKALIKE_DOMAIN, SHORT_LINK, UNKNOWN_LINK, URGENCY, ASKS_LOGIN, SAFE_ACCOUNT, ML_SCORE }
+
+data class TextVerdict(val suspicious: Boolean, val reasons: List<ScamReason>, val domain: String?, val score: Double)
+
+/** Pravděpodobnost, že text je podvodný (0.0–1.0). */
+fun interface ScamTextScorer {
+  fun score(text: String): Double
+
+  companion object {
+    /** Výchozí implementace, dokud není model: nic nehodnotí. */
+    val NONE: ScamTextScorer = ScamTextScorer { 0.0 }
+  }
+}
 
 /** Účet z veřejného registru transparentních účtů. */
 data class VerifiedAccount(val iban: String, val name: String, val source: String)

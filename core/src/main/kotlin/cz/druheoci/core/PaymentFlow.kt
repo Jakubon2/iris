@@ -55,6 +55,9 @@ sealed interface FlowState {
   /** Odpověď bez platby: ranní přehled, shrnutí dopisu, cenovka, „nic jsem nenašla“. */
   data class Spoken(val title: String, val text: String) : FlowState
 
+  /** V textu (SMS, dopis) je podezřelý odkaz nebo nátlak (kontrakt v2). Nikdy nevede k platbě. */
+  data class ScamText(val verdict: TextVerdict, val summary: String) : FlowState
+
   data object Cancelled : FlowState
 
   data class Failed(val message: String) : FlowState
@@ -462,6 +465,8 @@ class PaymentFlow(
     _state.value = FlowState.Assessed(request, risk)
 
     if (risk.level == RiskLevel.REPORTED) return warnAndOfferCall(request)
+    // Kontrakt v2: nesedící jméno se v demu chová jako nahlášený účet – nikdy nenabídne platbu.
+    if (risk.level == RiskLevel.NAME_MISMATCH) return warnAndOfferCall(request, phrases.nameMismatchWarning(request))
     if (risk.level == RiskLevel.UNUSUAL_AMOUNT || risk.level == RiskLevel.DUPLICATE) voice.tone(Tone.WARNING)
     if (request.source == PaymentSource.INVOICE_TEXT && !invoiceAnnounced) say(phrases.invoiceFromText)
     if (enough == false) return fail(phrases.insufficientFunds)
@@ -542,9 +547,9 @@ class PaymentFlow(
   }
 
   /** Varování Strážce a nabídka zavolat blízké osobě. Platba se nikdy nenabídne. */
-  private suspend fun warnAndOfferCall(request: PaymentRequest) {
+  private suspend fun warnAndOfferCall(request: PaymentRequest, text: String = phrases.warning()) {
     voice.tone(Tone.WARNING)
-    say(phrases.warning(), slow = true, warning = true)
+    say(text, slow = true, warning = true)
     _state.value = FlowState.Warned(request)
     val contact = phrases.trustedContactDative ?: return
     val heard = listenOrButton()

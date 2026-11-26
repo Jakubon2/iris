@@ -288,7 +288,7 @@ private fun toneOf(risk: RiskAssessment): Tone =
       RiskLevel.KNOWN -> Tone.OK
       RiskLevel.NEW_RECIPIENT -> if (risk.verified != null) Tone.OK else Tone.WARN
       RiskLevel.UNUSUAL_AMOUNT, RiskLevel.DUPLICATE -> Tone.WARN
-      RiskLevel.REPORTED -> Tone.DANGER
+      RiskLevel.REPORTED, RiskLevel.NAME_MISMATCH -> Tone.DANGER // kontrakt v2, vzhled dodá design
     }
 
 @Composable
@@ -371,6 +371,7 @@ fun RiskPill(risk: RiskAssessment, big: Boolean = false) {
             "Neobvyklá částka" + (risk.typicalAmountMinor?.let { " · obvykle ${Czech.amountForDisplay(it)}" } ?: "") to Tone.WARN
         RiskLevel.DUPLICATE -> "Už zaplaceno ${whenPaid(risk.duplicateOf)}" to Tone.WARN
         RiskLevel.REPORTED -> "Nahlášený účet · neplatit" to Tone.DANGER
+        RiskLevel.NAME_MISMATCH -> "Jméno nesedí s účtem · neplatit" to Tone.DANGER // kontrakt v2
       }
   Pill("Strážce: $label", tone, big, if (tone == Tone.OK) Icons.Filled.CheckCircle else Icons.Filled.Warning)
 }
