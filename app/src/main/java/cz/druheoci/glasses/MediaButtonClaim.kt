@@ -50,13 +50,14 @@ class MediaButtonClaim(
                 return true // spotřebovat – nepustit dál k jiné aplikaci
               }
 
-              override fun onPlay() = onTap()
+              // Bluetooth AVRCP na novějším Androidu volá přímo transport controls (ne onMediaButtonEvent).
+              override fun onPlay() = transport("PLAY", onTap)
 
-              override fun onPause() = onTap()
+              override fun onPause() = transport("PAUSE", onTap)
 
-              override fun onSkipToNext() = onDoubleTap()
+              override fun onSkipToNext() = transport("NEXT", onDoubleTap)
 
-              override fun onSkipToPrevious() = onTripleTap()
+              override fun onSkipToPrevious() = transport("PREVIOUS", onTripleTap)
             })
         setPlaybackState(
             PlaybackState.Builder()
@@ -66,6 +67,11 @@ class MediaButtonClaim(
                 .setState(PlaybackState.STATE_PLAYING, 0, 1f)
                 .build())
       }
+
+  private fun transport(name: String, action: () -> Unit) {
+    Log.i(TAG, "mediální povel z brýlí (transport): $name")
+    action()
+  }
 
   /** Aktivní, dokud je aplikace v popředí nebo běží služba na pozadí. */
   fun claim() {
