@@ -375,9 +375,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         fundsCheck =
             object : cz.druheoci.core.FundsCheck {
               override suspend fun hasFunds(request: PaymentRequest): Boolean? {
-                csasBank?.let { b -> kotlinx.coroutines.withTimeoutOrNull(700) { runCatching { b.hasFunds(request) }.getOrNull() }?.let { return it } }
                 val amount = request.amountMinor ?: return null
-                return runCatching { accountData.balance().availableMinor >= amount }.getOrNull()
+                // Nejdřív zůstatek včetně plateb z aplikace: sandbox ČS je statický a balanceCheck vždy
+                // vrátí APPR, takže by zůstatek po testech šel do mínusu.
+                val local = runCatching { accountData.balance().availableMinor >= amount }.getOrNull()
+                if (local == false) return false
+                csasBank?.let { b -> kotlinx.coroutines.withTimeoutOrNull(700) { runCatching { b.hasFunds(request) }.getOrNull() }?.let { return it } }
+                return local
               }
             },
         rates = rates,
