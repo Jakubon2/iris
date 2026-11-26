@@ -160,7 +160,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // pošlou brýle samy PAUSE a interakce by se sama přerušila (viděno na Pixelu 10 + Ray-Ban Meta).
         // Zastavení ťuknutím dál funguje přes pauzu DAT session.
         onTap = { if (job?.isActive == true) Log.i(TAG, "mediální povel během interakce ignorován") else glasses.externalTap() },
-        onDoubleTap = { if (job?.isActive != true) onDoubleTap() },
+        // Dvojí ťuknutí: brýle nejdřív pošlou pauzu session (= 1× ťuknutí → smart) a až pak NEXT.
+        // NEXT krátce po startu interakce = uživatel chtěl dvojí ťuknutí → přepnout na dotaz na banku.
+        onDoubleTap = {
+          val since = System.currentTimeMillis() - interactionStartedAt
+          when {
+            job?.isActive != true -> onDoubleTap()
+            since < DOUBLE_TAP_WINDOW_MS -> {
+              Log.i(TAG, "dvojí ťuknutí ${since} ms po startu → dotaz na banku")
+              stop()
+              askBank()
+            }
+            else -> Log.i(TAG, "NEXT během interakce ignorován")
+          }
+        },
         onTripleTap = { onTripleTap() },
     )
   }
@@ -493,9 +506,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     launchInteraction { it.askBank() }
   }
 
+  @Volatile private var interactionStartedAt = 0L
+
   private fun launchInteraction(block: suspend (PaymentFlow) -> Unit) {
     val f = _flow.value
     val useVoice = _settings.value.voice
+    interactionStartedAt = System.currentTimeMillis()
     job =
         safeScope.launch {
           _running.value = true
@@ -761,6 +777,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   companion object {
     private const val TAG = "DruheOci"
     private const val ROUTE_SETTLE_MS = 2_500L
+    private const val DOUBLE_TAP_WINDOW_MS = 2_000L
   }
 
   // Init až na konci: všechny vlastnosti výše už jsou inicializované (collect na Main.immediate běží hned).

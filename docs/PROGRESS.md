@@ -4,6 +4,8 @@ Záznam toho, co se dělalo, zatímco byl tým pryč. Nejnovější nahoře.
 
 ## Čt 26. 11. – noc
 
+- **APK v23** (`druhe-oci-v23.apk`, sha256 začíná `6e770bc8133fa0a9`) – dvojí ťuknutí: brýle pošlou nejdřív pauzu (= 1× ťuknutí), pak NEXT; NEXT do 2 s po startu přepne interakci na dotaz na banku. Zůstatek ze sandboxu ČS už funguje (ověřeno na hardwaru).
+
 - **APK v22** (`druhe-oci-v22.apk`, sha256 začíná `b75e4f1c5dfaa054`) – na hardwaru ověřeno: **celý tok jen s brýlemi včetně skutečné platby přes Payments API sandboxu ČS** (balanceCheck APPR → „ano“ mikrofonem brýlí → otisk → POST /my/payments → podpis DONE). Opravy: „Přehled účtu není k dispozici“ při připojeném sandboxu (testovací účet má přes 10 mil. Kč, převod na slova to neuměl – teď do bilionu a záporné částky), po ťuknutí jen tón místo „Moment.“, „Dívám se.“ při delší fotce, brýlím 6,5 s na fotku (studená kamera ~4 s) než zkusí telefon, chyby v toku se logují.
 
 - **APK v21** (`druhe-oci-v21.apk`, sha256 začíná `1e87593b88622ff5`) – **mikrofon brýlí a kamera brýlí spolu:** přepnutí Bluetooth do telefonního profilu (SCO) pozastaví session i kameru brýlí a pošle falešnou pauzu = „ťuknutí“. Teď: první věta a fotka v kvalitním zvuku, na mikrofon brýlí se přepne až při poslechu (po fotce); pauzy z brýlí do 2,5 s po přepnutí zvuku se ignorují; fotka se při selhání jednou zopakuje. **Dvojí ťuknutí brýle posílají** (KEYCODE_MEDIA_NEXT) → zeptat se banky; ověřeno, odpověď ze sandboxu ČS (HTTP 200).
