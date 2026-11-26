@@ -1,0 +1,388 @@
+<title>Georgův pohled – gameplan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+/* Layout: jeden čtený sloupec (~46rem). Karty jen pro lidi a funkce. Harmonogram a pruh pitche
+   v měřítku. Barva každého člověka se opakuje všude, kde je ten člověk na tahu. */
+@font-face { font-family: "AtkinsonLocal"; src: url("../pitch/fonts/atkinson_regular.ttf"); font-weight: 400; }
+@font-face { font-family: "AtkinsonLocal"; src: url("../pitch/fonts/atkinson_bold.ttf"); font-weight: 700; }
+:root {
+  --bg: #F3F6F5; --surface: #FFFFFF; --fg: #10201E; --muted: #4B5653; --line: #D3DFDC;
+  --accent: #0B4F4A; --accent-soft: #D4EBE6; --on-accent: #FFFFFF;
+  --warn: #B42318; --warn-soft: #FBE6E3;
+  --jay: #2560A6; --pop: #2B7A4B; --me: #6A45A6; --krab: #BE560E; --jury: #5B6664;
+  --font: "Atkinson Hyperlegible", "AtkinsonLocal", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --s1: .875rem; --s2: 1rem; --s3: 1.125rem; --s4: 1.375rem; --s5: 1.75rem; --s6: 2.75rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1514; --surface: #142120; --fg: #E6EEEC; --muted: #A1B3AF; --line: #2A3A37;
+    --accent: #6CC5B8; --accent-soft: #173A36; --on-accent: #08201D;
+    --warn: #F28B7D; --warn-soft: #3B1C18;
+    --jay: #86B4EC; --pop: #7FCB9A; --me: #BBA0EC; --krab: #F2A469; --jury: #A1B3AF;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D1514; --surface: #142120; --fg: #E6EEEC; --muted: #A1B3AF; --line: #2A3A37;
+  --accent: #6CC5B8; --accent-soft: #173A36; --on-accent: #08201D;
+  --warn: #F28B7D; --warn-soft: #3B1C18;
+  --jay: #86B4EC; --pop: #7FCB9A; --me: #BBA0EC; --krab: #F2A469; --jury: #A1B3AF;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font);
+  font-size: var(--s3); line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 4rem;
+}
+.wrap { max-width: 46rem; margin: 0 auto; display: flex; flex-direction: column; gap: 3.25rem; }
+h1, h2, h3 { line-height: 1.15; text-wrap: balance; margin: 0; }
+h2 { font-size: var(--s5); }
+h3 { font-size: var(--s4); }
+p { margin: 0; }
+ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: .4rem; }
+strong { font-weight: 700; }
+code { font-family: var(--mono); font-size: .85em; background: var(--accent-soft); padding: .05em .35em; border-radius: 4px; }
+.eyebrow { font-size: var(--s1); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.lead { font-size: var(--s4); line-height: 1.45; }
+.muted { color: var(--muted); }
+section { display: flex; flex-direction: column; gap: 1.25rem; }
+.section-head { display: flex; flex-direction: column; gap: .35rem; }
+
+/* Úvod */
+.hero { padding-block: 3rem 0; display: flex; flex-direction: column; gap: 1.25rem; }
+.brand { display: flex; align-items: center; gap: .75rem; color: var(--accent); font-weight: 700; }
+.brand-mark { display: inline-flex; gap: 5px; }
+.brand-mark i { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--accent); display: block; }
+.brand-mark i + i { background: var(--accent); }
+.hero h1 { font-size: var(--s6); letter-spacing: -.01em; }
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; margin-top: .5rem; }
+.fact { border-top: 3px solid var(--accent); padding-top: .5rem; display: flex; flex-direction: column; gap: .1rem; }
+.fact b { font-size: var(--s4); font-variant-numeric: tabular-nums; }
+.fact span { font-size: var(--s1); color: var(--muted); }
+.fact.stop { border-top-color: var(--warn); }
+
+/* V kostce */
+.gist { list-style: none; padding: 0; gap: .7rem; }
+.gist li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: .5rem; }
+.gist li::before { content: ""; width: .7rem; height: .7rem; margin-top: .45rem; border-radius: 50%; background: var(--accent); }
+
+/* Funkce */
+.features { display: flex; flex-direction: column; gap: 1rem; }
+.feature { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1.4rem 1.5rem; display: flex; flex-direction: column; gap: .85rem; }
+.feature-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.tag { font-size: var(--s1); font-weight: 700; padding: .15rem .6rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.tag.bonus { background: transparent; border: 1.5px dashed var(--accent); }
+.ear { border-left: 4px solid var(--accent); padding: .2rem 0 .2rem 1rem; display: flex; flex-direction: column; gap: .3rem; }
+.ear .who { font-size: var(--s1); color: var(--muted); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.ear q { font-size: var(--s4); font-style: italic; quotes: "„" "“"; }
+.why { color: var(--fg); }
+.why b { color: var(--accent); }
+.not { border: 1.5px dashed var(--line); border-radius: 14px; padding: 1.2rem 1.5rem; display: flex; flex-direction: column; gap: .5rem; }
+
+/* Stack */
+.stack { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.stack li { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: .9rem; padding: .8rem 0; border-bottom: 1px solid var(--line); }
+.stack .layer { font-weight: 700; }
+.stack .tech { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+.stack .tech span { color: var(--muted); }
+
+/* Lidé */
+.people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.person { --c: var(--accent); background: var(--surface); border: 1px solid var(--line); border-top: 6px solid var(--c); border-radius: 14px; padding: 1.25rem 1.35rem; display: flex; flex-direction: column; gap: .8rem; min-width: 0; }
+.person.jay { --c: var(--jay); } .person.pop { --c: var(--pop); } .person.me { --c: var(--me); } .person.krab { --c: var(--krab); }
+.person-head { display: flex; align-items: center; gap: .7rem; }
+.avatar { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--c); color: var(--surface); display: grid; place-items: center; font-weight: 700; flex: none; }
+.person h3 { font-size: var(--s4); }
+.person .role { font-size: var(--s1); color: var(--muted); }
+.person .mission { font-style: italic; }
+.steps { list-style: none; padding: 0; gap: .6rem; }
+.steps li { display: flex; flex-direction: column; gap: .05rem; }
+.steps .when { font-size: var(--s1); font-weight: 700; color: var(--c); font-variant-numeric: tabular-nums; }
+.done { margin-top: auto; background: var(--accent-soft); border-radius: 10px; padding: .7rem .9rem; font-size: var(--s2); }
+.done b { color: var(--accent); }
+
+/* Harmonogram */
+.timeline { list-style: none; padding: 0; gap: 0; border-left: 3px solid var(--line); margin: 0 0 0 .4rem; }
+.timeline li { position: relative; display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .9rem; padding: .75rem 0 .75rem 1.2rem; }
+.timeline li::before { content: ""; position: absolute; left: -.55rem; top: 1.05rem; width: .8rem; height: .8rem; border-radius: 50%; background: var(--bg); border: 3px solid var(--line); }
+.timeline .t { font-weight: 700; font-variant-numeric: tabular-nums; }
+.timeline .what { display: flex; flex-direction: column; gap: .35rem; min-width: 0; }
+.timeline li.check::before { border-color: var(--accent); background: var(--accent); }
+.timeline li.check .what > b { color: var(--accent); }
+.timeline li.stop::before { border-color: var(--warn); background: var(--warn); }
+.timeline li.stop { background: var(--warn-soft); border-radius: 0 10px 10px 0; }
+.timeline li.stop .what > b { color: var(--warn); }
+.timeline li.sleep { color: var(--muted); }
+.timeline li.day { display: block; font-size: var(--s1); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 1.1rem 0 .2rem 1.2rem; }
+.timeline li.day::before { display: none; }
+.chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.chip { --c: var(--muted); font-size: .8rem; font-weight: 700; border: 1.5px solid var(--c); color: var(--c); border-radius: 999px; padding: 0 .55rem; line-height: 1.6; }
+.chip.jay { --c: var(--jay); } .chip.pop { --c: var(--pop); } .chip.me { --c: var(--me); } .chip.krab { --c: var(--krab); } .chip.all { --c: var(--accent); }
+
+/* Pitch */
+.bar { display: flex; height: 3.2rem; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.seg { display: flex; align-items: center; justify-content: center; color: var(--surface); font-size: var(--s1); font-weight: 700; min-width: 0; overflow: hidden; white-space: nowrap; border-right: 2px solid var(--surface); }
+.seg:last-child { border-right: 0; }
+.seg.video { background: var(--fg); color: var(--bg); }
+.seg.pop { background: var(--pop); } .seg.krab { background: var(--krab); } .seg.jury { background: var(--me); }
+.scale { display: flex; justify-content: space-between; font-size: var(--s1); color: var(--muted); font-variant-numeric: tabular-nums; margin-top: -.6rem; }
+.run { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .9rem; }
+.run li { display: grid; grid-template-columns: 3.6rem minmax(0, 1fr); gap: .9rem; }
+.run .t { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+.run .what { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+.run .peak { background: var(--accent-soft); border-radius: 10px; padding: .8rem .9rem; margin-left: -.9rem; }
+.note { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem 1.3rem; display: flex; flex-direction: column; gap: .5rem; }
+
+/* Pravidla a záchrana */
+.rules { list-style: none; padding: 0; margin: 0; counter-reset: r; display: flex; flex-direction: column; gap: .8rem; }
+.rules li { counter-increment: r; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .6rem; }
+.rules li::before { content: counter(r); width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-weight: 700; font-size: var(--s1); }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: var(--s2); }
+th, td { text-align: left; vertical-align: top; padding: .7rem .8rem; border-bottom: 1px solid var(--line); }
+th { font-size: var(--s1); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+td:first-child { font-weight: 700; width: 38%; }
+
+footer { border-top: 1px solid var(--line); padding-top: 1.25rem; font-size: var(--s2); color: var(--muted); display: flex; flex-direction: column; gap: .4rem; }
+
+@media (max-width: 640px) {
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .people { grid-template-columns: minmax(0, 1fr); }
+  .timeline li, .stack li { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
+  .hero h1 { font-size: 2.2rem; }
+  .bar .seg span { display: none; }
+}
+
+@page { size: A4; margin: 13mm 14mm 15mm; }
+@media print {
+  :root, :root[data-theme="dark"] {
+    --bg: #FFFFFF; --surface: #FFFFFF; --fg: #10201E; --muted: #4B5653; --line: #D3DFDC;
+    --accent: #0B4F4A; --accent-soft: #E3F1EE; --on-accent: #FFFFFF; --warn: #B42318; --warn-soft: #FBE6E3;
+    --jay: #2560A6; --pop: #2B7A4B; --me: #6A45A6; --krab: #BE560E; --jury: #5B6664; color-scheme: light;
+  }
+  html { font-size: 12px; }
+  body { padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* Blokový tok místo flexu: zalamování stránek v Chromu pak drží „nezalamuj za nadpisem“. */
+  .wrap, section { display: block; max-width: none; }
+  .wrap > * + * { margin-top: 2.4rem; }
+  section > * + * { margin-top: 1.1rem; }
+  .hero { padding-top: 0; }
+  .feature, .person, .note, .not, .timeline li, .run li, tr, .rules li, .bar, .scale, .stack li { break-inside: avoid; }
+  .section-head { break-inside: avoid; break-after: avoid; }
+  .timeline li { padding-block: .4rem; }
+  section > .scale { margin-top: .4rem; }
+  section > .run { margin-top: 1.4rem; }
+  .rules { break-inside: avoid; }
+  #lide, #plan { break-before: page; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+
+<header class="hero">
+  <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i></span> Georgův pohled</div>
+  <h1>Plán na hackathon</h1>
+  <p class="lead">Stavíme brýle, které ochrání paní Marii (66 let, špatně vidí) před podvodnou platbou dřív, než odejdou peníze. Podívá se na složenku, fakturu nebo SMS, ťukne na brýle a George jí do ucha řekne, jestli je všechno v pořádku.</p>
+  <div class="facts">
+    <div class="fact"><b>pá 15:00</b><span>začínáme kódovat</span></div>
+    <div class="fact"><b>so 12:00</b><span>konec kódování, pak pitch</span></div>
+    <div class="fact"><b>4 lidé</b><span>JayJay, Poppy, Krab a já</span></div>
+    <div class="fact stop"><b>01:30</b><span>konec nových funkcí</span></div>
+  </div>
+  <p class="muted">Základ už máme. Včerejší zkouška ukázala, že brýle, fotka, čtení QR, hlas i otisk prstu fungují na skutečném telefonu. Nezačínáme tedy od nuly: přidáme tři nové funkce, aplikaci oblékneme do kabátu George a vyladíme pitch.</p>
+</header>
+
+<section aria-labelledby="kostka">
+  <div class="section-head"><span class="eyebrow">Shrnutí</span><h2 id="kostka">V kostce</h2></div>
+  <ul class="gist">
+    <li><span><strong>Tři nové funkce:</strong> kontrola jména příjemce, varování před falešnou SMS a hlasový asistent, který mluví jen o penězích.</span></li>
+    <li><span><strong>Vzhled jako George</strong>, aby porota viděla, jak by to vypadalo v aplikaci, kterou zná.</span></li>
+    <li><span><strong>Porotce si to sám vyzkouší.</strong> To je náš největší trumf, protože ostatní týmy fyzický produkt mít nebudou.</span></li>
+    <li><span><strong>Krátký spot natočený přímo brýlemi</strong> jako úvod pitche.</span></li>
+    <li><span><strong>Ve 01:30 přestáváme přidávat funkce</strong>, jdeme spát a ráno už jen zkoušíme.</span></li>
+  </ul>
+</section>
+
+<section aria-labelledby="funkce">
+  <div class="section-head"><span class="eyebrow">Co stavíme</span><h2 id="funkce">Co přidáváme a proč</h2></div>
+  <div class="features">
+
+    <article class="feature">
+      <div class="feature-head"><h3>Kontrola jména příjemce</h3><span class="tag">JayJay</span></div>
+      <p>Na faktuře stojí „Pražská energetika“, ale účet patří někomu úplně jinému.</p>
+      <div class="ear"><span class="who">George do ucha</span><q>Pozor, jméno na faktuře nesedí s účtem. Doporučuji neplatit. Chcete zavolat Lence?</q></div>
+      <p class="why"><b>Proč to dává smysl:</b> Jméno na faktuře může napsat kdokoli, jméno majitele účtu zná jen banka. Chytí to i úplně nový podvodný účet, který ještě nikdo nenahlásil. Tohle bude nejsilnější věta celého pitche. Podobnou kontrolu teď zavádí celá EU, takže nejde o sci-fi.</p>
+    </article>
+
+    <article class="feature">
+      <div class="feature-head"><h3>Falešná SMS nebo dopis</h3><span class="tag">Poppy</span></div>
+      <p>Přijde SMS „Váš účet byl zablokován, přihlaste se zde: ceska-sporitelna-overeni.cz“. Marie se na ni podívá.</p>
+      <div class="ear"><span class="who">George do ucha</span><q>Tohle není adresa Spořitelny. Na odkaz neklikejte.</q></div>
+      <p class="why"><b>Proč to dává smysl:</b> Falešné SMS jsou dnes nejčastější podvod na seniory. Brýle už text číst umí, stačí je naučit poznat podvod.</p>
+      <p><span class="tag bonus">Bonus, pokud bude čas</span> Aplikace zkontroluje každou příchozí SMS sama, i bez ťuknutí. Na pódiu by pak Krab poslal SMS ze svého telefonu a brýle by hned varovaly.</p>
+    </article>
+
+    <article class="feature">
+      <div class="feature-head"><h3>Asistent jen na peníze</h3><span class="tag">Poppy</span></div>
+      <p>„Kolik jsem minulý měsíc utratila za jídlo?“ nebo „Kde je nejbližší bankomat?“. A na otázku „Jak se dělá svíčková?“:</p>
+      <div class="ear"><span class="who">George do ucha</span><q>S tím vám neporadím, jsem tu na peníze a platby.</q></div>
+      <p class="why"><b>Proč to dává smysl:</b> Umělá inteligence jen pochopí otázku, čísla spočítá telefon sám. AI tak nikdy neuvidí, kolik má Marie na účtu. To je silná odpověď na otázku poroty „a co bankovní tajemství?“.</p>
+    </article>
+
+    <article class="feature">
+      <div class="feature-head"><h3>Vzhled George</h3><span class="tag">já</span></div>
+      <p>Domovská obrazovka s účtem a pohyby, u plateb štítky „Ověřeno“ nebo „Zastaveno“, přehled toho, co George zastavil, a nastavení brýlí. K tomu velké písmo a vysoký kontrast pro slabozraké.</p>
+    </article>
+
+    <div class="not">
+      <h3>Co nestavíme</h3>
+      <p>Tohle řekneme jen na slidu „Kam dál“: schvalování plateb dcerou na jejím telefonu, ochrana během telefonátu s falešným bankéřem, rozpoznávání bankovek a kontrola částky na platebním terminálu. Obecného chatbota stavět nebudeme, ten má každý.</p>
+    </div>
+  </div>
+</section>
+
+<section id="lide" aria-labelledby="kdo">
+  <div class="section-head"><span class="eyebrow">Rozdělení</span><h2 id="kdo">Kdo co dělá</h2></div>
+  <div class="people">
+
+    <article class="person jay">
+      <div class="person-head"><span class="avatar" aria-hidden="true">J</span><div><h3>JayJay</h3><div class="role">data a chytrá kontrola</div></div></div>
+      <p class="mission">Postará se, aby Strážce poznal podvod a aby k tomu existovala čísla pro pitch.</p>
+      <ul class="steps">
+        <li><span class="when">do 15:30</span>Připraví společné rozhraní, aby všichni mohli pracovat souběžně.</li>
+        <li><span class="when">pátek odpoledne</span>Kontrola jména příjemce a nový demo scénář s podvodnou fakturou.</li>
+        <li><span class="when">večer</span>Model, který pozná podvodnou SMS podle textu. Běží přímo v telefonu a nic neposílá ven.</li>
+        <li><span class="when">v noci</span>Test na stovkách smyšlených plateb a zpráv. Pro Kraba: „zachytili jsme X z Y podvodů“.</li>
+        <li><span class="when">celou dobu</span>Na každém checkpointu sestaví novou verzi aplikace a nahraje ji do telefonu.</li>
+      </ul>
+      <p class="done"><b>Hotovo, když</b> brýle u podvodné faktury řeknou „jméno nesedí“ a Krab má čísla do 01:00.</p>
+    </article>
+
+    <article class="person pop">
+      <div class="person-head"><span class="avatar" aria-hidden="true">P</span><div><h3>Poppy</h3><div class="role">asistent a hlas</div></div></div>
+      <p class="mission">Postará se, aby George rozuměl, co Marie říká, a mluvil s ní srozumitelně.</p>
+      <ul class="steps">
+        <li><span class="when">prvních 30 minut</span>Ověří, že se telefon umí spojit s umělou inteligencí. Když ne, hned se ozve.</li>
+        <li><span class="when">odpoledne</span>Asistent jen na peníze: slušné odmítnutí otázek mimo téma a krátký seznam častých dotazů (ztracená karta a podobně).</li>
+        <li><span class="when">večer</span>Varování před falešnou SMS. Když zbude čas, kontrola příchozích SMS bez ťuknutí.</li>
+        <li><span class="when">celou dobu</span>Hlídá, jak zní všechny nové věty: krátce, peníze slovy, vždy s cestou ven. Ověří, jak hlas vysloví „Georgův pohled“.</li>
+      </ul>
+      <p class="done"><b>Hotovo, když</b> brýle u vytištěné falešné SMS do 10 s varují a na otázku o svíčkové vtipně odmítnou.</p>
+    </article>
+
+    <article class="person me">
+      <div class="person-head"><span class="avatar" aria-hidden="true">Já</span><div><h3>Já</h3><div class="role">vzhled a balení</div></div></div>
+      <p class="mission">Postarám se, aby to celé vypadalo jako hotový produkt.</p>
+      <ul class="steps">
+        <li><span class="when">do 19:00</span>Logo Georgův pohled, barvy, ikona aplikace a nový název všude v aplikaci.</li>
+        <li><span class="when">večer</span>Aplikace ve stylu George a obrazovky pro nová varování (falešná SMS, nesedící jméno), i ve velké verzi pro projektor.</li>
+        <li><span class="when">v noci</span>Slidy podle Krabova scénáře, rekvizity k tisku (podvodná faktura, falešná SMS, kartičky pro porotce) a závěrečný záběr spotu.</li>
+        <li><span class="when">pokud zbude čas</span>Krabička „startovací sada od Lenky“ jako rekvizita.</li>
+      </ul>
+      <p class="done"><b>Hotovo, když</b> aplikace vypadá jako George a projektor ukazuje všechna nová varování.</p>
+    </article>
+
+    <article class="person krab">
+      <div class="person-head"><span class="avatar" aria-hidden="true">K</span><div><h3>Krab</h3><div class="role">pitch a příběh</div></div></div>
+      <p class="mission">Postará se, aby porota odcházela s pocitem „tohle chci pro svou mámu“.</p>
+      <ul class="steps">
+        <li><span class="when">15:00–16:00</span>U organizátorů zjistí, jak dlouhý je pitch, jestli si porotce smí brýle nasadit, jaký je v sále projektor a zvuk, kde se dá tisknout a jestli smíme v názvu použít značku George. U mentorů ze Spořitelny si ověří kontrolu jména a oficiální adresy banky.</li>
+        <li><span class="when">do 21:00</span>Jedno nebo dvě skutečná čísla o podvodech se zdrojem (Policie ČR, ČBA, ČNB). Nic nevymýšlet.</li>
+        <li><span class="when">večer</span>Scénář spotu do 18:00, natáčení 20:00–21:00, hrubý střih do 22:30.</li>
+        <li><span class="when">do 23:00</span>Text pitche slovo od slova a odpovědi na otázky poroty.</li>
+        <li><span class="when">sobota ráno</span>Vyzkouší to na třech lidech, kteří brýle nikdy neměli, natočí záložní video a vede zkoušky.</li>
+      </ul>
+      <p class="done"><b>Hotovo, když</b> pitch sedí na 3:00 a odříká ho bez papíru.</p>
+    </article>
+  </div>
+</section>
+
+<section id="plan" aria-labelledby="cas">
+  <div class="section-head"><span class="eyebrow">Harmonogram</span><h2 id="cas">Časový plán</h2></div>
+  <ol class="timeline">
+    <li class="day">Pátek</li>
+    <li><span class="t">15:00</span><div class="what"><b>Start</b><span>Všichni si stáhnou projekt, ověří, že jde spustit, a vyzkouší brýle. JayJay připraví společné rozhraní. Krab jde za organizátory.</span><div class="chips"><span class="chip all">všichni</span></div></div></li>
+    <li><span class="t">15:45–19:00</span><div class="what"><b>První blok</b><span>Každý staví svoji část.</span><div class="chips"><span class="chip jay">JayJay</span><span class="chip pop">Poppy</span><span class="chip me">já</span><span class="chip krab">Krab</span></div></div></li>
+    <li class="check"><span class="t">19:00</span><div class="what"><b>Checkpoint 1</b><span>Každý ukáže, co má, a projdeme původní scény A a B. Rozhodne se, jestli točíme spot. Večeře.</span></div></li>
+    <li><span class="t">19:30–23:00</span><div class="what"><b>Druhý blok</b><span>Všechno se propojí do jedné aplikace, točí se spot.</span><div class="chips"><span class="chip pop">propojení: Poppy</span><span class="chip krab">spot: Krab</span></div></div></li>
+    <li class="check"><span class="t">23:00</span><div class="what"><b>Checkpoint 2</b><span>První celá verze, celý pitch projdeme na brýlích. Rozhodne se, jestli děláme bonusy.</span><div class="chips"><span class="chip jay">verze: JayJay</span></div></div></li>
+    <li><span class="t">23:00–01:30</span><div class="what"><b>Třetí blok</b><span>Dotahování, slidy, tisk rekvizit.</span><div class="chips"><span class="chip me">slidy a tisk: já</span></div></div></li>
+    <li class="stop"><span class="t">01:30</span><div class="what"><b>Konec nových funkcí</b><span>Poslední verze a jeden celý průchod.</span></div></li>
+    <li class="sleep"><span class="t">01:30–06:30</span><div class="what"><b>Spánek</b><span>Krab aspoň 5 hodin, ostatní aspoň 4. Unavený řečník je horší než chybějící funkce.</span></div></li>
+    <li class="day">Sobota</li>
+    <li><span class="t">06:30–08:00</span><div class="what"><b>Ranní opravy</b><span>Jen to, co ráno nefunguje.</span></div></li>
+    <li class="check"><span class="t">08:00</span><div class="what"><b>Finální verze</b><span>Finální verze aplikace, záložní video a test na třech cizích lidech.</span><div class="chips"><span class="chip jay">JayJay</span><span class="chip krab">Krab</span></div></div></li>
+    <li><span class="t">09:00–11:30</span><div class="what"><b>Zkoušky</b><span>Nejméně pětkrát celý pitch se stopkami. Od 10:30 se kód mění jen při pádu aplikace.</span><div class="chips"><span class="chip krab">vede Krab</span></div></div></li>
+    <li><span class="t">11:30–12:00</span><div class="what"><b>Příprava</b><span>„Připravit demo“, nabít brýle, projít checklist.</span><div class="chips"><span class="chip all">všichni</span></div></div></li>
+  </ol>
+</section>
+
+<section aria-labelledby="pitch">
+  <div class="section-head"><span class="eyebrow">Na pódiu</span><h2 id="pitch">Pitch za 3 minuty</h2></div>
+  <div class="bar" role="img" aria-label="Rozvržení tří minut pitche podle toho, kdo je na tahu">
+    <div class="seg video" style="flex: 20"><span>spot</span></div>
+    <div class="seg pop" style="flex: 30"><span>scéna A</span></div>
+    <div class="seg pop" style="flex: 20"><span>nejen QR</span></div>
+    <div class="seg krab" style="flex: 15"><span>jak</span></div>
+    <div class="seg jury" style="flex: 70"><span>porotce si to zkusí</span></div>
+    <div class="seg krab" style="flex: 25"><span>závěr</span></div>
+  </div>
+  <div class="scale" aria-hidden="true"><span>0:00</span><span>1:00</span><span>2:00</span><span>3:00</span></div>
+  <ol class="run">
+    <li><span class="t">0:00</span><div class="what"><b>Spot z pohledu Marie</b><span>Natočený brýlemi: automat, QR kód, hlas George.</span><div class="chips"><span class="chip">video</span></div></div></li>
+    <li><span class="t">0:20</span><div class="what"><b>Scéna A živě</b><span>Marie zaplatí složenku O2: „Ano“, otisk prstu, Zaplaceno.</span><div class="chips"><span class="chip pop">Poppy jako Marie</span></div></div></li>
+    <li><span class="t">0:50</span><div class="what"><b>A nejen QR</b><span>Falešná SMS a otázka na svíčkovou. Chvilka na zasmání.</span><div class="chips"><span class="chip pop">Poppy</span></div></div></li>
+    <li><span class="t">1:10</span><div class="what"><b>Jak to funguje</b><span>Jeden slide: jedno ťuknutí, data zůstávají v telefonu.</span><div class="chips"><span class="chip krab">Krab</span></div></div></li>
+    <li><span class="t">1:25</span><div class="what peak"><b>Vrchol: porotce sám</b><span>Vybere si naslepo kartičku, ťukne a George ho zastaví. „Tento účet ještě nikdo nenahlásil, a George ho stejně zastavil.“</span><div class="chips"><span class="chip me">porotce, já ho navedu</span></div></div></li>
+    <li><span class="t">2:35</span><div class="what"><b>Závěr</b><span>Pilot se Sjednocenou organizací nevidomých a slabozrakých, jedno ověřené číslo a věta „George, který se dívá s vámi“.</span><div class="chips"><span class="chip krab">Krab</span></div></div></li>
+  </ol>
+  <div class="note">
+    <p><strong>Spot:</strong> ano, ale jen 20–30 vteřin a s tvrdým stropem. Když nebude hotový v 01:00, vynecháme ho a Krab úvod odvypráví.</p>
+    <p><strong>JayJay</strong> na pódiu obsluhuje počítač, projektor a záložní video. Po pitchi necháme porotce vyzkoušet všechny kartičky u stolu.</p>
+  </div>
+</section>
+
+<section aria-labelledby="pravidla">
+  <div class="section-head"><span class="eyebrow">Spolupráce</span><h2 id="pravidla">Pravidla týmu</h2></div>
+  <ol class="rules">
+    <li><span><strong>Každý má svoje soubory.</strong> Do cizích nesahá, a když musí, řekne to nahlas. Konkrétní rozdělení najde Claude Code v příloze.</span></li>
+    <li><span><strong>Každou hodinu si stáhnout novinky</strong> od ostatních, ať se nehromadí konflikty.</span></li>
+    <li><span><strong>Na každém checkpointu musí projít původní scény A a B.</strong> Nová funkce nesmí rozbít to, co už funguje.</span></li>
+    <li><span><strong>Umělá inteligence nikdy neuvidí čísla z účtu.</strong> Klíče a hesla nepatří do gitu.</span></li>
+    <li><span><strong>Ve 01:30 konec nových nápadů.</strong> Dobré nápady po půlnoci patří na slide „Kam dál“.</span></li>
+  </ol>
+</section>
+
+<section aria-labelledby="zachrana">
+  <div class="section-head"><span class="eyebrow">Záložní plán</span><h2 id="zachrana">Když se něco pokazí</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Problém</th><th scope="col">Co uděláme</th></tr></thead>
+      <tbody>
+        <tr><td>V sále nejde internet</td><td>Vlastní hotspot. Kontroly fungují i bez sítě, jen asistent pak rozumí jednodušším otázkám.</td></tr>
+        <tr><td>Brýle špatně čtou SMS z displeje</td><td>Na pódium dáme vytištěnou SMS.</td></tr>
+        <tr><td>Spot nestihneme</td><td>Vynecháme ho a Krab úvod odvypráví.</td></tr>
+        <tr><td>Organizátoři nepovolí „George“ v názvu</td><td>Do 16:00 máme záložní jméno. Mění se jen texty.</td></tr>
+        <tr><td>Hlas špatně vysloví „Georgův“</td><td>V řeči použijeme zápis „Džordžův“, na obrazovce zůstane správně.</td></tr>
+        <tr><td>Nic nefunguje</td><td>Záložní video. Spustit do 5 vteřin a bez omlouvání.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <p><strong>Technické detaily pro Claude Code</strong> (společné rozhraní, kdo vlastní které soubory a úvodní text pro každého) jsou v <code>docs/GAMEPLAN.md</code>.</p>
+  <p>Georgův pohled · hackathon České spořitelny · pá 27. 11. – so 28. 11. 2026</p>
+</footer>
+
+</div>
