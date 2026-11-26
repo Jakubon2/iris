@@ -458,7 +458,10 @@ class PaymentFlow(
               async {
                 val funds = fundsCheck ?: return@async null
                 val tf = clock()
-                runCatching { funds.hasFunds(request) }.getOrNull().also { record("kontrola zůstatku", clock() - tf) }
+                // Banka max FUNDS_TIMEOUT_MS: první dotaz po obnově tokenu ČS trval na hardwaru 15 s a uživatel
+                // celou dobu čekal v tichu. Po timeoutu = nevíme (null), pokračuje se.
+                withTimeoutOrNull(FUNDS_TIMEOUT_MS) { runCatching { funds.hasFunds(request) }.getOrNull() }
+                    .also { record("kontrola zůstatku", clock() - tf) }
               }
           riskAsync.await() to fundsAsync.await()
         }
@@ -630,5 +633,7 @@ class PaymentFlow(
     const val WORKING_AFTER_MS = 1_200L
     /** Kamera brýlí se po startu rozjíždí až ~4 s; telefon je jen záloha (často v kapse). */
     const val GLASSES_FAST_MS = 6_500L
+    /** Kontrola zůstatku v bance nesmí zdržet otázku ani varování. */
+    const val FUNDS_TIMEOUT_MS = 700L
   }
 }

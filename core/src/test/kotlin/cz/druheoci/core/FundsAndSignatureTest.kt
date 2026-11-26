@@ -130,4 +130,21 @@ class FundsAndSignatureTest {
     assertIs<FlowState.Cancelled>(f.state.value)
     assertEquals(0, bank.signatureRequested)
   }
+
+  @Test
+  fun `pomala kontrola zustatku nezdrzi otazku a plati se dal`() = runTest {
+    val slow =
+        object : FundsCheck {
+          override suspend fun hasFunds(request: PaymentRequest): Boolean? {
+            kotlinx.coroutines.delay(15_000) // první dotaz na ČS po obnově tokenu (viděno na hardwaru)
+            return false
+          }
+        }
+    val bank = SigningBank()
+    val voice = ConsoleVoiceIO(ArrayDeque(listOf(VoiceIntent.YES)), log = {})
+    val start = testScheduler.currentTime
+    flow(bank, voice, slow).run()
+    assertTrue(testScheduler.currentTime - start < 5_000, "čekalo se ${testScheduler.currentTime - start} ms")
+    assertEquals(1, bank.payments.size)
+  }
 }

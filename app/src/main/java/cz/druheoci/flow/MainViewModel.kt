@@ -728,7 +728,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         lastRequest = st.request
         lastRisk = st.risk.level
         attemptKind =
-            if (st.risk.level == RiskLevel.REPORTED) cz.druheoci.stats.AttemptKind.WARNING else cz.druheoci.stats.AttemptKind.PAYMENT
+            if (st.risk.level == RiskLevel.REPORTED || st.risk.level == RiskLevel.NAME_MISMATCH) cz.druheoci.stats.AttemptKind.WARNING
+            else cz.druheoci.stats.AttemptKind.PAYMENT
       }
       is FlowState.Done -> {
         ledger.record(st.request)
@@ -737,9 +738,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         lastRisk = null
       }
       is FlowState.Warned -> {
-        event(EventType.STOPPED, st.request, "Nahlášený účet")
+        val nameMismatch = lastRisk == RiskLevel.NAME_MISMATCH
+        event(EventType.STOPPED, st.request, if (nameMismatch) "Jméno nesedí s účtem" else "Nahlášený účet")
         family.vibrate(p, FamilyAlerts.Haptic.WARNING)
-        val text = alertText(st.request)
+        val text = alertText(st.request, nameMismatch)
         _lastAlert.value = text
         family.notifyContact(p, text)
         lastRisk = null
@@ -764,11 +766,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
   }
 
-  private fun alertText(req: PaymentRequest): String {
+  private fun alertText(req: PaymentRequest, nameMismatch: Boolean = false): String {
     val amount = Czech.amountForDisplay(req.amountMinor ?: 0, req.currency)
     val who = req.recipientName?.let { " („$it“)" } ?: ""
     val name = profile.value.userName.ifBlank { "Uživatel" }
-    return "Strážce zastavil platbu $amount na nahlášený účet končící ${Iban.last4(req.iban)}$who. $name nic nezaplatila."
+    val account = if (nameMismatch) "účet s nesedícím jménem" else "nahlášený účet"
+    return "Strážce zastavil platbu $amount na $account končící ${Iban.last4(req.iban)}$who. $name nic nezaplatila."
   }
 
   /** Připravená SMS blízké osobě s posledním upozorněním (null = chybí číslo). */
