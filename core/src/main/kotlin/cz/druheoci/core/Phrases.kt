@@ -16,7 +16,8 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
   private val platila get() = if (user.feminine) "platila" else "platil"
 
   val listening = "Poslouchám."
-  val moment = "Moment."
+  /** Prázdné = po ťuknutí jen tón (slovo „Moment“ působilo rušivě). */
+  val moment = ""
   val nothingFound = "Nic jsem nenašla. Podívejte se na QR kód, nebo se zeptejte."
   val voiceConfirmed = "Malá platba známému příjemci, potvrzeno hlasem."
   val biometric = "Přiložte prst k telefonu. Uvidíte tam stejnou částku."
@@ -34,7 +35,7 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
   val glassesNotConnected = "Brýle nejsou připojené. Připojte je v aplikaci, nebo použijte kameru telefonu."
   val insufficientFunds = "Na účtu nemáte na tuto platbu dost peněz. Nic jsem nezaplatila."
   val confirmInGeorge = "Potvrďte prosím platbu v Georgi."
-  val working = "Moment, dívám se."
+  val working = "Dívám se."
   val noPaymentMade = "Dobře. Nic jsem nezaplatila."
   val fraudReported = "Děkuji, účet jsem nahlásila bance."
   val invoiceFromText = "Faktura nemá QR kód, údaje jsem přečetla z textu."

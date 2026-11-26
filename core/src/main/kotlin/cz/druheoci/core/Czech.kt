@@ -15,12 +15,18 @@ object Czech {
 
   /** 0..999 999 999 slovy. Rod ovlivňuje jen poslední 1 a 2 (jedna/dvě koruny, jeden/dva haléře). */
   fun number(n: Long, gender: Gender = Gender.MASCULINE): String {
-    require(n in 0..999_999_999) { "mimo rozsah: $n" }
+    // Sandbox ČS má testovací účty s desítkami milionů – rozsah do bilionu, záporná čísla „minus …“.
+    if (n < 0) return "minus " + number(-n, gender)
+    require(n <= 999_999_999_999) { "mimo rozsah: $n" }
     if (n == 0L) return "nula"
     val parts = mutableListOf<String>()
-    val millions = n / 1_000_000
+    val billions = n / 1_000_000_000
+    val millions = (n / 1_000_000) % 1000
     val thousands = (n / 1000) % 1000
     val rest = n % 1000
+    if (billions > 0) {
+      parts += if (billions == 1L) "miliarda" else "${below1000(billions, Gender.FEMININE)} ${plural(billions, "miliardy", "miliard")}"
+    }
     if (millions > 0) {
       parts += if (millions == 1L) "milion" else "${below1000(millions, Gender.MASCULINE)} ${plural(millions, "miliony", "milionů")}"
     }
@@ -68,6 +74,7 @@ object Czech {
 
   /** 124900 → „tisíc dvě stě čtyřicet devět korun“; 4550 → „čtyřicet pět korun padesát haléřů“. */
   fun amount(amountMinor: Long, currency: String = "CZK"): String {
+    if (amountMinor < 0) return "minus " + amount(-amountMinor, currency)
     val whole = amountMinor / 100
     val cents = amountMinor % 100
     if (currency != "CZK") {

@@ -216,7 +216,7 @@ class SmartFeaturesTest {
     val f = flow(v, FakePaymentQrReader(DemoData.Scenario.O2) { today })
     f.smart()
     assertIs<FlowState.Done>(f.state.value)
-    assertEquals("Moment.", v.spoken.first())
+    assertTrue(v.spoken.first().startsWith("Platba"), "po ťuknutí jen tón, žádné „Moment“")
   }
 
   @Test

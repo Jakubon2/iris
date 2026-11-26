@@ -185,4 +185,12 @@ class DuplicateAndIntentTest {
     assertEquals(VoiceIntent.DETAILS, IntentClassifier.classify("kdo to je"))
     assertEquals(VoiceIntent.YES, IntentClassifier.classify("ano zaplatit"))
   }
+
+  @Test
+  fun `velke a zaporne castky ze sandboxu`() {
+    assertEquals("dvanáct milionů tři sta čtyřicet pět tisíc šest set sedmdesát osm korun", Czech.amount(1_234_567_800))
+    assertEquals("miliarda korun", Czech.amount(100_000_000_000))
+    assertEquals("dvě miliardy korun", Czech.amount(200_000_000_000))
+    assertEquals("minus pět set korun", Czech.amount(-50_000))
+  }
 }

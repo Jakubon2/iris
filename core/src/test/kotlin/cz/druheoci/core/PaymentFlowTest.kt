@@ -196,10 +196,10 @@ class PaymentFlowTest {
     val s = Setup(DemoData.Scenario.O2, listOf(VoiceIntent.YES), photos = TestPhotos(captureMs = 2_500), clock = virtualClock())
     s.flow.run()
     assertIs<FlowState.Done>(s.flow.state.value)
-    val moment = s.voice.spoken.indexOf("Moment, dívám se.")
+    val moment = s.voice.spoken.indexOf("Dívám se.")
     val question = s.voice.spoken.indexOfFirst { it.startsWith("Platba tisíc") }
     assertTrue(moment in 0 until question, s.voice.spoken.toString())
-    assertEquals(1, s.voice.spoken.count { it == "Moment, dívám se." })
+    assertEquals(1, s.voice.spoken.count { it == "Dívám se." })
     assertEquals(2_500L, s.flow.timings.value.first { it.phase == "fotka" }.ms)
   }
 
@@ -207,7 +207,7 @@ class PaymentFlowTest {
   fun `rychle foceni nerika Moment`() = runTest {
     val s = Setup(DemoData.Scenario.O2, listOf(VoiceIntent.YES), photos = TestPhotos(captureMs = 300), clock = virtualClock())
     s.flow.run()
-    assertFalse("Moment, dívám se." in s.voice.spoken)
+    assertFalse("Dívám se." in s.voice.spoken)
   }
 
   @Test
@@ -312,7 +312,7 @@ class PaymentFlowTest {
     s.flow.run()
     assertIs<FlowState.Done>(s.flow.state.value)
     assertEquals(1, phone.captures)
-    assertTrue(s.flow.timings.value.any { it.phase == "brýle nestihly → telefon" && it.ms in 3_000..3_500 })
+    assertTrue(s.flow.timings.value.any { it.phase == "brýle nestihly → telefon" && it.ms in 6_500..7_000 })
   }
 
   @Test

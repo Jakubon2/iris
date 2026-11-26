@@ -378,6 +378,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         textReader = reader as? cz.druheoci.core.TextReader,
         confirmPolicy = cz.druheoci.core.ConfirmPolicy(s.voiceOnlyLimitKc.coerceAtLeast(0) * 100L),
         phoneAway = { !_foreground.value },
+        onError = { where, e -> Log.w(TAG, "chyba ($where): ${e.javaClass.simpleName}: ${e.message}") },
     )
   }
 

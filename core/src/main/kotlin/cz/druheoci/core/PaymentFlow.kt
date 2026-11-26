@@ -84,7 +84,7 @@ class PaymentFlow(
     private val authorizer: Authorizer,
     private val bank: Bank,
     private val phrases: Phrases,
-    private val captureTimeoutMs: Long = 8_000,
+    private val captureTimeoutMs: Long = 10_000,
     private val listenTimeoutMs: Long = 6_000,
     private val fallbackPhotos: PhotoSource? = null,
     private val actions: Actions? = null,
@@ -107,6 +107,8 @@ class PaymentFlow(
     private val phoneAway: () -> Boolean = { false },
     /** Jak dlouho při chytrém ťuknutí poslouchat otázku souběžně s focením. */
     private val smartListenMs: Long = 4_000,
+    /** Diagnostika: výjimky, které skončí obecnou hláškou (do logcatu v :app). */
+    private val onError: (String, Throwable) -> Unit = { _, _ -> },
 ) {
   private val _state = MutableStateFlow<FlowState>(FlowState.Idle)
   val state: StateFlow<FlowState> = _state.asStateFlow()
@@ -153,6 +155,7 @@ class PaymentFlow(
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
+      onError("interakce", e)
       fail("Něco se pokazilo. Zkuste to prosím znovu.")
     }
   }
@@ -167,6 +170,7 @@ class PaymentFlow(
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
+      onError("interakce", e)
       fail("Něco se pokazilo. Zkuste to prosím znovu.")
     }
   }
@@ -181,6 +185,7 @@ class PaymentFlow(
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
+      onError("banka", e)
       fail(phrases.bankUnavailable)
     }
   }
@@ -214,6 +219,7 @@ class PaymentFlow(
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
+      onError("banka", e)
       fail(phrases.bankUnavailable)
     }
   }
@@ -364,7 +370,7 @@ class PaymentFlow(
       val tc = clock()
       val photoJob = async { captureWithFallback(source) }
       voice.tone(Tone.LISTENING)
-      say(phrases.moment)
+      if (phrases.moment.isNotBlank()) say(phrases.moment)
       record("ťuknutí → první slovo", clock() - t0)
       _state.value = FlowState.Capturing
       // Poslech souběžně s fotkou. Bez tlačítek (tlačítka patří k otázkám „Zaplatit?“).
@@ -617,6 +623,7 @@ class PaymentFlow(
     private const val MAX_TURNS = 6
     private const val MAX_CAPTIONS = 12
     const val WORKING_AFTER_MS = 1_200L
-    const val GLASSES_FAST_MS = 3_000L
+    /** Kamera brýlí se po startu rozjíždí až ~4 s; telefon je jen záloha (často v kapse). */
+    const val GLASSES_FAST_MS = 6_500L
   }
 }
