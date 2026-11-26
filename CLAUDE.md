@@ -1,4 +1,7 @@
-# Druhé oči – hlasový bankovní strážce přes Meta brýle
+# Georgův pohled – hlasový bankovní strážce přes Meta brýle
+
+*(Produkt se jmenuje **Georgův pohled**. Původní pracovní název Druhé oči zůstává v repu `druhe-oci`
+a v balíčku `cz.druheoci`, ten se nepřejmenovává.)*
 
 Android aplikace pro hackathon České spořitelny. Uživatel ťukne na brýle a podívá se na QR Platbu,
 fakturu nebo dopis – nebo se zeptá banky. Aplikace ověří příjemce podle historie plateb (Strážce)
@@ -6,10 +9,12 @@ a česky to řekne do ucha. Platbu potvrdí „ano“ a otiskem prstu v telefonu
 
 - Produkt, persona, pitch: `BRIEF.md`. **Při rozhodování o rozsahu platí BRIEF.**
 - Jak spustit a připojit: `README.md`. Pódium: `docs/DEMO.md`. Pitch: `pitch/`. Průběh: `docs/PROGRESS.md`.
+- **Hackathon: `docs/GAMEPLAN.md`** (kontrakt v2, kdo vlastní které soubory, úkoly a startovací prompty).
+  Lidská verze `docs/GAMEPLAN.pdf`. Při rozhodování o hackathonové práci platí GAMEPLAN.
 
 **Hackathonový prototyp. Nikdy se neplatí skutečné peníze. V demu platí vždy demo banka (FakeBank).**
 
-## Stav (čt 26. 11. 2026)
+## Stav (čt 26. 11. 2026, před hackathonem)
 
 | # | Milník | Stav |
 |---|--------|------|
@@ -20,10 +25,25 @@ a česky to řekne do ucha. Platbu potvrdí „ano“ a otiskem prstu v telefonu
 | M4 | Dialog hlasem přes brýle | ✅ (rozpoznávání online, viz Zjištění) |
 | M5 | Ťuknutí → hlas → otisk → „Zaplaceno“; scéna B varuje | ✅ na hardwaru |
 | M6 | Demo režim s titulky, záložní video | titulky ✅, video – tým |
-| — | **Feature freeze** pá 12:00 | od revize: **žádné nové funkce, jen opravy ze zkoušek** |
+| H | **Hackathon** pá 27. 11. 15:00 → so 28. 11. 12:00 | nové funkce podle `docs/GAMEPLAN.md`, **konec nových funkcí so 01:30** |
 
 Latence na hardwaru: ťuknutí → první slovo ~1,3 s, ťuknutí → otázka 3,3–7,2 s, fotka 0,7–4,5 s
 (kamera brýlí zůstává po ťuknutí 3 min teplá). Přesná čísla: aplikace → Pro vývojáře → Statistika zkoušek.
+
+## Hackathon (pá 15:00 → so 12:00)
+
+Tým: JayJay (data, ML, release), Poppy (AI asistent, falešné odkazy, hlas), design (George UI, značka, slidy,
+rekvizity), Krab (pitch). Stavíme na tomto repu:
+
+1. **Ověření jména příjemce** (`PayeeRegistry`, `PayeeNameMatcher`, `RiskLevel.NAME_MISMATCH`, scénář FAKE_ENERGY).
+   Při neshodě Strážce neříká, komu účet patří.
+2. **Falešný odkaz v SMS/dopisu** (`LinkGuard`, `ScamTextScorer`, `FlowState.ScamText`). Nikdy neříká „je to bezpečné“.
+3. **Asistent jen na peníze** (`QuestionRouter` → `BankQuestion`, `OffTopic`, `Faq`). LLM jen převede otázku na záměr,
+   čísla počítá telefon. Pravidla (`BankQuestionParser`) první, LLM jen při `Unknown`, timeout 2,5 s.
+4. **Vzhled George** z `ui/concept/BankConcept.kt`. `DemoScreen` (projektor) musí dál fungovat.
+
+Kontrakt v2 a tabulka vlastnictví souborů jsou v `docs/GAMEPLAN.md`. Scény A a B musí projít na každém checkpointu
+(19:00, 23:00, 01:30, 08:00).
 
 ## Prostředí
 
@@ -148,12 +168,15 @@ Peníze vždy `Long` v haléřích. `:core` nesmí záviset na Androidu ani sít
 
 ## Pravidla pro Claude Code
 
-- **Feature freeze:** jen opravy chyb ze zkoušek. Nové funkce jen na výslovný pokyn.
+- **Hackathonový režim (do so 01:30):** nové funkce podle `docs/GAMEPLAN.md`, a to jen ve vlastních souborech
+  člena týmu (tabulka v GAMEPLAN). Do cizích souborů jen po domluvě. Kontrakt v2 se mění jen po domluvě.
+- **Od so 01:30 konec nových funkcí:** jen opravy chyb ze zkoušek. Od so 10:30 jen opravy pádů, každá se přezkouší.
 - **Před pitchem: Nastavení → Pro vývojáře → „Připravit demo“** (vynuluje platby, Přehled, nahlášené účty;
   vždy otisk, mikrofon telefonu, zdroj brýle), pak jeden zkušební průchod a znovu „Připravit demo“.
 - Signatury DAT z dokumentace/ukázky. Peníze `Long` v haléřích. Žádné skutečné platby.
 - Žádné tajné údaje v kódu, commitech ani logu (sandbox v chybě vrací odeslaná data – nelogovat těla).
-  Logovat jen poslední 4 číslice IBAN. Žádná data účtu do LLM ani jiné externí služby.
+  Logovat jen poslední 4 číslice IBAN. Žádná data účtu do LLM ani jiné externí služby. Do LLM (`QuestionRouter`)
+  jde jen text otázky. Klíč `anthropic.apiKey` jen v `local.properties` → `BuildConfig.ANTHROPIC_API_KEY`.
 - Coroutines přes `viewModelScope`; I/O mimo main; každé síťové volání s timeoutem a pádem na demo data.
 - Po každé změně `./gradlew :core:test assembleDebug`. Commity s prefixem `core:`/`app:`/`ui:`/`voice:`/
   `glasses:`/`fix:`/`docs:`; při souběžné práci `git add` jen vlastní soubory.
