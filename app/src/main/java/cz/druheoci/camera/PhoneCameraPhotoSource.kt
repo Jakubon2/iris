@@ -43,6 +43,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Zadní kamera telefonu přes CameraX – kamera se při každé fotce opravdu zapne a uživatel vidí náhled
@@ -79,6 +81,10 @@ class PhoneCameraPhotoSource(
   private var surfaceProvider: Preview.SurfaceProvider? = null
   private var preview: Preview? = null
 
+  // Jedna fotka naráz: zrušená fotka (ťuknutí = stop) musí kameru vypnout dřív, než nová zapne svou –
+  // jinak by její finally (unbindAll, active = false) zhasla kameru i náhled nové fotky.
+  private val captureLock = Mutex()
+
   private val scanner: BarcodeScanner by lazy {
     BarcodeScanning.getClient(BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build())
   }
@@ -102,7 +108,7 @@ class PhoneCameraPhotoSource(
       onUnavailable(reason)
       return null
     }
-    return withContext(Dispatchers.Main) {
+    return captureLock.withLock { withContext(Dispatchers.Main) {
       val started = System.currentTimeMillis()
       _status.value = Status.OPENING
       _active.value = true
@@ -127,7 +133,7 @@ class PhoneCameraPhotoSource(
         analysisExecutor.shutdown()
         _active.value = false
       }
-    }
+    } }
   }
 
   /** Na hlavním vlákně: navázat kameru, zaostřit, počkat na QR nebo [PhoneCameraPolicy.FOCUS_MS], vyfotit. */
