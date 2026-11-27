@@ -243,6 +243,14 @@ fun SettingsScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -
       val voice by vm.voiceStatus.collectAsState()
       SetRow(voice, glyph = Glyph.Res(R.drawable.ic_act_graphic_eq), role = null)
       RowDivider()
+      val st by vm.settings.collectAsState()
+      SwitchRow(
+          "Hlas ElevenLabs (online)",
+          st.cloudVoice,
+          if (vm.cloudVoiceConfigured) "Přirozenější hlas pro věty bez nahrávky. Jen s demo účtem, jinak hlas telefonu."
+          else "V sestavení chybí klíč ElevenLabs – mluví hlas telefonu.",
+      ) { v -> vm.update { it.copy(cloudVoice = v) } }
+      RowDivider()
       SetRow(
           "Nastavení rozpoznávání řeči",
           glyph = Glyph.Res(R.drawable.ic_act_graphic_eq),

@@ -12,6 +12,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import cz.druheoci.core.VoiceText
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import cz.druheoci.core.Heard
@@ -86,10 +87,32 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
           _status.value = "Chybí český hlas. Nainstalujte ho v Nastavení → Převod textu na řeč."
           ttsReady.complete(false)
         } else {
-          _status.value = "Český hlas připraven."
+          val v = pickBestCzechVoice()
+          _status.value = if (v != null) "Český hlas připraven (${v.name})." else "Český hlas připraven."
           ttsReady.complete(true)
         }
       }
+
+  /**
+   * Nejlepší místní český hlas: nainstalovaný, bez sítě (síťové hlasy mají prodlevu a na pódiu nemusí být Wi-Fi),
+   * nejvyšší kvalita, pak nejnižší latence. Když žádný nevyhovuje, zůstane výchozí hlas jazyka.
+   */
+  private fun pickBestCzechVoice(): android.speech.tts.Voice? =
+      runCatching {
+            tts.voices
+                .orEmpty()
+                .filter { it.locale.language == "cs" && !it.isNetworkConnectionRequired }
+                .filterNot { TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED in it.features.orEmpty() }
+                .maxWithOrNull(compareBy<android.speech.tts.Voice> { it.quality }.thenByDescending { it.latency })
+                ?.also { v ->
+                  tts.voice = v
+                  Log.i(TAG, "hlas: místní ${v.name} (kvalita ${v.quality}, latence ${v.latency})")
+                }
+          }
+          .getOrNull()
+
+  /** Nahrávky a ElevenLabs (viz [RecordedVoice]); null = jen místní TTS. Nastavuje MainViewModel. */
+  @Volatile var recorded: RecordedVoice? = null
 
   init {
     tts.setOnUtteranceProgressListener(
@@ -256,10 +279,23 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
   }
 
   override suspend fun speak(text: String, slow: Boolean) {
-    if (!ttsReady.await()) return
+    val clips = recorded?.let { r -> runCatching { r.clipsFor(text) }.getOrNull() }
     ensureRoute()
     (warmUntil - System.currentTimeMillis()).takeIf { it > 0 }?.let { delay(it) }
-    tts.setSpeechRate(if (slow) 0.75f else 0.85f)
+    var rest = text
+    if (clips != null) {
+      val failed = recorded!!.play(clips, slow, usingSco)
+      if (failed < 0) return
+      rest = if (clips.size == 1) text else VoiceText.sentences(text).drop(failed).joinToString(" ")
+    }
+    speakLocal(rest, slow)
+  }
+
+  /** Místní TTS: tempo 1,0 (pomalu 0,8), věty zvlášť s krátkou pauzou mezi nimi. */
+  private suspend fun speakLocal(text: String, slow: Boolean) {
+    if (!ttsReady.await()) return
+    val sentences = VoiceText.sentences(text).ifEmpty { return }
+    tts.setSpeechRate(if (slow) 0.8f else 1.0f)
     tts.playSilentUtterance(150, TextToSpeech.QUEUE_ADD, null)
     val id = UUID.randomUUID().toString()
     suspendCancellableCoroutine { cont ->
@@ -268,7 +304,10 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
         pending.remove(id)
         tts.stop()
       }
-      tts.speak(text, TextToSpeech.QUEUE_ADD, Bundle(), id)
+      sentences.forEachIndexed { i, s ->
+        if (i > 0) tts.playSilentUtterance(SENTENCE_PAUSE_MS, TextToSpeech.QUEUE_ADD, null)
+        tts.speak(s, TextToSpeech.QUEUE_ADD, Bundle(), if (i == sentences.lastIndex) id else null)
+      }
     }
   }
 
@@ -532,6 +571,7 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
   companion object {
     private const val TAG = "Iris"
     private const val WARMUP_MS = 400L
+    private const val SENTENCE_PAUSE_MS = 220L
     private const val GOOGLE_APP = "com.google.android.googlequicksearchbox"
     private val CZECH = Locale.forLanguageTag("cs-CZ")
     private const val MAX_ATTEMPTS = 4

@@ -1,0 +1,111 @@
+Banka platbu odmítla.
+Brýle nejsou připojené, fotím telefonem.
+Brýle nejsou připojené.
+Brýle nepořídily fotku.
+Celkem sedm plateb.
+Chcete zavolat Lence?
+Dobře.
+Doporučuji neplatit.
+Dívám se.
+Děkuji, účet jsem nahlásila bance.
+Faktura nemá QR kód, údaje jsem přečetla z textu.
+Iris tento týden zastavila jednu podezřelou platbu.
+Iris tento týden zastavila tři podezřelé platby.
+Jeden americký dolar je teď za dvacet dvě korun padesát haléřů.
+Jedno euro je teď za dvacet čtyři korun třicet haléřů.
+Jméno odpovídá účtu.
+Majitele účtu ověřila banka.
+Malá platba známému příjemci, potvrzeno hlasem.
+Minulý měsíc jste za jídlo utratila čtyři tisíce osm set třicet devět korun padesát haléřů.
+Můžete se mě zeptat třeba: kolik mám na účtu, kolik jsem minulý měsíc utratila za jídlo, co jsem naposledy platila, jestli přišel důchod, co mě čeká k zaplacení, nebo kde je nejbližší bankomat.
+Můžete se zeptat třeba: kolik mám na účtu, kolik jsem minulý měsíc utratila za jídlo, nebo co jsem naposledy platila.
+Na QR kódu je uvedeno Energie Plus, ale účet patří někomu jinému.
+Na QR kódu je uvedeno Energie Praha, ale účet patří někomu jinému.
+Na QR kódu je uvedeno Instalatér Novák, ale účet patří někomu jinému.
+Na QR kódu je uvedeno Nadační fond Evy Matějkové, ale účet patří někomu jinému.
+Na QR kódu je uvedeno O2, ale účet patří někomu jinému.
+Na QR kódu je uvedeno Parkování Praha, ale účet patří někomu jinému.
+Na QR kódu je uvedeno jméno Energie Plus, banka ho ale neověřuje.
+Na QR kódu je uvedeno jméno Energie Praha, banka ho ale neověřuje.
+Na QR kódu je uvedeno jméno Instalatér Novák, banka ho ale neověřuje.
+Na QR kódu je uvedeno jméno Nadační fond Evy Matějkové, banka ho ale neověřuje.
+Na QR kódu je uvedeno jméno O2, banka ho ale neověřuje.
+Na QR kódu je uvedeno jméno Parkování Praha, banka ho ale neověřuje.
+Na co se chcete zeptat?
+Na účtu máte dvacet tři tisíc čtyři sta korun.
+Na účtu nemáte na tuto platbu dost peněz.
+Najdete to v Georgi.
+Nejbližší bankomat pro nevidomé je asi dvě stě padesát metrů, Brandejsovo náměstí 496/8, Praha 6.
+Nejvíc Albert, tisíc osmdesát devět korun.
+Nejvíc Benzina, tisíc dvě stě padesát korun.
+Nejvíc Nájem, devět tisíc osm set korun.
+Nerozuměla jsem.
+Nevím, kde jste.
+Nic jsem nenašla.
+Nic jsem nezaplatila.
+Nic se nezaplatilo.
+Něco se pokazilo.
+Odpovězte prosím tlačítkem v telefonu.
+Opravdu zaplatit znovu?
+Opravdu zaplatit?
+Otevřeno nonstop.
+Platba dvanáct tisíc korun.
+Platba nebyla potvrzena.
+Platba osmdesát korun.
+Platba pět set korun na transparentní účet Nadační fond Evy Matějkové.
+Platba pět set korun.
+Platba tisíc dvě stě čtyřicet devět korun pro O2.
+Platba tisíc dvě stě čtyřicet devět korun.
+Platba tři tisíce dvě stě korun.
+Platba tři tisíce pět set korun na účet, kterému jste ještě neplatila.
+Platba tři tisíce pět set korun.
+Platba zrušena.
+Po tónu řekněte ano.
+Podržte papír blíž, asi na délku dlaně.
+Podívejte se na QR kód, nebo se zeptejte.
+Poslouchám.
+Potvrďte prosím platbu v Georgi.
+Povolte prosím polohu.
+Pozor.
+Přehled účtu teď není k dispozici.
+Překročen denní limit.
+Přiložte prst k telefonu.
+Připojte je v aplikaci, nebo použijte kameru telefonu.
+QR kód neobsahuje částku.
+QR kód nevidím.
+Splatnost 10. 12.
+Tento QR kód je poškozený.
+Tohle je dvanáct tisíc korun.
+Tohle není platební QR kód.
+Tomu nerozumím.
+Tomuto účtu jste nikdy neplatila a jiní klienti ho nahlásili jako podvodný.
+Tomuto účtu obvykle platíte kolem tisíc dvě stě pět korun.
+Tomuto účtu platíte každý měsíc.
+Třeba kolik mám na účtu, co jsem naposledy platila, nebo kde je bankomat.
+Uvidíte tam stejnou částku.
+V okolí jsem žádný bankomat nenašla.
+Variabilní symbol dva nula dva šest jeden jeden dva pět.
+Variabilní symbol dva šest jeden jeden dva nula dva šest nula jeden.
+Variabilní symbol dva šest jeden jeden.
+Variabilní symbol osm osm nula nula jeden jeden.
+Volám Lence.
+Vytáhněte telefon a přiložte prst.
+Vyzkoušíme hlas.
+Zaplaceno.
+Zaplatit?
+Zaplaťte prosím v Georgi.
+Zeptejte se, kolik máte na účtu, kolik jste tento měsíc utratila, nebo kde je bankomat.
+Zkuste to prosím znovu.
+Zpráva: Dar.
+Zpráva: Oprava kohoutku.
+Zpráva: Parkovné.
+Zpráva: Vyúčtování elektřiny 2026.
+Zpráva: Vyúčtování listopad.
+Účet končí devět čtyři dva dva.
+Účet končí dva dva tři tři.
+Účet končí nula nula jeden jeden.
+Účet končí sedm osm devět nula.
+Účet končí sedm sedm osm osm.
+Účet končí čtyři osm dva jeden.
+Řekněte prosím jen ano, nebo ne.
+Ťukněte a zkuste to znovu.

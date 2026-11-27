@@ -17,3 +17,15 @@ dependencies {
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
 }
+
+// Seznam vět pro nahrávky hlasu → tools/voice/phrases.txt (viz tools/voice/README.md).
+tasks.register<Test>("exportVoicePhrases") {
+  description = "Zapíše věty demo scénářů do tools/voice/phrases.txt"
+  group = "iris"
+  testClassesDirs = sourceSets["test"].output.classesDirs
+  classpath = sourceSets["test"].runtimeClasspath
+  filter { includeTestsMatching("cz.druheoci.core.VoicePhrasesExport") }
+  systemProperty("iris.phrases.dir", rootProject.file("tools/voice").absolutePath)
+  outputs.upToDateWhen { false }
+  testLogging { showStandardStreams = true }
+}
