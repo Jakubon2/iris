@@ -33,6 +33,8 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -223,9 +225,10 @@ fun HomeScreen(
             style = MaterialTheme.typography.displayMedium,
             modifier = Modifier.semantics { heading() },
         )
-        Text("Iris hlídá vaše platby.", style = MaterialTheme.typography.bodyLarge, color = LocalSemantic.current.muted)
+        DaySummaryLine(vm)
       }
       StatusRow(vm, onCsasLogin, onOpenSettings)
+      GlassesBanner(vm, callbacks)
       SampleModeBanner(vm, compact = interacting)
 
       IrisCard(
@@ -241,8 +244,6 @@ fun HomeScreen(
           contactDative = profile.contactDative,
           feminine = profile.feminine,
       )
-      GlassesFixRow(vm, callbacks)
-      DaySummaryLine(vm)
 
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         IrisSecondary("Zeptat se banky", vm::askBank, Modifier.weight(1f), compact = true)
@@ -258,102 +259,128 @@ fun HomeScreen(
   }
 }
 
-/**
- * Stav brýlí – na Domů jen jednou, v kartě Iris (tečka + krátký text).
- * Co s tím dělat (aktualizace, propojení) je v [GlassesFixRow] pod kartou.
- */
+/** Zdroj fotky vpravo nahoře v kartě Iris (návrh: brýle „Ray-Ban Meta“, jinak „Kamera telefonu“). */
 @Composable
-private fun glassesStatus(vm: MainViewModel): Pair<String, Health> {
+private fun glassesLabel(vm: MainViewModel): String {
   val settings by vm.settings.collectAsState()
   val glasses by vm.glasses.state.collectAsState()
-  if (vm.practiceActive.collectAsState().value) return "Cvičení" to Health.OK
+  if (vm.practiceActive.collectAsState().value) return "Cvičení"
   return when (settings.camera) {
     CameraMode.GLASSES ->
         when (glasses) {
-          GlassesState.READY -> "Brýle připojené" to Health.OK
-          GlassesState.CONNECTING, GlassesState.REGISTERING -> "Připojuji brýle…" to Health.BUSY
-          else -> "Brýle nepřipojené – fotím telefonem" to Health.PROBLEM
+          GlassesState.READY -> "Ray-Ban Meta"
+          GlassesState.CONNECTING, GlassesState.REGISTERING -> "Připojuji brýle…"
+          else -> "Kamera telefonu"
         }
-    CameraMode.MOCK_GLASSES -> "Simulované brýle" to Health.OK
-    CameraMode.PHONE_CAMERA -> "Fotím kamerou telefonu" to Health.OFF
-    CameraMode.PHONE_SAMPLE -> "Ukázkový režim" to Health.OFF
+    CameraMode.MOCK_GLASSES -> "Simulované brýle"
+    CameraMode.PHONE_CAMERA -> "Kamera telefonu"
+    CameraMode.PHONE_SAMPLE -> "Ukázkový režim"
   }
 }
 
-/** Řádek stavu brýlí uvnitř karty Iris (tmavá plocha). */
+/** Fotí se teď telefonem (brýle nejsou připravené nebo jsou vypnuté v Nastavení)? */
 @Composable
-private fun GlassesStatusLine(vm: MainViewModel) {
+private fun photosByPhone(vm: MainViewModel): Boolean {
+  val settings by vm.settings.collectAsState()
+  val glasses by vm.glasses.state.collectAsState()
+  if (vm.practiceActive.collectAsState().value) return false
+  return settings.camera == CameraMode.PHONE_CAMERA || settings.camera == CameraMode.GLASSES && glasses != GlassesState.READY
+}
+
+/**
+ * Zdroj fotky vpravo nahoře v kartě Iris: ikona + [glassesLabel]. Váha 1 jako stav vlevo – při velkém
+ * písmu se zalomí popisek, ne slovo „Připravená“.
+ */
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.GlassesSource(vm: MainViewModel) {
   val s = LocalSemantic.current
-  // Ukázkový režim hlásí už červený pruh nad kartou – podruhé ho neopakovat.
-  if (vm.settings.collectAsState().value.camera == CameraMode.PHONE_SAMPLE && !vm.practiceActive.collectAsState().value) return
-  val (label, health) = glassesStatus(vm)
-  val dot =
-      when (health) {
-        Health.OK -> s.accent
-        Health.PROBLEM -> cz.druheoci.ui.theme.Iris.AmberOnDark
-        Health.BUSY, Health.OFF -> s.mutedOnInverse
-      }
-  Row(
-      Modifier.semantics(mergeDescendants = true) {},
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
-  ) {
-    Box(Modifier.size(8.dp).background(dot, CircleShape))
-    Text(label, style = MaterialTheme.typography.bodyMedium, color = s.mutedOnInverse)
+  val phone = photosByPhone(vm)
+  Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+    Icon(
+        androidx.compose.ui.res.painterResource(if (phone) cz.druheoci.R.drawable.ic_act_smartphone else cz.druheoci.R.drawable.ic_act_glasses),
+        contentDescription = null,
+        tint = s.mutedOnInverse,
+        modifier = Modifier.padding(end = 6.dp).size(18.dp),
+    )
+    Text(glassesLabel(vm), style = MaterialTheme.typography.bodyMedium, color = s.mutedOnInverse, modifier = Modifier.weight(1f, fill = false))
   }
 }
 
 /**
- * Jediné místo, kde Domů žádá zásah kvůli brýlím: nenápadný řádek pod kartou s malým
- * sekundárním tlačítkem. Hlavní akce „Podívat se“ zůstává největším prvkem obrazovky.
+ * Problém s brýlemi – na Domů jediné místo (návrh `.banner.warn`, 02-tok-platby „brýle nepřipojené“):
+ * jantarový podklad, ikona, krátký nadpis a věta, akce jako textový odkaz (žádné velké oranžové tlačítko).
+ * Hlavní akce „Podívat se“ v kartě Iris zůstává největším prvkem obrazovky.
  */
 @Composable
-private fun GlassesFixRow(vm: MainViewModel, callbacks: AppCallbacks) {
+private fun GlassesBanner(vm: MainViewModel, callbacks: AppCallbacks) {
   val settings by vm.settings.collectAsState()
   val issue by vm.glassesIssue.collectAsState()
   val current = issue ?: return
   if (settings.camera != CameraMode.GLASSES && settings.camera != CameraMode.MOCK_GLASSES) return
-  val (text, action) =
+  GlassesIssueBanner(current) { callbacks.fixGlasses(current) }
+}
+
+@Composable
+internal fun GlassesIssueBanner(current: GlassesIssue, onFix: () -> Unit) {
+  data class B(val title: String, val body: String, val action: String?, val retry: Boolean = false)
+  val b =
       when (current) {
-        GlassesIssue.APP_UPDATE_REQUIRED -> "Brýle potřebují aktualizovat aplikaci." to "Aktualizovat"
-        GlassesIssue.FIRMWARE_UPDATE_REQUIRED -> "Brýle potřebují aktualizovat software." to "Aktualizovat"
-        GlassesIssue.NOT_REGISTERED -> "Brýle nejsou propojené s aplikací." to "Propojit"
-        GlassesIssue.NO_PERMISSION -> "Chybí přístup ke kameře brýlí." to "Povolit"
-        GlassesIssue.NOT_CONNECTED -> "Zapněte a nasaďte brýle, zkontrolujte Bluetooth." to "Zkusit znovu"
-        GlassesIssue.THERMAL -> "Brýle jsou přehřáté, nechte je vychladnout." to null
-        GlassesIssue.BATTERY_LOW -> "Brýle mají slabou baterii." to null
+        GlassesIssue.NOT_CONNECTED -> B("Brýle nepřipojené", "Zapněte je, nasaďte a zkontrolujte Bluetooth. Zkouším se připojit.", "Zkusit znovu", retry = true)
+        GlassesIssue.NOT_REGISTERED -> B("Brýle nepropojené", "Propojte je s aplikací v Meta AI.", "Propojit v Meta AI")
+        GlassesIssue.NO_PERMISSION -> B("Chybí přístup ke kameře brýlí", "Povolte ho v Meta AI.", "Povolit kameru")
+        GlassesIssue.APP_UPDATE_REQUIRED -> B("Brýle potřebují aktualizaci", "Aktualizace aplikace v brýlích se otevře v Meta AI.", "Aktualizovat")
+        GlassesIssue.FIRMWARE_UPDATE_REQUIRED -> B("Brýle potřebují aktualizaci", "Software brýlí je potřeba aktualizovat.", "Aktualizovat")
+        GlassesIssue.THERMAL -> B("Brýle jsou přehřáté", "Nechte je chvíli vychladnout.", null)
+        GlassesIssue.BATTERY_LOW -> B("Brýle mají slabou baterii", "Dejte je nabít do pouzdra.", null)
       }
   val s = LocalSemantic.current
   Row(
-      Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-      verticalAlignment = Alignment.CenterVertically,
+      Modifier.fillMaxWidth()
+          .background(s.warnContainer, MaterialTheme.shapes.medium)
+          .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = if (b.action != null) 4.dp else 14.dp),
       horizontalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-    Icon(Icons.Outlined.Warning, contentDescription = null, tint = s.warn, modifier = Modifier.size(20.dp))
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
-    action?.let {
-      androidx.compose.material3.OutlinedButton(
-          onClick = { callbacks.fixGlasses(current) },
-          modifier = Modifier.defaultMinSize(minHeight = 56.dp),
-          shape = MaterialTheme.shapes.small,
-          border = androidx.compose.foundation.BorderStroke(1.dp, s.line),
-          colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground),
-      ) {
-        Text(it, style = MaterialTheme.typography.labelLarge)
+    val bt = current == GlassesIssue.NOT_CONNECTED || current == GlassesIssue.NOT_REGISTERED
+    Icon(
+        if (bt) androidx.compose.ui.res.painterResource(cz.druheoci.R.drawable.ic_act_bluetooth_off)
+        else androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Outlined.Warning),
+        contentDescription = null,
+        tint = s.warn,
+        modifier = Modifier.size(22.dp),
+    )
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+      Text(b.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.semantics { heading() })
+      Text(b.body, style = MaterialTheme.typography.bodyMedium, color = s.muted)
+      b.action?.let { label ->
+        Row(
+            Modifier.defaultMinSize(minHeight = 56.dp)
+                .clip(MaterialTheme.shapes.small)
+                .clickable(role = Role.Button, onClick = onFix),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+          Icon(
+              if (b.retry) Icons.Outlined.Refresh else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+              contentDescription = null,
+              tint = s.muted,
+              modifier = Modifier.size(18.dp),
+          )
+        }
       }
     }
   }
 }
 
-/** Souhrn dne jednou větou (z Přehledu, bez zůstatku účtu). */
+/** Souhrn dne pod pozdravem (z Přehledu, bez zůstatku účtu). */
 @Composable
 private fun DaySummaryLine(vm: MainViewModel) {
   val events by vm.historyStore.events.collectAsState()
+  val day = cz.druheoci.history.DaySummary.sentence(events)
   Text(
-      cz.druheoci.history.DaySummary.sentence(events),
+      if (day == "Dnes zatím nic.") "Iris hlídá vaše platby. $day" else day,
       style = MaterialTheme.typography.bodyLarge,
-      color = MaterialTheme.colorScheme.onBackground,
-      modifier = Modifier.padding(horizontal = 4.dp),
+      color = LocalSemantic.current.muted,
   )
 }
 
@@ -383,6 +410,8 @@ private fun IrisCard(
         listening -> Triple("Poslouchám", "Mluvte teď", partial?.takeIf { it.isNotBlank() }?.let { "„$it“" } ?: "Zeptejte se, nebo řekněte ano či ne.")
         preparing -> Triple("Moment", "Chvilku, zapínám mikrofon…", "Počkejte na tón.")
         voiceError != null -> Triple("Neslyšela jsem", "Zkuste to prosím znovu", voiceError)
+        state is FlowState.Idle && !running && photosByPhone(vm) ->
+            Triple("Připravená", "Namiřte telefon na platbu a klepněte na Podívat se.", "Do té doby fotím kamerou telefonu.")
         state is FlowState.Idle && !running ->
             Triple("Připravená", "Ťukněte na brýle a podívejte se na platbu.", "Podívejte se na QR kód, fakturu nebo dopis, nebo se rovnou na něco zeptejte.")
         state is FlowState.BankAnswer -> Triple("Odpověď banky", state.text, "Zdroj: ${state.sourceLabel}")
@@ -410,6 +439,7 @@ private fun IrisCard(
         Box(Modifier.size(9.dp).background(glow, CircleShape))
       }
       Text(status, style = MaterialTheme.typography.titleMedium, color = s.onInverse, modifier = Modifier.padding(start = 8.dp).weight(1f))
+      GlassesSource(vm)
     }
     Text(title, style = MaterialTheme.typography.headlineMedium, color = s.onInverse)
     body?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = s.mutedOnInverse) }
@@ -425,10 +455,10 @@ private fun IrisCard(
           shape = MaterialTheme.shapes.small,
           colors = ButtonDefaults.buttonColors(containerColor = s.accent, contentColor = s.onAccent),
       ) {
+        Icon(androidx.compose.ui.res.painterResource(cz.druheoci.R.drawable.ic_act_photo_camera), contentDescription = null, modifier = Modifier.padding(end = 10.dp).size(24.dp))
         Text("Podívat se", style = MaterialTheme.typography.labelLarge.copy(fontSize = MaterialTheme.typography.titleLarge.fontSize))
       }
     }
-    GlassesStatusLine(vm)
   }
 }
 
@@ -561,7 +591,7 @@ private fun StatusRow(vm: MainViewModel, onCsasLogin: () -> Unit, onOpenSettings
       horizontalArrangement = Arrangement.spacedBy(8.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
-    // Vše v pořádku = žádné čipy. Brýle tu nejsou: jejich stav je jen v kartě Iris, zásah v GlassesFixRow.
+    // Vše v pořádku = žádné čipy. Brýle tu nejsou: problém ukazuje jen GlassesBanner, zdroj fotky karta Iris.
     if (vHealth != Health.OK) StatusChip(null, vLabel, vHealth, onOpenSettings)
     if (bHealth != Health.OK && bHealth != Health.OFF) StatusChip(Icons.Filled.AccountBox, bLabel, bHealth) { if (vm.csas != null && !loggedIn) onCsasLogin() else onOpenSettings() }
   }
