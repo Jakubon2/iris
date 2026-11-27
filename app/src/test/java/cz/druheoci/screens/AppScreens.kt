@@ -45,7 +45,7 @@ abstract class AppScreens(private val variant: String) {
   }
 
   private fun show(vm: MainViewModel) {
-    rule.setContent { MainScreen(vm, fakeCallbacks()) }
+    rule.setShotContent { MainScreen(vm, fakeCallbacks()) }
     rule.waitForIdle()
   }
 

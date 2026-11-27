@@ -12,6 +12,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import cz.druheoci.flow.MainViewModel
 import cz.druheoci.glasses.GlassesIssue
 import cz.druheoci.ui.AppCallbacks
+import cz.druheoci.ui.LocalReduceMotion
 import cz.druheoci.ui.theme.IrisTheme
 import java.time.Duration
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,10 +42,17 @@ fun fakeCallbacks(): AppCallbacks =
 @Composable
 fun Themed(fontScale: Float = 1f, dark: Boolean? = null, content: @Composable () -> Unit) {
   val d = LocalDensity.current
-  CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) {
+  CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale), LocalReduceMotion provides true) {
     if (dark == null) IrisTheme { content() } else IrisTheme(dark = dark) { content() }
   }
 }
+
+/**
+ * Obsah snímku bez pohybu (LocalReduceMotion): kruhy, vlna a přechody v klidové poloze, žádné smyčky,
+ * takže Roborazzi snímky jsou deterministické (koncové stavy).
+ */
+fun ComposeContentTestRule.setShotContent(content: @Composable () -> Unit) =
+    setContent { CompositionLocalProvider(LocalReduceMotion provides true) { content() } }
 
 fun idle(ms: Long = 0) {
   if (ms > 0) ShadowLooper.idleMainLooper(ms, java.util.concurrent.TimeUnit.MILLISECONDS) else ShadowLooper.idleMainLooper()
