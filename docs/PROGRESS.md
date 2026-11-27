@@ -4,6 +4,8 @@ Záznam toho, co se dělalo, zatímco byl tým pryč. Nejnovější nahoře.
 
 ## Pá 27. 11. – noc
 
+- **APK v29** (`iris-v29.apk`, sha256 začíná `1c88ac648a88e2c8`, commit `f06f8f9` +neuložené změny) – fix: obrazovka rozhodnutí pozná nesedící jméno i podle nového znění (FAKE_ENERGY neukáže důvody nahlášeného účtu)
+
 - **APK v28** (`iris-v28.apk`, sha256 začíná `700550fadf69c0a3`, commit `08a9a81` +neuložené změny) – ui: vždy světlý vzhled (systémový tmavý režim se nepřebírá), světlé systémové lišty
 
 - **APK v27** (`iris-v27.apk`, sha256 začíná `88f66575c1edf268`, commit `4052185` +neuložené změny) – fix: pád při startu (questionRouter deklarovaný až za prvním buildFlow)

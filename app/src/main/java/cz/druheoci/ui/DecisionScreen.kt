@@ -229,7 +229,7 @@ private fun decisionOf(state: FlowState, lastRisk: RiskAssessment?, contact: Str
   // Warned nenese riziko; když se posouzení nezachytilo, poznáme důvod z věty, kterou Iris řekla.
   val warnedFallback =
       RiskAssessment(
-          level = if (captions.any { "patří někomu jinému" in it.text }) RiskLevel.NAME_MISMATCH else RiskLevel.REPORTED,
+          level = if (captions.any { "patří někomu jinému" in it.text || "majitele účtu nesedí" in it.text }) RiskLevel.NAME_MISMATCH else RiskLevel.REPORTED,
           lastPaid = null,
           typicalAmountMinor = null,
           paidMonthly = false,
