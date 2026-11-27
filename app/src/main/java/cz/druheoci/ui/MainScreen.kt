@@ -389,6 +389,7 @@ private fun RecentRow(e: cz.druheoci.history.HistoryEvent) {
         cz.druheoci.history.EventType.UNUSUAL -> "Upozornění" to s.warn
         cz.druheoci.history.EventType.CANCELLED -> "Zrušeno" to s.muted
         cz.druheoci.history.EventType.BANK_QUESTION -> "Dotaz" to s.muted
+        cz.druheoci.history.EventType.SCAM_TEXT -> "Podezřelá zpráva" to s.warn
       }
   val icon =
       when (e.type) {
