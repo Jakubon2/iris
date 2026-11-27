@@ -430,6 +430,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     launchInteraction { it.smart() }
   }
 
+  /**
+   * Příchozí SMS (sms/SmsScamReceiver): LinkGuard offline v telefonu, varovat jen u podezřelé zprávy.
+   * Probíhající platbu ani otázku nepřerušit – počkat, až doběhne (nejvýš minutu). Obsah SMS se neloguje.
+   */
+  fun onIncomingSms(text: String) {
+    val verdict = runCatching { _flow.value.checkText(text) }.getOrNull() ?: return
+    Log.i(TAG, "SMS: ${if (verdict.suspicious) "podezřelá ${verdict.reasons}" else "bez varování"}")
+    if (!verdict.suspicious) return
+    safeScope.launch {
+      kotlinx.coroutines.withTimeoutOrNull(60_000) { while (job?.isActive == true) kotlinx.coroutines.delay(500) }
+      if (job?.isActive == true) return@launch
+      launchInteraction { it.warnIncomingText(verdict) }
+    }
+  }
+
   /** Dvojí ťuknutí: během otázky „Zaplatit?“ = zopakuj, mimo interakci = zeptat se banky (jen poslech). */
   fun onDoubleTap() {
     Log.i(TAG, "dvojí ťuknutí")

@@ -233,6 +233,21 @@ class PaymentFlow(
     }
   }
 
+  /** Příchozí SMS (app/.../sms/): jen posouzení, nic neříká. Varovat pak přes [warnIncomingText]. */
+  fun checkText(text: String): TextVerdict = LinkGuard.check(text, scamScorer)
+
+  /** Podezřelá příchozí SMS: „Právě vám přišla zpráva.“ + varování a nabídka zavolat. Nikdy nevede k platbě. */
+  suspend fun warnIncomingText(verdict: TextVerdict) = interaction {
+    try {
+      say(phrases.incomingSms)
+      warnScamText(verdict)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      onError("sms", e)
+    }
+  }
+
   private suspend fun interaction(block: suspend () -> Unit) {
     activeJob = coroutineContext[Job]
     _captions.value = emptyList()

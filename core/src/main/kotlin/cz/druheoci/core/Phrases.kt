@@ -180,6 +180,9 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
     return "Pozor, tahle zpráva vypadá jako podvod. $why Na odkaz neklikejte a nic nevyplňujte.$way"
   }
 
+  /** Úvod k varování u příchozí SMS (bez ťuknutí – uživatel neví, o čem je řeč). */
+  val incomingSms = "Právě vám přišla zpráva."
+
   /** Text s odkazem, na kterém LinkGuard nic nenašel. Nikdy „je to bezpečné“. */
   val textNothingSuspicious = "Nenašla jsem v tom nic podezřelého. Přesto na odkazy ve zprávách raději neklikejte."
   // --- konec Poppy ---

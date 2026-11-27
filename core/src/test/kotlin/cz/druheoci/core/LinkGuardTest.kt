@@ -205,6 +205,21 @@ class LinkGuardTest {
   }
 
   @Test
+  fun `prichozi SMS - podezrela varuje s uvodem, bezna se jen posoudi`() = runTest {
+    val v = Voice(null)
+    val f = flow(v, null)
+    val ok = f.checkText(legit[0])
+    assertFalse(ok.suspicious)
+    assertEquals(FlowState.Idle, f.state.value, "posouzení samo nic neříká")
+    val bad = f.checkText(scams[3])
+    assertTrue(bad.suspicious)
+    f.warnIncomingText(bad)
+    assertEquals("Právě vám přišla zpráva.", v.spoken.first())
+    assertTrue(v.spoken[1].startsWith("Pozor, tahle zpráva"), v.spoken.toString())
+    assertIs<FlowState.ScamText>(f.state.value)
+  }
+
+  @Test
   fun `tok - otazka na banku bez fotky textu funguje dal`() = runTest {
     val f = flow(Voice("kolik mám na účtu"), "Mila babi, prijedeme v nedeli.")
     f.smart()
