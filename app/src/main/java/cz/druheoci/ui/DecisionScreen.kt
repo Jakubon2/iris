@@ -446,6 +446,17 @@ fun DecisionScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+      // Po varování (červené hero) Iris hned říká „Chcete zavolat …?“ – tlačítka musí být vidět bez posouvání,
+      // proto jdou na začátek listu; důvody a bublina až pod nimi (u ostatních stavů pořadí podle specu §7).
+      val actionsFirst = d.hue == Hue.RED
+      // Po varování před SMS / hovorem Iris čeká na „Chcete zavolat…?“ stejně jako po zastavené platbě (audit #57).
+      val awaitsAnswer =
+          state is FlowState.Asking || state is FlowState.Warned || state is FlowState.ScamCall ||
+              (state is FlowState.ScamText && state.verdict.suspicious)
+      if (actionsFirst) {
+        Actions(state, contactDative, onAnswer, onCall, onReport, onSms, onClose)
+        if (listening && awaitsAnswer) Listening(state)
+      }
       // Věta z hlavičky (verdict) se v listu neopakuje.
       val sheetReasons = if (d.verdict != null) d.reasons.drop(1) else d.reasons
       if (sheetReasons.isNotEmpty()) {
@@ -475,22 +486,24 @@ fun DecisionScreen(
         }
       }
       said?.let { IrisSays(it) }
-      Actions(state, contactDative, onAnswer, onCall, onReport, onSms, onClose)
-      // Po varování před SMS / hovorem Iris čeká na „Chcete zavolat…?“ stejně jako po zastavené platbě (audit #57).
-      val awaitsAnswer =
-          state is FlowState.Asking || state is FlowState.Warned || state is FlowState.ScamCall ||
-              (state is FlowState.ScamText && state.verdict.suspicious)
-      if (listening && awaitsAnswer) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-          Waveform(MaterialTheme.colorScheme.onBackground, Modifier.size(width = 40.dp, height = 24.dp), animated = true)
-          Text(
-              if (state is FlowState.Asking) "Poslouchám. Stačí říct „ano“ nebo „ne“." else "Poslouchám.",
-              style = MaterialTheme.typography.bodyMedium,
-              color = s.muted,
-          )
-        }
+      if (!actionsFirst) {
+        Actions(state, contactDative, onAnswer, onCall, onReport, onSms, onClose)
+        if (listening && awaitsAnswer) Listening(state)
       }
     }
+  }
+}
+
+/** Řádek „Poslouchám.“ s vlnou, když Iris čeká na odpověď hlasem. */
+@Composable
+private fun Listening(state: FlowState) {
+  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Waveform(MaterialTheme.colorScheme.onBackground, Modifier.size(width = 40.dp, height = 24.dp), animated = true)
+    Text(
+        if (state is FlowState.Asking) "Poslouchám. Stačí říct „ano“ nebo „ne“." else "Poslouchám.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = LocalSemantic.current.muted,
+    )
   }
 }
 
