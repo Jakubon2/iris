@@ -344,8 +344,8 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
           }
           is Outcome.Failure -> {
             val partial = _partialText.value
-            if (outcome.code == SpeechRecognizer.ERROR_NO_MATCH && !partial.isNullOrBlank()) {
-              Log.i(TAG, "rozpoznávání: NO_MATCH, ale průběžně zachyceno – použiji přepis")
+            if ((outcome.code == SpeechRecognizer.ERROR_NO_MATCH || outcome.code in NETWORK_ERRORS) && !partial.isNullOrBlank()) {
+              Log.i(TAG, "rozpoznávání: ${errorName(outcome.code)}, ale průběžně zachyceno – použiji přepis")
               _listenState.value = ListenState.HEARD
               return IntentClassifier.classify(listOf(partial))
             }
@@ -359,7 +359,12 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
               // Další služba z plánu (jazyková chyba = tahle služba češtinu neumí); když už žádná není,
               // jazyková chyba je konečná, jiné rané chyby zkusíme na stejné službě znovu.
               val langError = outcome.code == ERR_LANGUAGE_NOT_SUPPORTED || outcome.code == ERR_LANGUAGE_UNAVAILABLE
-              if (planIndex + 1 < plan.size) planIndex++ else if (langError) return finalFailure(outcome)
+              // Chyba sítě (slabá Wi-Fi): rovnou offline rozpoznávání, ne další online služba (audit #31).
+              val offline = plan.indexOfFirst { it.preferOffline }
+              if (outcome.code in NETWORK_ERRORS && offline > planIndex) {
+                Log.i(TAG, "rozpoznávání: chyba sítě → zkouším offline rozpoznávání")
+                planIndex = offline
+              } else if (planIndex + 1 < plan.size) planIndex++ else if (langError) return finalFailure(outcome)
               config = plan[planIndex]
               attempt++
               continue
@@ -602,7 +607,12 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
             SpeechRecognizer.ERROR_RECOGNIZER_BUSY,
             ERR_SERVER_DISCONNECTED,
             SpeechRecognizer.ERROR_AUDIO,
+            SpeechRecognizer.ERROR_NETWORK,
+            SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
+            SpeechRecognizer.ERROR_SERVER,
         )
+    private val NETWORK_ERRORS =
+        setOf(SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT, SpeechRecognizer.ERROR_SERVER, ERR_SERVER_DISCONNECTED)
 
     fun errorName(code: Int): String =
         when (code) {

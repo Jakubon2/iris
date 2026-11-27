@@ -1002,19 +1002,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   private fun lastUserWords(): String? =
       _flow.value.captions.value.lastOrNull { it.speaker == cz.druheoci.core.Speaker.USER }?.text?.trim()?.takeIf { it.isNotEmpty() }
 
+  /** Poslední posouzená platba pro Aktivitu (důvod u PAID, zrušení u Cancelled). */
+  private fun rememberAssessment(request: PaymentRequest, risk: cz.druheoci.core.RiskAssessment) {
+    lastRequest = request
+    lastRisk = risk.level
+    lastAssessment = risk
+    attemptKind =
+        if (risk.level == RiskLevel.REPORTED || risk.level == RiskLevel.NAME_MISMATCH) cz.druheoci.stats.AttemptKind.WARNING
+        else cz.druheoci.stats.AttemptKind.PAYMENT
+  }
+
   private fun onFlowState(st: FlowState) {
     // Cvičení nic nezapisuje: zůstatek, Aktivita ani upozornění blízké osobě.
     if (inPractice) return
     val p = profile.value
     when (st) {
-      is FlowState.Assessed -> {
-        lastRequest = st.request
-        lastRisk = st.risk.level
-        lastAssessment = st.risk
-        attemptKind =
-            if (st.risk.level == RiskLevel.REPORTED || st.risk.level == RiskLevel.NAME_MISMATCH) cz.druheoci.stats.AttemptKind.WARNING
-            else cz.druheoci.stats.AttemptKind.PAYMENT
-      }
+      // Assessed je krátký a sběrač ho může přeskočit (StateFlow slučuje hodnoty) – Asking nese totéž (audit #35).
+      is FlowState.Assessed -> rememberAssessment(st.request, st.risk)
+      is FlowState.Asking -> rememberAssessment(st.request, st.risk)
       is FlowState.Done -> {
         ledger.record(st.request)
         event(EventType.PAID, st.request)

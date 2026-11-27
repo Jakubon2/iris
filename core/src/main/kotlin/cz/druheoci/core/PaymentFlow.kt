@@ -29,7 +29,10 @@ sealed interface FlowState {
 
   data class Assessed(val request: PaymentRequest, val risk: RiskAssessment) : FlowState
 
-  /** Čeká na odpověď. buttonsOnly = hlasu jsme dvakrát nerozuměli, rozhodují tlačítka. */
+  /**
+   * Čeká na odpověď. buttonsOnly = hlasu jsme dvakrát nerozuměli, obrazovka zdůrazní tlačítka.
+   * Hlas se ale poslouchá dál (audit #4) – rozhoduje, co přijde dřív.
+   */
   data class Asking(val request: PaymentRequest, val risk: RiskAssessment, val buttonsOnly: Boolean) : FlowState
 
   data class AwaitingBiometric(val request: PaymentRequest) : FlowState
@@ -44,8 +47,11 @@ sealed interface FlowState {
   /** Strážce zastavil platbu (nahlášený účet). Nikdy nevede k platbě. Čeká se na „Chcete zavolat…?“. */
   data class Warned(val request: PaymentRequest) : FlowState
 
-  /** Po varování uživatel chtěl zavolat blízké osobě (name = 3. pád, např. „Lence“). */
-  data class CallingContact(val name: String) : FlowState
+  /**
+   * Po varování uživatel chtěl zavolat blízké osobě (name = 3. pád, např. „Lence“).
+   * after = po jakém varování (projektor: u SMS a hovoru nebyla žádná platba).
+   */
+  data class CallingContact(val name: String, val after: WarningKind = WarningKind.PAYMENT) : FlowState
 
   /** Uživatel nahlásil účet jako podvodný. */
   data class Reported(val request: PaymentRequest) : FlowState
@@ -68,6 +74,9 @@ sealed interface FlowState {
 }
 
 enum class Speaker { APP, USER }
+
+/** Po jakém varování Iris nabízí zavolat blízké osobě. */
+enum class WarningKind { PAYMENT, SCAM_TEXT, SCAM_CALL }
 
 /** Řádek titulků pro demo režim na projektoru. */
 data class CaptionLine(val speaker: Speaker, val text: String, val warning: Boolean = false)
@@ -428,9 +437,10 @@ class PaymentFlow(
       if (voice.switchesAudioRoute) photoJob.join()
       val listening = async { runCatching { voice.listen(smartListenMs) }.getOrNull() }
       // Žádné dlouhé ticho: když uživatel nic neřekl a fotka ještě není, ozvat se („Moment, dívám se.“).
+      val workingSaid = AtomicBoolean(false)
       val filler = launch {
         val heard = listening.await()
-        if (photoJob.isActive && heard?.text.isNullOrBlank()) say(phrases.working)
+        if (photoJob.isActive && heard?.text.isNullOrBlank() && workingSaid.compareAndSet(false, true)) say(phrases.working)
       }
       var photo = photoJob.await()
       filler.cancel()
@@ -443,15 +453,20 @@ class PaymentFlow(
       var qr = readQr(photo)
       // Druhý a třetí pokus: první snímek bývá rozmazaný (hlava se ještě hýbe) nebo QR z dálky nepřečte.
       // Jen když na fotce nic není (žádný QR, skoro žádný text) a uživatel nemluví – otázce ani dopisu to nebere čas.
+      // Každý pokus jen do zbytku rozpočtu (audit #38: dřív až ~9 s ticha) a „Dívám se.“ nejvýš jednou.
       var attempt = 1
-      while (photo != null && qr is QrResult.NoQr && attempt < QR_ATTEMPTS && clock() - tc < QR_RETRY_BUDGET_MS &&
-          !spoke(listening) && !hasDocumentText(photo)) {
+      var retryFiller: Job? = null
+      while (photo != null && qr is QrResult.NoQr && attempt < QR_ATTEMPTS && !spoke(listening) && !hasDocumentText(photo)) {
+        val left = QR_RETRY_BUDGET_MS - (clock() - tc)
+        if (left < QR_RETRY_MIN_MS) break
         attempt++
-        val next = captureWithFallback(source) ?: break
+        if (retryFiller == null && workingSaid.compareAndSet(false, true)) retryFiller = launch { say(phrases.working) }
+        val next = withTimeoutOrNull(left) { captureWithFallback(source) } ?: break
         photo = next
         qr = readQr(next)
         record("QR pokus $attempt", clock() - tc)
       }
+      retryFiller?.join()
 
       // 1) Platba má přednost – poslech hned ukončit.
       if (qr is QrResult.Found) {
@@ -503,7 +518,7 @@ class PaymentFlow(
       // „Kolik ukazuje terminál?“ / „Kolik mám zaplatit?“ s terminálem před očima: fotka má přednost
       // (jinak by „kolik mám zaplatit“ skončilo u plateb, které čekají na účtu).
       val terminal = TerminalAmount.find(text)
-      if (terminal != null && TerminalAmount.isQuestion(heard?.text)) return@coroutineScope speakTerminal(terminal, t0)
+      if (terminal != null && TerminalAmount.isQuestion(heard?.text)) return@coroutineScope speakTerminal(terminal, t0, text)
       val question = heard?.let { understand(it, today) } ?: BankQuestion.Unknown
       if (question != BankQuestion.Unknown) {
         record("ťuknutí → odpověď", clock() - t0)
@@ -516,7 +531,7 @@ class PaymentFlow(
       if (qr is QrResult.Invalid) return@coroutineScope fail(phrases.invalid)
 
       // 3) Terminál s pokynem („Přiložte kartu“, PIN) před dopisem – dopis by z pokynu udělal odesílatele.
-      if (terminal?.cardCue == true) return@coroutineScope speakTerminal(terminal, t0)
+      if (terminal?.cardCue == true) return@coroutineScope speakTerminal(terminal, t0, text)
       // 4) Dopis / dokument, 5) částka na pokladně bez pokynu (až po dopisu), 6) cenovka v cizí měně, 7) přečtení textu.
       LetterSummarizer.parse(text)?.let { l ->
         val summary = LetterSummarizer.describe(l, today)
@@ -525,7 +540,7 @@ class PaymentFlow(
         say(summary, private = true)
         return@coroutineScope
       }
-      if (terminal != null) return@coroutineScope speakTerminal(terminal, t0)
+      if (terminal != null) return@coroutineScope speakTerminal(terminal, t0, text)
       PriceTag.find(text)?.let { price ->
         val rate = runCatching { rates?.czkFor(price.currency) }.getOrNull()
         val sentence = PriceTag.sentence(price, rate)
@@ -557,13 +572,34 @@ class PaymentFlow(
   }
 
   /** „Terminál ukazuje tisíc dvě stě čtyřicet devět korun. Když částka souhlasí, přiložte kartu.“ Nic neplatí. */
-  private suspend fun speakTerminal(t: TerminalAmount.Reading, t0: Long) {
+  private suspend fun speakTerminal(t: TerminalAmount.Reading, t0: Long, ocr: String?) {
     record("ťuknutí → částka na terminálu", clock() - t0)
-    val hint = if (t.pinCue) phrases.terminalEnterPin else phrases.terminalTapCard
+    // Po schválení / zamítnutí už žádná rada „přiložte kartu“ (audit #50).
+    val hint =
+        when (terminalStatus(ocr)) {
+          TerminalStatus.DECLINED -> phrases.terminalDeclined
+          TerminalStatus.APPROVED -> phrases.terminalApproved
+          TerminalStatus.PENDING -> if (t.pinCue) phrases.terminalEnterPin else phrases.terminalTapCard
+        }
     val text = "${phrases.terminalAmount(t.amountMinor)} $hint"
     _state.value = FlowState.Spoken("Částka na terminálu", text)
     voice.tone(Tone.GOT_IT)
     say(text)
+  }
+
+  private enum class TerminalStatus { PENDING, APPROVED, DECLINED }
+
+  /** Výsledek platby na displeji terminálu. „Děkujeme“ jen tehdy, když terminál nežádá kartu ani PIN. */
+  private fun terminalStatus(ocr: String?): TerminalStatus {
+    if (ocr.isNullOrBlank()) return TerminalStatus.PENDING
+    val words = IntentClassifier.normalize(ocr).split(Regex("[^a-z]+")).filter { it.isNotEmpty() }
+    fun any(vararg stems: String) = words.any { w -> stems.any { w.startsWith(it) } }
+    return when {
+      any("zamitnut", "odmitnut", "declined", "neuspesn", "neprovedeno", "failed") -> TerminalStatus.DECLINED
+      any("schvalen", "prijato", "approved", "zaplaceno", "uspesn", "provedeno") -> TerminalStatus.APPROVED
+      any("dekujeme") && !any("prilozte", "vlozte", "zadejte", "pin", "kartu") -> TerminalStatus.APPROVED
+      else -> TerminalStatus.PENDING
+    }
   }
 
   private fun spoke(listening: Deferred<Heard?>): Boolean =
@@ -624,10 +660,17 @@ class PaymentFlow(
     if (enough == false) return fail(phrases.insufficientFunds)
 
     record("ťuknutí → otázka", clock() - t0)
-    if (!askForConsent(request, risk)) {
-      say(phrases.cancelled)
-      _state.value = FlowState.Cancelled
-      return
+    when (askForConsent(request, risk)) {
+      ConsentResult.YES -> Unit
+      ConsentResult.NO -> {
+        say(phrases.cancelled)
+        _state.value = FlowState.Cancelled
+        return
+      }
+      ConsentResult.GAVE_UP -> {
+        _state.value = FlowState.Cancelled
+        return
+      }
     }
 
     if (confirmPolicy.voiceOnly(request, risk)) {
@@ -705,7 +748,7 @@ class PaymentFlow(
     say(text, slow = true, warning = true)
     _state.value = FlowState.Warned(request)
     val contact = phrases.trustedContactDative ?: return
-    if (!offerCall(contact)) say(phrases.noPaymentMade)
+    closeAfterWarning(offerCall(contact, WarningKind.PAYMENT), phrases.noPaymentMade)
   }
 
   /** Podezřelá zpráva (LinkGuard): varování pomalu, nabídka zavolat blízké osobě. Nikdy nevede k platbě. */
@@ -715,7 +758,8 @@ class PaymentFlow(
     voice.tone(Tone.WARNING)
     say(text, slow = true, warning = true)
     val contact = phrases.trustedContactDative ?: return
-    offerCall(contact)
+    // Audit #46: dřív po „ne“ ticho – Marie nevěděla, jestli ji Iris slyšela.
+    closeAfterWarning(offerCall(contact, WarningKind.SCAM_TEXT), phrases.scamTextDeclined)
   }
 
   /** Podvodný hovor („volá mi banka“): varování pomalu, nabídka zavolat blízké osobě. Nikdy nevede k platbě. */
@@ -725,15 +769,26 @@ class PaymentFlow(
     voice.tone(Tone.WARNING)
     say(text, slow = true, warning = true)
     val contact = phrases.trustedContactDative ?: return
-    if (!offerCall(contact)) say(phrases.scamCallDeclined)
+    closeAfterWarning(offerCall(contact, WarningKind.SCAM_CALL), phrases.scamCallDeclined)
+  }
+
+  private enum class CallOutcome { CALLED, DECLINED, SILENT }
+
+  /** Zakončení varování bez volání. Na ticho bez „Dobře.“ (nikdo nic neřekl). */
+  private suspend fun closeAfterWarning(outcome: CallOutcome, declined: String) {
+    when (outcome) {
+      CallOutcome.CALLED -> Unit
+      CallOutcome.DECLINED -> say(declined)
+      CallOutcome.SILENT -> say(declined.removePrefix("Dobře. "))
+    }
   }
 
   /**
    * Po varování: „Chcete zavolat Lence?“. Stačí „ano“, ale i „zavolej Lence“, „zavolat“, „Lence“ (dřív jen „ano“ –
    * „zavolat Lence“ skončilo jako nejasné a nic se nestalo). Nejasná odpověď = jednou se zeptat znovu.
-   * true = vyřízeno (volá se, nebo Iris poradila zavolat bance sami) – pak už žádná závěrečná věta.
+   * Vrací CALLED i tehdy, když Iris poradila zavolat bance sami – pak už žádná závěrečná věta.
    */
-  private suspend fun offerCall(contact: String): Boolean {
+  private suspend fun offerCall(contact: String, after: WarningKind): CallOutcome {
     var heard = listenOrButton()
     heard.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
     var decision = CallIntent.decide(heard, contact)
@@ -746,41 +801,88 @@ class PaymentFlow(
     // „Zavolej bance“: Iris bance nevolá a nevolá ani blízké osobě – poradí číslo z karty (audit #17).
     if (decision == CallIntent.Decision.BANK) {
       say(phrases.callBankYourself)
-      return true
+      return CallOutcome.CALLED
     }
-    if (decision != CallIntent.Decision.CALL) return false
-    _state.value = FlowState.CallingContact(contact)
+    if (decision != CallIntent.Decision.CALL) {
+      return if (heard.intent == VoiceIntent.TIMEOUT) CallOutcome.SILENT else CallOutcome.DECLINED
+    }
+    _state.value = FlowState.CallingContact(contact, after)
     say(phrases.calling(contact))
     actions?.callTrustedContact()
-    return true
+    return CallOutcome.CALLED
   }
 
-  /** true = uživatel souhlasí. Zvládá „zopakuj“, „podrobnosti“ a nejasné odpovědi. */
-  private suspend fun askForConsent(request: PaymentRequest, risk: RiskAssessment): Boolean {
+  /** Co znamená odpověď na „Zaplatit?“ – záměr z IntentClassifier, upřesněný podle slov (audit #9). */
+  private enum class Consent { YES, NO, REPEAT, DETAILS, INFO, WAIT, SILENCE, UNCLEAR }
+
+  private fun consentOf(heard: Heard): Consent {
+    when (heard.intent) {
+      VoiceIntent.NO, VoiceIntent.CANCEL -> return Consent.NO // „ne“ má vždy přednost (bezpečný směr)
+      VoiceIntent.TIMEOUT -> if (heard.text.isNullOrBlank()) return Consent.SILENCE
+      else -> Unit
+    }
+    val texts = (listOfNotNull(heard.text) + heard.alternatives).filter { it.isNotBlank() }
+    val words = texts.map { t -> IntentClassifier.normalize(t).split(Regex("[^a-z]+")).filter { it.isNotEmpty() } }
+    fun anyWord(set: Set<String>) = words.any { ws -> ws.any { it in set } }
+    // „počkej ano“, „ano, počkejte chvilku“: ještě se nerozhodla – počkat, nikdy to nebrat jako ano.
+    if (anyWord(WAIT_WORDS)) return Consent.WAIT
+    // „kolik to je“, „jo, ale komu to jde“: otázka, ne souhlas. Odpověď: částka a konec účtu.
+    if (anyWord(QUESTION_WORDS)) return Consent.INFO
+    // „co?“, „prosím?“, „jak?“ samotné = nezaslechla otázku.
+    if (words.firstOrNull()?.let { it.size in 1..2 && it.all { w -> w in REPEAT_WORDS } } == true) return Consent.REPEAT
+    return when (heard.intent) {
+      VoiceIntent.YES -> Consent.YES
+      VoiceIntent.REPEAT -> Consent.REPEAT
+      VoiceIntent.DETAILS -> Consent.DETAILS
+      VoiceIntent.TIMEOUT -> Consent.SILENCE
+      else -> Consent.UNCLEAR
+    }
+  }
+
+  /** Výsledek otázky „Zaplatit?“. GAVE_UP = bez odpovědi; věta „nic se nezaplatilo“ už zazněla. */
+  private enum class ConsentResult { YES, NO, GAVE_UP }
+
+  /**
+   * „Zaplatit?“ – hlas i tlačítka v každém kole (audit #4: dřív po dvou nejasných jen tlačítka bez časového
+   * limitu). Ticho se nepočítá jako nejasná odpověď, jen se otázka zopakuje; po ~[CONSENT_SILENCE_MS] ticha
+   * nebo po [MAX_TURNS] kolech Iris platbu zruší a řekne, že se nic nezaplatilo.
+   */
+  private suspend fun askForConsent(request: PaymentRequest, risk: RiskAssessment): ConsentResult {
     val question = phrases.question(request, risk)
     var unclear = 0
+    var silentMs = 0L
     var prompt = question
     val warning = risk.level == RiskLevel.UNUSUAL_AMOUNT || risk.level == RiskLevel.DUPLICATE || phrases.isKnownNameMismatch(risk)
     repeat(MAX_TURNS) {
-      val buttonsOnly = unclear >= 2
-      _state.value = FlowState.Asking(request, risk, buttonsOnly)
+      _state.value = FlowState.Asking(request, risk, buttonsOnly = unclear >= 2)
       say(prompt, warning = warning, private = fromQr(prompt, request))
       val tl = clock()
-      val heard = if (buttonsOnly) Heard(buttonAnswers.receive()) else listenOrButton()
+      val heard = listenOrButton()
       record("odpověď uživatele", clock() - tl)
       heard.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
-      when (heard.intent) {
-        VoiceIntent.YES -> return true
-        VoiceIntent.NO, VoiceIntent.CANCEL -> return false
-        VoiceIntent.REPEAT -> prompt = question
-        VoiceIntent.DETAILS -> prompt = phrases.details(request, risk) + " " + question
-        VoiceIntent.UNCLEAR, VoiceIntent.TIMEOUT, VoiceIntent.BALANCE, VoiceIntent.SPENDING, VoiceIntent.ATM -> {
+      when (consentOf(heard)) {
+        Consent.YES -> return ConsentResult.YES
+        Consent.NO -> return ConsentResult.NO
+        Consent.REPEAT -> prompt = question
+        Consent.DETAILS -> prompt = phrases.details(request, risk) + " " + question
+        Consent.INFO -> prompt = phrases.consentInfo(request)
+        Consent.WAIT -> prompt = phrases.consentWait
+        Consent.SILENCE -> {
+          silentMs += listenTimeoutMs
+          if (silentMs >= CONSENT_SILENCE_MS) {
+            say(phrases.noAnswerCancelled)
+            return ConsentResult.GAVE_UP
+          }
+          prompt = question
+        }
+        Consent.UNCLEAR -> {
           unclear++
           prompt = if (unclear >= 2) phrases.useButtons else phrases.onlyYesNo
         }
       }
     }
-    return false
+    say(if (silentMs > 0 && unclear == 0) phrases.noAnswerCancelled else phrases.notUnderstoodCancelled)
+    return ConsentResult.GAVE_UP
   }
 
   /** Závod mezi hlasem a tlačítkem na displeji: vyhrává, co přijde dřív. */
@@ -828,6 +930,14 @@ class PaymentFlow(
 
   companion object {
     private const val MAX_TURNS = 6
+    /** Po kolika ms ticha u „Zaplatit?“ Iris platbu zruší (audit #4). */
+    const val CONSENT_SILENCE_MS = 18_000L
+    /** Další fotka QR jen tehdy, když do konce rozpočtu zbývá aspoň tolik (audit #38). */
+    const val QR_RETRY_MIN_MS = 1_500L
+    private val WAIT_WORDS = setOf("pockej", "pockejte", "moment", "momentik", "chvilku", "chvilicku", "vydrz", "vydrzte", "pomalu")
+    private val QUESTION_WORDS =
+        setOf("kolik", "komu", "kam", "kdo", "castka", "castku", "ucet", "uctu", "cislo", "stoji", "kdy", "proc", "odkud")
+    private val REPEAT_WORDS = setOf("co", "coze", "prosim", "jak", "jakze", "pardon", "promin", "prominte")
     private const val MAX_CAPTIONS = 12
     const val WORKING_AFTER_MS = 1_200L
     /** Kamera brýlí se po startu rozjíždí až ~4 s; telefon je jen záloha (často v kapse). */

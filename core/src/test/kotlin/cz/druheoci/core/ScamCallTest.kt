@@ -119,7 +119,7 @@ class ScamCallTest {
     assertTrue(Tone.WARNING in e.voice.tones)
     assertTrue(e.voice.slow[e.voice.spoken.indexOf(warning)], "varování pomalu")
     assertTrue(e.flow.captions.value.any { it.warning && it.text == warning })
-    assertEquals(FlowState.CallingContact("Lence"), e.flow.state.value)
+    assertEquals(FlowState.CallingContact("Lence", WarningKind.SCAM_CALL), e.flow.state.value)
     assertEquals(1, e.actions.calls)
     assertTrue(e.bank.payments.isEmpty())
   }

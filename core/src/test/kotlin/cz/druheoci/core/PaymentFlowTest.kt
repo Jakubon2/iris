@@ -161,16 +161,12 @@ class PaymentFlowTest {
   }
 
   @Test
-  fun `dvakrat nejasne prepne na tlacitka`() = runTest {
-    val s = Setup(DemoData.Scenario.O2, listOf(VoiceIntent.UNCLEAR, VoiceIntent.UNCLEAR))
-    val job = launch { s.flow.run() }
-    advanceUntilIdle()
-    val st = assertIs<FlowState.Asking>(s.flow.state.value)
-    assertTrue(st.buttonsOnly)
-    s.flow.answer(VoiceIntent.YES)
-    advanceUntilIdle()
+  fun `dvakrat nejasne zduraznuje tlacitka, hlas ale posloucha dal`() = runTest {
+    // Audit #4: dřív po dvou nejasných jen tlačítka bez časového limitu. Teď hlas i tlačítka v každém kole.
+    val s = Setup(DemoData.Scenario.O2, listOf(VoiceIntent.UNCLEAR, VoiceIntent.UNCLEAR, VoiceIntent.YES))
+    s.flow.run()
     assertIs<FlowState.Done>(s.flow.state.value)
-    job.cancel()
+    assertTrue(s.voice.spoken.contains(Phrases(UserProfile()).useButtons))
   }
 
   @Test
