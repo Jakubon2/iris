@@ -351,7 +351,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   }
 
   /** AI asistent: jen s klíčem v local.properties (anthropic.apiKey); bez něj jen pravidla. Jedna instance (OkHttp). */
-  private val questionRouter: cz.druheoci.core.QuestionRouter? by lazy {
+  private val questionRouter: cz.druheoci.ai.ClaudeQuestionRouter? by lazy {
     BuildConfig.ANTHROPIC_API_KEY.takeIf { it.isNotBlank() }?.let { cz.druheoci.ai.ClaudeQuestionRouter(it, cz.druheoci.core.BankFaq.descriptions) }
   }
 
@@ -426,6 +426,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
     val cam = _settings.value.camera
     if (cam == CameraMode.GLASSES || cam == CameraMode.MOCK_GLASSES) glasses.prewarm()
+    questionRouter?.let { r -> safeScope.launch { r.keepWarm() } }
     launchInteraction { it.smart() }
   }
 
@@ -807,6 +808,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // Předem načíst veřejná data ČS, ať jsou odpovědi do ucha okamžité.
     safeScope.launch { transparent?.warmUp() }
     safeScope.launch { csasAtms?.warmUp() }
+    // AI asistent: zkompilovat schéma na serveru a otevřít spojení, ať první otázka stihne 2,5 s.
+    safeScope.launch { questionRouter?.warmUp() }
     // Ranní přehled: první připojení brýlí za den.
     safeScope.launch {
       glasses.state.collect {

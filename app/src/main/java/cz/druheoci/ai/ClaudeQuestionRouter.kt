@@ -5,6 +5,7 @@ import com.anthropic.client.AnthropicClient
 import com.anthropic.client.okhttp.AnthropicOkHttpClient
 import com.anthropic.core.JsonValue
 import com.anthropic.models.messages.JsonOutputFormat
+import com.anthropic.models.messages.MessageCountTokensParams
 import com.anthropic.models.messages.MessageCreateParams
 import com.anthropic.models.messages.OutputConfig
 import com.anthropic.models.messages.StopReason
@@ -51,6 +52,40 @@ class ClaudeQuestionRouter(
       BankQuestion.Unknown
     }
   }
+
+  /**
+   * Při startu aplikace: jedno skutečné volání s pevnou otázkou (žádná data uživatele). Server si zkompiluje
+   * JSON schéma (první volání s novým schématem je o ~1 s pomalejší) a otevře se TLS spojení.
+   */
+  suspend fun warmUp() {
+    val t0 = System.nanoTime()
+    try {
+      runInterruptible(Dispatchers.IO) { call("Kolik mám na účtu?") }
+      lastWarmMs = System.currentTimeMillis()
+      Log.i(TAG, "LLM zahřátí ${ms(t0)} ms")
+    } catch (e: Exception) {
+      Log.w(TAG, "LLM zahřátí selhalo po ${ms(t0)} ms: ${e.javaClass.simpleName}")
+    }
+  }
+
+  /**
+   * Při ťuknutí (souběžně s poslechem ~4 s): bezplatné počítání tokenů jen otevře/udrží spojení, ať otázka
+   * nečeká na TLS. Nejvýš jednou za [KEEP_WARM_MS]. Neposílá nic od uživatele.
+   */
+  suspend fun keepWarm() {
+    val now = System.currentTimeMillis()
+    if (now - lastWarmMs < KEEP_WARM_MS) return
+    lastWarmMs = now
+    try {
+      runInterruptible(Dispatchers.IO) {
+        client.messages().countTokens(MessageCountTokensParams.builder().model(MODEL).addUserMessage("ahoj").build())
+      }
+    } catch (e: Exception) {
+      Log.w(TAG, "LLM keepWarm selhal: ${e.javaClass.simpleName}")
+    }
+  }
+
+  @Volatile private var lastWarmMs = 0L
 
   private fun call(question: String): RoutedQuestion? {
     val params =
@@ -158,6 +193,7 @@ class ClaudeQuestionRouter(
     private const val TAG = "DruheOci"
     const val MODEL = "claude-opus-5-5"
     private const val MAX_CHARS = 300
+    private const val KEEP_WARM_MS = 60_000L
     private val KINDS =
         listOf("BALANCE", "SPENDING", "INCOME", "LAST_PAYMENTS", "LARGEST_EXPENSE", "PAYMENTS_TO", "UPCOMING_BILLS", "ATM",
             "EXCHANGE_RATE", "HELP", "FAQ", "OFF_TOPIC", "UNKNOWN")
