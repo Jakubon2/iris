@@ -18,14 +18,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "app/src/main/assets/voice"
 SPACES = re.compile(r"[\s  ]+")
-# Varování (scéna B, neověřené jméno): pomaleji a stabilněji – vážně, ale bez paniky.
+# Varování (scéna B, neověřené jméno): stabilněji – vážně, ale bez paniky a ne pomalu.
 WARNING = re.compile(r"Pozor|Doporučuji neplatit|podvodn|nikdy neplatila|ještě neplatila|neověřuje|zavolat|Volám", re.I)
 NORMAL_SETTINGS = {"stability": 0.65, "similarity_boost": 0.8, "style": 0, "use_speaker_boost": True, "speed": 0.95}
-WARNING_SETTINGS = {"stability": 0.8, "similarity_boost": 0.8, "style": 0, "use_speaker_boost": True, "speed": 0.88}
+WARNING_SETTINGS = {"stability": 0.8, "similarity_boost": 0.8, "style": 0, "use_speaker_boost": True, "speed": 1.0}
 
 
 def normalize(t: str) -> str:
     return SPACES.sub(" ", t).strip()
+
+
+def spoken(t: str) -> str:
+    """Výslovnost jako VoiceText.spoken: George anglicky (Džordž, v Džordži). Klíč souboru zůstává z původního textu."""
+    t = re.sub(r"\bGeorge\b", "Džordž", t)
+    return re.sub(r"\bGeorg(?=\w*\b)", "Džordž", t)
 
 
 def props() -> dict:
@@ -61,7 +67,7 @@ def main() -> int:
             index[text] = name
             continue
         body = json.dumps({
-            "text": text, "model_id": model, "language_code": "cs",
+            "text": spoken(text), "model_id": model, "language_code": "cs",
             "voice_settings": WARNING_SETTINGS if WARNING.search(text) else NORMAL_SETTINGS,
         }).encode("utf-8")
         req = urllib.request.Request(

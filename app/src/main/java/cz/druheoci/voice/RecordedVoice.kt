@@ -132,7 +132,7 @@ class RecordedVoice(
                 c.setRequestProperty("Accept", "audio/mpeg")
                 val body =
                     JSONObject()
-                        .put("text", VoiceText.normalize(sentence))
+                        .put("text", VoiceText.spoken(sentence))
                         .put("model_id", modelId)
                         .put("language_code", "cs")
                         .put("voice_settings", settingsFor(sentence))
@@ -162,7 +162,7 @@ class RecordedVoice(
         .put("similarity_boost", 0.8)
         .put("style", 0)
         .put("use_speaker_boost", true)
-        .put("speed", if (warning) 0.88 else 0.95)
+        .put("speed", if (warning) 1.0 else 0.95)
   }
 
   /**

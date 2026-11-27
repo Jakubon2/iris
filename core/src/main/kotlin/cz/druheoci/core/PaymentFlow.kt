@@ -768,7 +768,7 @@ class PaymentFlow(
   /** Varování Strážce a nabídka zavolat blízké osobě. Platba se nikdy nenabídne. */
   private suspend fun warnAndOfferCall(request: PaymentRequest, text: String = phrases.warning()) {
     voice.tone(Tone.WARNING)
-    say(text, slow = true, warning = true)
+    say(text, warning = true)
     _state.value = FlowState.Warned(request)
     val contact = phrases.trustedContactDative ?: return
     closeAfterWarning(offerCall(contact, WarningKind.PAYMENT), phrases.noPaymentMade)
@@ -779,7 +779,7 @@ class PaymentFlow(
     val text = phrases.scamText(verdict)
     _state.value = FlowState.ScamText(verdict, text)
     voice.tone(Tone.WARNING)
-    say(text, slow = true, warning = true)
+    say(text, warning = true)
     val contact = phrases.trustedContactDative ?: return
     // Audit #46: dřív po „ne“ ticho – Marie nevěděla, jestli ji Iris slyšela.
     closeAfterWarning(offerCall(contact, WarningKind.SCAM_TEXT), phrases.scamTextDeclined)
@@ -790,7 +790,7 @@ class PaymentFlow(
     val text = phrases.scamCall()
     _state.value = FlowState.ScamCall(text)
     voice.tone(Tone.WARNING)
-    say(text, slow = true, warning = true)
+    say(text, warning = true)
     val contact = phrases.trustedContactDative ?: return
     closeAfterWarning(offerCall(contact, WarningKind.SCAM_CALL), phrases.scamCallDeclined)
   }

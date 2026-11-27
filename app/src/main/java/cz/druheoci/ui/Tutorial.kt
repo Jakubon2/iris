@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -263,6 +264,7 @@ internal fun LessonPage(
   Column(
       Modifier.fillMaxSize()
           .background(MaterialTheme.colorScheme.background)
+          .safeDrawingPadding()
           .verticalScroll(scroll)
           .padding(horizontal = 20.dp, vertical = 12.dp),
       verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -405,9 +407,39 @@ private fun PracticeView(vm: MainViewModel, callbacks: AppCallbacks) {
       vm.endPractice()
     }
   }
-  Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+  val doubleTap by vm.practiceDoubleTap.collectAsState()
+  Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
     PracticeBanner(onEnd = vm::endPractice)
+    // Cvičení se nespustí samo: čeká na ťuknutí na brýle (otázka = dvakrát). Tlačítko jen bez brýlí.
+    if (!seenActive) PracticeHint(doubleTap, onTry = { if (doubleTap) vm.onDoubleTap() else vm.onTap() })
     Box(Modifier.weight(1f)) { HomeScreen(vm, callbacks, onCsasLogin = {}, onOpenSettings = {}) }
+  }
+}
+
+@Composable
+internal fun PracticeHint(doubleTap: Boolean, onTry: () -> Unit) {
+  val s = LocalSemantic.current
+  Column(
+      Modifier.fillMaxWidth()
+          .background(s.accent.copy(alpha = 0.18f))
+          .padding(horizontal = 20.dp, vertical = 16.dp)
+          .semantics { liveRegion = LiveRegionMode.Polite },
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    Text(
+        if (doubleTap) "Teď ťukněte na brýle dvakrát rychle za sebou." else "Teď ťukněte na brýle.",
+        style = MaterialTheme.typography.headlineSmall,
+        color = MaterialTheme.colorScheme.onBackground,
+    )
+    Text(
+        if (doubleTap) "Iris řekne „Ptejte se“ a vy se zeptejte, třeba: Kolik mám na účtu?"
+        else "Iris se podívá na vzorový obrázek a řekne, co vidí.",
+        style = MaterialTheme.typography.bodyLarge,
+        color = s.muted,
+    )
+    androidx.compose.material3.TextButton(onClick = onTry, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
+      Text("Nemám brýle – vyzkoušet v telefonu", style = MaterialTheme.typography.labelLarge)
+    }
   }
 }
 

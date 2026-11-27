@@ -311,7 +311,7 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
       }
       sentences.forEachIndexed { i, s ->
         if (i > 0) tts.playSilentUtterance(SENTENCE_PAUSE_MS, TextToSpeech.QUEUE_ADD, null)
-        tts.speak(s, TextToSpeech.QUEUE_ADD, Bundle(), if (i == sentences.lastIndex) id else null)
+        tts.speak(VoiceText.spoken(s), TextToSpeech.QUEUE_ADD, Bundle(), if (i == sentences.lastIndex) id else null)
       }
     }
   }

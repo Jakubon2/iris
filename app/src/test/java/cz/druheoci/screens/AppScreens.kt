@@ -172,22 +172,6 @@ abstract class AppScreens(private val variant: String) {
     cz.druheoci.ui.StatsNav.open = false
   }
 
-  @Test fun concept() {
-    val vm = vm()
-    show(vm)
-    cz.druheoci.ui.concept.ConceptNav.open = true
-    rule.waitForIdle()
-    step(1_000)
-    shot("10_koncept_prehled")
-    runCatching { rule.onAllNodesWithText("Iris").onFirst().performClick() }
-    rule.waitForIdle()
-    shot("11_koncept_iris")
-    runCatching { rule.onNodeWithText("Nastavení").performClick() }
-    rule.waitForIdle()
-    shot("12_koncept_nastaveni")
-    cz.druheoci.ui.concept.ConceptNav.open = false
-  }
-
   /** Karta „Co Iris umí“ na Domů (jen světlá varianta). */
   @Test fun tutorialCard() {
     org.junit.Assume.assumeTrue(variant == "light")

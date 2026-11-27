@@ -203,18 +203,6 @@ fun SettingsScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -
       }
     }
 
-    GroupLabel("Koncept: Iris v bankovní aplikaci")
-    ListCard {
-      SetRow(
-          "Otevřít koncept",
-          "Ukázka, jak by Iris žila jako funkce bankovní aplikace (např. George). Jen koncept.",
-          Glyph.Res(R.drawable.ic_act_dashboard),
-          onClick = { cz.druheoci.ui.concept.ConceptNav.open = true },
-      ) {
-        Badge("KONCEPT", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface)
-      }
-    }
-
     GroupLabel("Účet České spořitelny")
     ListCard {
       val session = vm.csas

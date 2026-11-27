@@ -562,13 +562,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     _practiceOn.value = true
     _flow.value =
         buildFlow(_settings.value.copy(camera = CameraMode.PHONE_SAMPLE, scenario = scenario ?: DemoData.Scenario.O2), practice = true)
-    Log.i(TAG, "cvičení: ${scenario?.name ?: "dotaz na banku"}")
-    if (scenario == null) launchInteraction { it.askBank() } else launchInteraction { it.smart() }
+    _practiceDoubleTap.value = scenario == null
+    Log.i(TAG, "cvičení: ${scenario?.name ?: "dotaz na banku"}, čekám na ťuknutí")
+    // Nic se nespustí samo: uživatel si gesto vyzkouší – ťuknutí na brýle (platba, podvod),
+    // dvojí ťuknutí (otázka). Tlačítko na obrazovce je záloha bez brýlí.
+    speakTutorial(if (scenario == null) PRACTICE_DOUBLE_TAP else PRACTICE_TAP)
   }
+
+  private val _practiceDoubleTap = MutableStateFlow(false)
+
+  /** Cvičení otázky: čeká se na dvojí ťuknutí (jinak na jedno). */
+  val practiceDoubleTap: StateFlow<Boolean> = _practiceDoubleTap.asStateFlow()
+
+  /** Ve cvičení otázky jedno ťuknutí počká, jestli nepřijde druhé; když ne, Iris poradí dvojí ťuknutí. */
+  private var practiceSingleTap: Job? = null
 
   /** Konec cvičení: zastaví tok a sestaví tok znovu podle uloženého nastavení (brýle, banka). */
   fun endPractice() {
     if (!_practiceOn.value) return
+    practiceSingleTap?.cancel()
+    stopSpeaking()
     stop()
     _practiceOn.value = false
     _flow.value = buildFlow(_settings.value)
@@ -617,6 +630,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       stop()
       return
     }
+    if (inPractice && _practiceDoubleTap.value) {
+      practiceSingleTap?.cancel()
+      practiceSingleTap =
+          safeScope.launch {
+            kotlinx.coroutines.delay(DOUBLE_TAP_WINDOW_MS)
+            if (job?.isActive != true) speakTutorial(PRACTICE_DOUBLE_TAP_AGAIN)
+          }
+      return
+    }
+    stopSpeaking()
     val cam = _settings.value.camera
     if (!inPractice && (cam == CameraMode.GLASSES || cam == CameraMode.MOCK_GLASSES)) glasses.prewarm()
     questionRouter?.let { r -> safeScope.launch { r.keepWarm() } }
@@ -641,6 +664,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   /** Dvojí ťuknutí: během otázky „Zaplatit?“ = zopakuj, mimo interakci = zeptat se banky (jen poslech). */
   fun onDoubleTap() {
     Log.i(TAG, "dvojí ťuknutí")
+    practiceSingleTap?.cancel()
     if (job?.isActive == true) {
       if (_flow.value.state.value is FlowState.Asking) answer(VoiceIntent.REPEAT)
       return
@@ -662,6 +686,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       return
     }
     lastGlassesDoubleTapMs = now
+    practiceSingleTap?.cancel()
+    if (inPractice && !_practiceDoubleTap.value && job?.isActive == true) {
+      // Cvičení platby / podvodu: dvojí ťuknutí nepřepne na otázku, ať cvičení dojde do konce.
+      Log.i(TAG, "dvojí ťuknutí ($source) ve cvičení platby – ignorováno")
+      return
+    }
     val since = now - interactionStartedAt
     when {
       job?.isActive != true -> onDoubleTap()
@@ -1110,6 +1140,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private const val TAG = "Iris"
     private const val ROUTE_SETTLE_MS = 2_500L
     private const val DOUBLE_TAP_WINDOW_MS = 2_000L
+    const val PRACTICE_TAP = "Teď ťukněte na brýle."
+    const val PRACTICE_DOUBLE_TAP = "Teď ťukněte na brýle dvakrát rychle za sebou."
+    const val PRACTICE_DOUBLE_TAP_AGAIN = "To bylo jedno ťuknutí. Pro otázku ťukněte dvakrát rychle za sebou."
   }
 
   // Init až na konci: všechny vlastnosti výše už jsou inicializované (collect na Main.immediate běží hned).

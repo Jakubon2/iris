@@ -115,7 +115,6 @@ internal data class ProjectorUi(
 
 internal class ProjectorActions(
     val startStop: () -> Unit = {},
-    val concept: () -> Unit = {},
     val exitDemo: () -> Unit = {},
     val answer: (VoiceIntent) -> Unit = {},
     val logo: Modifier = Modifier,
@@ -152,7 +151,6 @@ fun DemoScreen(vm: MainViewModel) {
   val actions =
       ProjectorActions(
           startStop = { if (vm.running.value) vm.stop() else Bridge.tap(vm) },
-          concept = { cz.druheoci.ui.concept.ConceptNav.open = true },
           exitDemo = { vm.update { it.copy(demoMode = false) } },
           answer = vm::answer,
           logo = Modifier.demoDoubleTapStart(vm),

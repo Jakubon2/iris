@@ -121,7 +121,7 @@ class ScamCallTest {
     e.flow.askBank()
     val warning = e.voice.spoken.first { it.startsWith("Pozor. Banka ani policie") }
     assertTrue(Tone.WARNING in e.voice.tones)
-    assertTrue(e.voice.slow[e.voice.spoken.indexOf(warning)], "varování pomalu")
+    assertFalse(e.voice.slow[e.voice.spoken.indexOf(warning)], "varování normálním tempem (pomalé bylo moc dlouhé)")
     assertTrue(e.flow.captions.value.any { it.warning && it.text == warning })
     assertEquals(FlowState.CallingContact("Lence", WarningKind.SCAM_CALL), e.flow.state.value)
     assertEquals(1, e.actions.calls)

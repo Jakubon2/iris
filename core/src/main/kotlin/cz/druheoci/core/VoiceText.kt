@@ -37,6 +37,15 @@ object VoiceText {
     return out.filter { it.isNotEmpty() }
   }
 
+  private val GEORGE = Regex("\\bGeorge\\b")
+  private val GEORG = Regex("\\bGeorg(?=\\p{L}*\\b)")
+
+  /**
+   * Výslovnost pro hlas (ElevenLabs i místní TTS): George anglicky – „Džordž“, „v Džordži“.
+   * Klíč nahrávky [key] se počítá z původního textu, tohle se použije jen při syntéze.
+   */
+  fun spoken(text: String): String = normalize(text).replace(GEORGE, "Džordž").replace(GEORG, "Džordž")
+
   /** Název nahrávky: SHA-1 normalizovaného textu, malými hex číslicemi (stejně jako Python hashlib.sha1). */
   fun key(text: String): String =
       MessageDigest.getInstance("SHA-1")

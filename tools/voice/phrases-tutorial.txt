@@ -20,3 +20,6 @@ Zeptejte se třeba: Kolik mám na účtu?
 Ťukněte a podívejte se na dopis.
 Ťukněte na brýle a podívejte se na QR kód na složence.
 Ťukněte na brýle dvakrát.
+Teď ťukněte na brýle.
+Teď ťukněte na brýle dvakrát rychle za sebou.
+To bylo jedno ťuknutí. Pro otázku ťukněte dvakrát rychle za sebou.
