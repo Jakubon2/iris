@@ -189,7 +189,7 @@ class AuditCzechTest {
   @Test
   fun `zaplaceno - Georgi jen u platby pres CS`() {
     val p = Phrases(UserProfile())
-    assertEquals("Platba odeslána.", p.paid("FAKE-1234ABCD"))
+    assertEquals("Platba odeslána.", p.paid("DEMO-1234ABCD"))
     assertEquals("Platba odeslána. Najdete ji v Georgi.", p.paid("ČS-12345678"))
   }
 

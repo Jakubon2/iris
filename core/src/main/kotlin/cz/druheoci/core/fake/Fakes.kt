@@ -140,7 +140,7 @@ class FakeBank(private val limitMinor: Long = 5_000_000, private val delayMs: Lo
     val amount = request.amountMinor ?: return PaymentResult.Rejected("Chybí částka")
     if (amount > limitMinor) return PaymentResult.Rejected("Překročen denní limit")
     payments += request
-    return PaymentResult.Paid("FAKE-" + UUID.randomUUID().toString().take(8).uppercase())
+    return PaymentResult.Paid("DEMO-" + UUID.randomUUID().toString().take(8).uppercase())
   }
 }
 
