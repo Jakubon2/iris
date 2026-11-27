@@ -4,6 +4,8 @@ Záznam toho, co se dělalo, zatímco byl tým pryč. Nejnovější nahoře.
 
 ## Pá 27. 11. – noc
 
+- **APK v32** (`iris-v32.apk`, sha256 začíná `9015cb2a06d1cdf6`, commit `3efbd37`) – main 3efbd37: technická revize (LinkGuard, mimo téma offline, jméno u známého účtu varuje), skutečný hovor Lence, pitch v2 Nainstalováno: Pixel 10.
+
 - **APK v31** (`iris-v31.apk`, sha256 začíná `1e502e20d4cbeb9e`, commit `19ec33a`) – jayjay/iris-ui 19ec33a: animace kruhů podle stavu (David) + v30 rozhodnutí + Domů (banner brýle nepřipojené, zdroj fotky v kartě, souhrn dne)
 
 - **APK v30** (`iris-v30.apk`, sha256 začíná `66fd8251477e4104`, commit `d2cd537` +neuložené změny) – ui: rozhodnutí komu → kolik → proč (příjemce velký, verdikt v hlavičce, Neplaťte, Platba odeslána, tlačítka 64 dp, vibrace), projektor s časovou osou bez odkazů, hlas: Podepisujete … pro …
