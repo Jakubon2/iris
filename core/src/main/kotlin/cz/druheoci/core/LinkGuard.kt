@@ -31,6 +31,12 @@ object LinkGuard {
           "ceskaposta", "posta", "zasilkovna", "ppl", "dpd", "policie", "cnb", "narodnibanka",
       )
 
+  /**
+   * Značky, které jsou zároveň běžným kusem českých slov („kompostarna“, „postavme“, „ersteigern“, „georgetown“) –
+   * jen jako samostatné slovo v doméně („posta-doplatek“, „george-login“), ne jako podřetězec.
+   */
+  private val WORD_ONLY_BRANDS = setOf("posta", "erste", "george")
+
   private val SHORTENERS =
       setOf(
           "bit.ly", "tinyurl.com", "t.ly", "is.gd", "cutt.ly", "rb.gy", "shorturl.at", "ow.ly", "goo.gl", "tiny.cc",
@@ -39,10 +45,10 @@ object LinkGuard {
 
   private const val TLDS =
       "cz|com|net|org|eu|sk|info|online|site|xyz|top|app|io|me|ly|gd|at|co|cc|id|link|live|shop|club|support|help|" +
-          "pro|biz|icu|vip|website|page|click|ru|cn"
+          "pro|biz|icu|vip|website|page|click|ru|cn|example"
 
   /** Koncovky, u kterých se smí spojit mezera před tečkou („csas. cz“). U info/me/at… by to lepilo věty. */
-  private const val LOOSE_TLDS = "cz|com|net|org|eu|sk|online|site|xyz|top|ly|link|live|shop|app|click"
+  private const val LOOSE_TLDS = "cz|com|net|org|eu|sk|online|site|xyz|top|ly|link|live|shop|app|click|example"
 
   private val DOMAIN = Regex("""(?<![a-z0-9@-])((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:$TLDS))(?![a-z0-9])""")
 
@@ -59,6 +65,9 @@ object LinkGuard {
           "zadejte", "vyplnte", "pin", "heslo", "cislo karty", "cvv", "udaje karty", "prihlasovaci",
           "doplatte", "uhradte poplatek",
       )
+
+  /** Krátké výrazy jen jako celé slovo: „pin“ není „pinzeta“, „cvv“ není součást jiného slova. */
+  private val WHOLE_WORD = setOf("pin", "cvv")
 
   private val SAFE_ACCOUNT =
       listOf(
@@ -93,7 +102,7 @@ object LinkGuard {
     }
 
     val urgency = URGENCY.any { it in plain }
-    val login = ASKS_LOGIN.any { Regex("""(?<![a-z])${Regex.escape(it)}""").containsMatchIn(plain) }
+    val login = ASKS_LOGIN.any { Regex(if (it in WHOLE_WORD) """(?<![a-z])${Regex.escape(it)}(?![a-z])""" else """(?<![a-z])${Regex.escape(it)}""").containsMatchIn(plain) }
     val safeAccount = SAFE_ACCOUNT.any { it in plain }
     if (urgency) reasons += ScamReason.URGENCY
     if (login) reasons += ScamReason.ASKS_LOGIN
@@ -148,7 +157,7 @@ object LinkGuard {
     // Dlouhé značky hledat ve slepeném těle („sporitelna-bezpecnost“), krátké jen jako samostatné slovo.
     val separated = deLeet(labels.dropLast(1).joinToString("-"))
     val squashed = separated.replace("-", "")
-    if (BRANDS.any { brand -> if (brand.length >= 5) brand in squashed else isWord(separated, brand) }) return true
+    if (BRANDS.any { brand -> if (brand.length >= 5 && brand !in WORD_ONLY_BRANDS) brand in squashed else isWord(separated, brand) }) return true
     val main = labels.getOrNull(labels.size - 2) ?: return false
     return OFFICIAL.any { off ->
       val offMain = off.substringBeforeLast('.').substringAfterLast('.')

@@ -36,8 +36,9 @@ class BankFaqTest {
     assertEquals(BankQuestion.Balance, BankQuestionParser.parse("kolik mám na účtu", today))
     assertIs<BankQuestion.Spending>(BankQuestionParser.parse("kolik jsem utratila za jídlo", today))
     assertIs<BankQuestion.LastPayments>(BankQuestionParser.parse("co jsem naposledy platila", today))
-    assertEquals(BankQuestion.Unknown, BankQuestionParser.parse("jak se dělá svíčková", today))
-    assertEquals(BankQuestion.Unknown, BankQuestionParser.parse("jaké bude zítra počasí", today))
+    // Mimo téma pozná od TECH_REVIEW (C3) už pravidlo offline, ne FAQ.
+    assertEquals(BankQuestion.OffTopic, BankQuestionParser.parse("jak se dělá svíčková", today))
+    assertEquals(BankQuestion.OffTopic, BankQuestionParser.parse("jaké bude zítra počasí", today))
   }
 
   @Test

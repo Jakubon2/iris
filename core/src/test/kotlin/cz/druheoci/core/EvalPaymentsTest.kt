@@ -96,6 +96,12 @@ class EvalPaymentsTest {
       cases += Case("známý odběratel, roční doplatek", false, PaymentRequest(acc, amountMinor = typical * r.nextLong(4, 9), recipientName = c))
     }
 
+    repeat(10) {
+      // Známý odběratel píše do QR jiný (nový / zkrácený obchodní) název, než je v registru. Účtu se platí léta.
+      val (_, acc, typical) = known[r.nextInt(known.size)]
+      cases += Case("známý odběratel, jiný název v QR", false, PaymentRequest(acc, amountMinor = typical, recipientName = listOf("EnergoPlus", "Moje voda", "Teplo 24")[it % 3]))
+    }
+
     // ---------- podvody ----------
     repeat(20) {
       val acc = iban(n++)
@@ -130,10 +136,14 @@ class EvalPaymentsTest {
 
     val guardian =
         Guardian(FakePaymentHistory(history), FakeReportedAccounts(reported), { today }, null, FakePayeeRegistry(names))
-    val results = cases.map { it to guardian.assess(it.req).level }
+    val assessed = cases.map { it to guardian.assess(it.req) }
+    val results = assessed.map { (c, a) -> c to a.level }
+    // Známý účet s nesedícím jménem: úroveň zůstává (KNOWN…), ale Iris varuje (Phrases.isKnownNameMismatch).
+    val nameWarned = assessed.filter { (_, a) -> a.nameCheck?.result == NameMatch.NO_MATCH && a.level != RiskLevel.NAME_MISMATCH && a.level != RiskLevel.REPORTED }.map { it.first }.toSet()
 
     fun stopped(l: RiskLevel) = l == RiskLevel.REPORTED || l == RiskLevel.NAME_MISMATCH
     fun flagged(l: RiskLevel) = l != RiskLevel.KNOWN
+    fun flagged(row: Pair<Case, RiskLevel>) = flagged(row.second) || row.first in nameWarned
 
     val fraud = results.filter { it.first.fraud }
     val legit = results.filter { !it.first.fraud }
@@ -142,16 +152,16 @@ class EvalPaymentsTest {
       appendLine("|---|---:|---:|---:|---:|---|")
       for ((kind, rows) in results.groupBy { it.first.kind }) {
         val s = rows.count { stopped(it.second) }
-        val w = rows.count { !stopped(it.second) && flagged(it.second) }
+        val w = rows.count { !stopped(it.second) && flagged(it) }
         val top = rows.groupingBy { it.second }.eachCount().maxBy { it.value }.key
         val label = if (rows.first().first.fraud) "🔴 $kind" else "🟢 $kind"
         appendLine("| $label | ${rows.size} | $s | $w | ${rows.size - s - w} | $top |")
       }
       appendLine()
       val fs = fraud.count { stopped(it.second) }
-      val ff = fraud.count { flagged(it.second) }
+      val ff = fraud.count { flagged(it) }
       val ls = legit.count { stopped(it.second) }
-      val lf = legit.count { flagged(it.second) }
+      val lf = legit.count { flagged(it) }
       appendLine("- **Podvody zastavené:** $fs z ${fraud.size} (${pct(fs, fraud.size)})")
       appendLine("- **Podvody aspoň s varováním nebo informací:** $ff z ${fraud.size} (${pct(ff, fraud.size)})")
       appendLine("- **Falešně zastavené běžné platby:** $ls z ${legit.size} (${pct(ls, legit.size)})")
@@ -166,6 +176,8 @@ class EvalPaymentsTest {
     assertEquals(0, results.count { it.first.kind.startsWith("nahlášený") && it.second != RiskLevel.REPORTED })
     assertEquals(0, results.count { it.first.kind == "falešná firma, účet v registru na jiné jméno" && !stopped(it.second) })
     assertEquals(0, results.count { it.first.kind == "nový příjemce, jméno sedí" && stopped(it.second) })
+    // Známý odběratel s jiným názvem v QR se nezastaví, jen varuje (TECH_REVIEW C6).
+    assertEquals(0, results.count { it.first.kind == "známý odběratel, jiný název v QR" && stopped(it.second) })
     assertTrue(cases.size >= 250)
   }
 

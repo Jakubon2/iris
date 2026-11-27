@@ -70,7 +70,8 @@ Kontrakt v2 a tabulka vlastnictví souborů jsou v `docs/GAMEPLAN.md`. Scény A 
   Contracts.kt        kontrakt (viz níže)
   PaymentFlow.kt      tok interakce: smart() (chytré ťuknutí), run() (platba), askBank(), briefing(),
                       reportFraud(); FlowState, CaptionLine (titulky), timings (latence)
-  Guardian.kt         Strážce: REPORTED > DUPLICATE > UNUSUAL_AMOUNT (>3× medián) > NEW_RECIPIENT > KNOWN
+  Guardian.kt         Strážce: REPORTED > NAME_MISMATCH (jen bez historie) > DUPLICATE > UNUSUAL_AMOUNT (>3× medián)
+                      > NEW_RECIPIENT > KNOWN; známý účet s nesedícím jménem = varování, ne zastavení
   BankQuestions.kt    BankQuestionParser (přirozené české otázky: zůstatek, výdaje za období/kategorii/
                       příjemce, příjmy, poslední/největší platby, co mě čeká, bankomat, kurz, nápověda)
                       + BankAnswers (odpovědi česky z AccountData)

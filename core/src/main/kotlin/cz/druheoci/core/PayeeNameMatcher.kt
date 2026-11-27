@@ -10,8 +10,8 @@ import java.text.Normalizer
  *
  * - [NameMatch.MATCH]: stejný počet tokenů a každý sedí – přesně, nebo s jedním překlepem
  *   (Damerau-Levenshtein ≤ 1) u tokenů od [TYPO_MIN_LENGTH] znaků.
- * - [NameMatch.CLOSE_MATCH]: jedno jméno je zkrácenou verzí druhého – všechny tokeny kratšího jsou
- *   PŘESNĚ v delším („O2“ × „O2 Czech Republic“). Jméno z registru se smí říct nahlas.
+ * - [NameMatch.CLOSE_MATCH]: jméno z QR je zkrácenou verzí jména v registru – všechny jeho tokeny jsou
+ *   PŘESNĚ v registru („O2“ × „O2 Czech Republic“). Jméno z registru se smí říct nahlas.
  * - [NameMatch.NO_MATCH]: cokoli jiného. Jméno z registru se NIKDY neříká.
  * - [NameMatch.UNAVAILABLE]: jedno z jmen chybí nebo po normalizaci nic nezbyde.
  *
@@ -45,8 +45,12 @@ object PayeeNameMatcher {
   private fun classify(a: List<String>, b: List<String>): NameMatch {
     if (a == b) return NameMatch.MATCH
     if (a.size == b.size && pair(a, b, typos = true) == a.size) return NameMatch.MATCH
-    val (short, long) = if (a.size <= b.size) a to b else b to a
-    if (short.size < long.size && pair(short, long, typos = false) == short.size) return NameMatch.CLOSE_MATCH
+    // CLOSE_MATCH hlavně když QR jméno je zkratkou jména v registru („O2“ × „O2 Czech Republic“).
+    // Obráceně (QR přidává slova) jen o jedno slovo k víceslovnému jménu („Kavárna Slunce Praha“ × „Kavárna Slunce“).
+    // „O2 Czech Republic Petr Novák“ na účtu „Petr Novák“ = vydávání se za firmu → NO_MATCH.
+    // U CLOSE_MATCH Iris přečte jméno z registru, takže uživatel slyší, komu doopravdy platí.
+    if (a.size < b.size && pair(a, b, typos = false) == a.size) return NameMatch.CLOSE_MATCH
+    if (b.size >= 2 && a.size == b.size + 1 && pair(b, a, typos = false) == b.size) return NameMatch.CLOSE_MATCH
     return NameMatch.NO_MATCH
   }
 

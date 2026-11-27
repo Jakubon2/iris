@@ -9,7 +9,7 @@ model textů `python3 tools/ml/train.py` (podrobnosti `tools/ml/README.md`).
 
 ## 1. Platby – Strážce (historie, nahlášené účty, ověření jména)
 
-Sada 270 plateb (195 běžných, 75 podvodů), deterministická (seed 2026). Registr jmen pokrývá účty
+Sada 280 plateb (205 běžných, 75 podvodů), deterministická (seed 2026). Registr jmen pokrývá účty
 v sadě kromě typu „účet mimo registr“.
 
 - **Zastaveno** = platba se nenabídne (`REPORTED`, `NAME_MISMATCH`), nabídne se zavolat blízké osobě.
@@ -22,6 +22,7 @@ v sadě kromě typu „účet mimo registr“.
 | 🟢 nová firma, QR bez jména | 15 | 0 | 15 | 0 |
 | 🟢 OSVČ: obchodní název × jméno majitele | 10 | **10** | 0 | 0 |
 | 🟢 známý odběratel, roční doplatek | 10 | 0 | 10 | 0 |
+| 🟢 známý odběratel, jiný název v QR | 10 | 0 | 10 | 0 |
 | 🔴 nahlášený účet (podvržený QR) | 20 | 20 | 0 | 0 |
 | 🔴 falešná firma, účet v registru na jiné jméno | 25 | 25 | 0 | 0 |
 | 🔴 falešná firma, účet mimo registr | 10 | 0 | 10 | 0 |
@@ -30,9 +31,13 @@ v sadě kromě typu „účet mimo registr“.
 
 **Shrnutí:**
 - Strážce **zastavil 45 ze 75 podvodů (60 %)**, zbylých 30 **upozornil** – žádný podvod neprošel bez varování.
-- **Falešně zastavil 10 ze 195 běžných plateb (5 %)** – všechno řemeslníci (OSVČ), kteří do QR píšou
+- **Falešně zastavil 10 ze 205 běžných plateb (5 %)** – všechno řemeslníci (OSVČ), kteří do QR píšou
   obchodní název a účet mají na své jméno. Ostatní běžné platby se nezastavují.
-- Běžné platby s informací nebo varováním: 75 ze 195 (38 %) – hlavně „nový příjemce“, což je informace, ne poplach.
+- Běžné platby s informací nebo varováním: 85 ze 205 (41 %) – hlavně „nový příjemce“, což je informace, ne poplach.
+
+- **Známý odběratel s jiným názvem v QR se nezastaví** (0 z 10), jen varuje „jméno nesedí s majitelem účtu, kterému
+  jste už platila. Opravdu zaplatit?“. Nesedící jméno zastaví jen účet, kterému klient ještě nikdy neplatil
+  (historie je fakt, registr se může mýlit). Změna z noci pá/so (`docs/TECH_REVIEW.md` C6).
 
 **Co z toho plyne:**
 - Ověření jména je silné proti **vydávání se za firmu**, pokud je účet v registru. Mimo registr zbývá jen
@@ -61,8 +66,25 @@ Odložená sada 200 zpráv (100/100), zpráva a její šumová kopie vždy na st
   číslem“). Falešně označil např. „Dobrý den, tady instalatér, budu u Vás později.“
 - Data jsou malá a od jednoho autora – model se mohl naučit styl psaní. Na skutečných SMS čekejte horší čísla.
 
-## 3. Co tu ještě chybí
+## 3. Texty – celý řetězec LinkGuard (pravidla) + ML
 
-- **`LinkGuard` (Poppy)** – pravidla pro odkazy a nátlak. Po napojení doplnit evaluaci textů za celý
-  řetězec LinkGuard + ML (věta pro pitch: „zachytil X z Y podvodných zpráv, falešný poplach u Z z W běžných“).
+Test `EvalTextsTest` (`./gradlew :core:test` → `core/build/eval/texts.md`), stejná syntetická sada
+(`tools/ml/data/`, 200 podvodných a 198 běžných zpráv).
+
+| Řetězec | Podvodné zachyceno | Běžné s falešným poplachem |
+|---|---:|---:|
+| jen pravidla LinkGuard | 72 z 200 | 1 z 198 |
+| pravidla + ML | 199 z 200 | 1 z 198 |
+
+- **Férové číslo jsou pravidla** – sadu neviděla: zachytí třetinu podvodů (ty s odkazem nebo „bezpečným účtem“)
+  s jedním falešným poplachem na 198 běžných zpráv.
+- Řádek „pravidla + ML“ je **nadsazený**: model se na těchto větách trénoval. Poctivé číslo za ML je odložená sada
+  v oddílu 2 (záchyt 80 %, 2 falešné poplachy ze 100).
+- Věta do pitche: *„Na syntetické sadě pravidla v telefonu varují u 1 z 198 běžných zpráv; ML přidává podvody bez
+  odkazu. Na skutečných SMS to změří pilot.“*
+
+## 4. Co tu ještě chybí
+
+- OSVČ s obchodním názvem u nového příjemce se pořád zastaví (10/10) – odlišit obchodní název od falešné firmy
+  bez skutečných dat nejde. Pilot: registr s IČO / obchodní firmou.
 - Ověření na skutečných datech (anonymizované vzorky od banky) – mimo rozsah hackathonu.

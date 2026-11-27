@@ -180,8 +180,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
   }
 
-  /** Po „Připravit demo“: věty jen z nahrávek a cache, za běhu se na ElevenLabs nečeká (síť v sále). Do restartu. */
-  @Volatile private var stageVoiceOffline = false
+  /**
+   * Po „Připravit demo“: věty jen z nahrávek a cache, za běhu se na ElevenLabs nečeká (síť v sále). Platí do konce
+   * dne a přežije restart aplikace (po pádu na pódiu se nesmí vrátit čekání na síť).
+   */
+  private var stageVoiceOffline: Boolean
+    get() = stagePrefs.getLong("voiceOfflineDay", -1) == java.time.LocalDate.now().toEpochDay()
+    set(on) {
+      stagePrefs.edit().putLong("voiceOfflineDay", if (on) java.time.LocalDate.now().toEpochDay() else -1).apply()
+    }
+
+  private val stagePrefs by lazy { app.getSharedPreferences("stage", android.content.Context.MODE_PRIVATE) }
 
   private val androidVoice by lazy { AndroidVoiceIO(app).also { it.recorded = recordedVoice } }
 
@@ -1029,7 +1038,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         family.notifyContact(p, text)
         lastRisk = null
       }
-      is FlowState.ScamText -> family.vibrate(p, FamilyAlerts.Haptic.WARNING)
       is FlowState.Reported -> {
         event(EventType.REPORTED, st.request)
         family.notifyContact(p, "${p.userName} nahlásila bance podezřelý účet končící ${Iban.last4(st.request.iban)}.")
@@ -1050,6 +1058,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
           historyStore.add(HistoryEvent(EventType.BANK_QUESTION, LocalDateTime.now(), label = st.title, detail = st.text))
       is FlowState.ScamText ->
           if (st.verdict.suspicious) {
+            // Jedna větev: vibrace i zápis do Aktivity (dřív byla větev dvakrát a zápis se nikdy nespustil).
+            family.vibrate(p, FamilyAlerts.Haptic.WARNING)
             historyStore.add(
                 HistoryEvent(
                     EventType.SCAM_TEXT,

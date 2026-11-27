@@ -7,7 +7,7 @@ import java.time.YearMonth
  * Strážce: posoudí platbu podle historie klienta a seznamu nahlášených účtů.
  * Říká jen fakta, která banka zná. Nikdy netvrdí, komu účet patří.
  *
- * Priorita: REPORTED > NAME_MISMATCH > DUPLICATE > UNUSUAL_AMOUNT (> 3× medián) > NEW_RECIPIENT (žádná historie)
+ * Priorita: REPORTED > NAME_MISMATCH (jen bez historie) > DUPLICATE > UNUSUAL_AMOUNT (> 3× medián) > NEW_RECIPIENT (žádná historie)
  * > KNOWN.
  *
  * NAME_MISMATCH (kontrakt v2): jméno z QR nesedí se jménem majitele účtu v [payees]. Registr nesmí shodit
@@ -39,7 +39,9 @@ class Guardian(
     val level =
         when {
           isReported -> RiskLevel.REPORTED
-          nameCheck?.result == NameMatch.NO_MATCH -> RiskLevel.NAME_MISMATCH
+          // Nesedící jméno zastaví jen příjemce BEZ historie. Účtu, kterému klient už platil, věříme víc
+          // (historie je fakt, registr se může mýlit – OSVČ, změna názvu); Iris jen varuje (viz Phrases.question).
+          nameCheck?.result == NameMatch.NO_MATCH && past.isEmpty() -> RiskLevel.NAME_MISMATCH
           duplicate != null -> RiskLevel.DUPLICATE
           past.isEmpty() -> RiskLevel.NEW_RECIPIENT
           req.amountMinor != null && typical != null && typical > 0 &&

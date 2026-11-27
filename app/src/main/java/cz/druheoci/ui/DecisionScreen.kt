@@ -200,6 +200,9 @@ private fun riskReasons(req: PaymentRequest, risk: RiskAssessment?, feminine: Bo
     }
   }
   when (risk.nameCheck?.result) {
+    NameMatch.NO_MATCH ->
+        if (risk.level != RiskLevel.NAME_MISMATCH && risk.level != RiskLevel.REPORTED)
+            out += Reason(Icons.Outlined.Person, "Jméno na QR kódu nesedí s údaji banky. Tomuto účtu jste ale už $platila.")
     NameMatch.MATCH -> if (risk.level == RiskLevel.NEW_RECIPIENT) out += Reason(Icons.Outlined.Check, "Jméno odpovídá účtu.")
     NameMatch.CLOSE_MATCH ->
         if (risk.level == RiskLevel.NEW_RECIPIENT)
@@ -214,7 +217,7 @@ private fun riskReasons(req: PaymentRequest, risk: RiskAssessment?, feminine: Bo
 
 private fun hueOf(risk: RiskAssessment?): Hue =
     when (risk?.level) {
-      RiskLevel.KNOWN -> Hue.LIME
+      RiskLevel.KNOWN -> if (risk.nameCheck?.result == NameMatch.NO_MATCH) Hue.AMBER else Hue.LIME
       RiskLevel.NEW_RECIPIENT -> if (risk.verified != null) Hue.LIME else Hue.AMBER
       RiskLevel.REPORTED -> Hue.RED
       null -> Hue.LIME

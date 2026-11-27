@@ -92,7 +92,7 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
 
   /** Hlavní otázka podle výsledku Strážce. Pro REPORTED vrací varování (platba se nenabízí). */
   fun question(req: PaymentRequest, risk: RiskAssessment): String {
-    val q = withNameCheck(baseQuestion(req, risk), risk)
+    val q = withKnownNameMismatch(withNameCheck(baseQuestion(req, risk), risk), risk)
     // Údaje z OCR faktury: vždy přečíst konec účtu, ať ho uživatel může porovnat s papírem.
     if (req.source == PaymentSource.INVOICE_TEXT && risk.level != RiskLevel.REPORTED && "končí" !in q) {
       val i = q.lastIndexOf(". ")
@@ -150,6 +150,21 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
         ?: "Jméno majitele účtu nesedí."
     val call = user.trustedContactDative?.let { " Chcete zavolat $it?" } ?: ""
     return "Pozor. $who Doporučuji neplatit.$call"
+  }
+
+  /** Jméno nesedí, ale účtu už klient platil (platba se nabídne, jen s varováním). */
+  val knownNameMismatch = "Pozor. Jméno na QR kódu nesedí s majitelem účtu, kterému jste už $platila."
+
+  /** True = jméno nesedí u účtu s historií – varování místo zastavení. */
+  fun isKnownNameMismatch(risk: RiskAssessment) =
+      risk.nameCheck?.result == NameMatch.NO_MATCH && risk.level != RiskLevel.NAME_MISMATCH && risk.level != RiskLevel.REPORTED
+
+  private fun withKnownNameMismatch(q: String, risk: RiskAssessment): String {
+    if (!isKnownNameMismatch(risk)) return q
+    val body = q.removePrefix("Pozor. ")
+    val i = body.lastIndexOf("Zaplatit?")
+    val asked = if (i < 0) body else body.substring(0, i) + "Opravdu zaplatit?"
+    return "$knownNameMismatch $asked"
   }
 
   /** Nový příjemce, jehož jméno sedí s registrem: doplněk k otázce. */

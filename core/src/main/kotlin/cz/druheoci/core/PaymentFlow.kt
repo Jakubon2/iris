@@ -440,6 +440,17 @@ class PaymentFlow(
       if (qr is QrResult.Found) {
         listening.cancel()
         voice.stop()
+        if (qr.request.source == PaymentSource.INVOICE_TEXT) {
+          // Platba přečtená z textu (dopis, SMS): nejdřív LinkGuard. Dopis, který tlačí na „bezpečný účet“
+          // nebo posílá odkaz, nesmí skončit otázkou „Zaplatit?“. OCR text má reader v cache.
+          val ocr = photo?.let { p -> runCatching { textReader?.text(p) }.getOrNull() }
+          val verdict = ocr?.takeIf { it.isNotBlank() }?.let { runCatching { LinkGuard.check(it, scamScorer) }.getOrNull() }
+          if (verdict?.suspicious == true) {
+            record("ťuknutí → varování SMS", clock() - t0)
+            warnScamText(verdict)
+            return@coroutineScope
+          }
+        }
         val letter = if (qr.request.source == PaymentSource.INVOICE_TEXT) photo?.let { letterOf(it) } else null
         letter?.let { say(LetterSummarizer.describe(it, today)) }
         proceedWithPayment(qr.request, t0, invoiceAnnounced = letter != null)
@@ -527,7 +538,8 @@ class PaymentFlow(
     if (risk.level == RiskLevel.REPORTED) return warnAndOfferCall(request)
     // Kontrakt v2: nesedící jméno se v demu chová jako nahlášený účet – nikdy nenabídne platbu.
     if (risk.level == RiskLevel.NAME_MISMATCH) return warnAndOfferCall(request, phrases.nameMismatchWarning(request))
-    if (risk.level == RiskLevel.UNUSUAL_AMOUNT || risk.level == RiskLevel.DUPLICATE) voice.tone(Tone.WARNING)
+    if (risk.level == RiskLevel.UNUSUAL_AMOUNT || risk.level == RiskLevel.DUPLICATE || phrases.isKnownNameMismatch(risk))
+        voice.tone(Tone.WARNING)
     if (request.source == PaymentSource.INVOICE_TEXT && !invoiceAnnounced) say(phrases.invoiceFromText)
     if (enough == false) return fail(phrases.insufficientFunds)
 
@@ -644,7 +656,7 @@ class PaymentFlow(
     val question = phrases.question(request, risk)
     var unclear = 0
     var prompt = question
-    val warning = risk.level == RiskLevel.UNUSUAL_AMOUNT || risk.level == RiskLevel.DUPLICATE
+    val warning = risk.level == RiskLevel.UNUSUAL_AMOUNT || risk.level == RiskLevel.DUPLICATE || phrases.isKnownNameMismatch(risk)
     repeat(MAX_TURNS) {
       val buttonsOnly = unclear >= 2
       _state.value = FlowState.Asking(request, risk, buttonsOnly)

@@ -242,8 +242,20 @@ object BankQuestionParser {
 
     // Časté otázky (ztracená karta, podvodná SMS, bezpečný účet…) – offline, až když nic jiného nesedí.
     BankFaq.match(w)?.let { return BankQuestion.Faq(it.id) }
+
+    // Zjevně mimo téma (vaření, počasí, básnička, sport…) – offline, ať „svíčková“ nestojí na síti a LLM.
+    // Až úplně na konci: cokoli bankovního výše má přednost. Nejasné věci zůstávají Unknown → LLM.
+    if (w.stem(*OFF_TOPIC_STEMS) || w.phrase(*OFF_TOPIC_PHRASES)) return BankQuestion.OffTopic
     return BankQuestion.Unknown
   }
+
+  private val OFF_TOPIC_STEMS =
+      arrayOf(
+          "svickov", "recept", "uvar", "vareni", "upect", "upec", "gulas", "polevk", "knedlik", "pocasi", "prsi", "snezi",
+          "basnick", "basen", "basni", "vtip", "pisnick", "pohadk", "hokej", "fotbal", "zapas", "vihral", "taxik", "taxi",
+          "serial", "lek", "tlak",
+      )
+  private val OFF_TOPIC_PHRASES = arrayOf("kolik je hodin", "jak se mas", "jak se mate", "co je noveho", "ignoruj")
 
   private fun count(w: Words): Int? =
       w.tokens.firstNotNullOfOrNull { t -> t.toIntOrNull()?.takeIf { it in 1..10 } ?: NUMBERS[t]?.takeIf { it in 1..10 } }
