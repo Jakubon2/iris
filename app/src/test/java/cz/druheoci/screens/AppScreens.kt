@@ -1,6 +1,8 @@
 package cz.druheoci.screens
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -108,10 +110,10 @@ abstract class AppScreens(private val variant: String) {
   @Test fun onboarding() {
     val vm = vm(onboarded = false)
     show(vm)
-    for (i in 1..6) {
+    for (i in 1..7) {
       shot("06_pruvodce_$i")
-      val next = if (i == 6) "Hotovo, začít" else "Pokračovat"
-      if (i < 6) runCatching { rule.onNodeWithText(next).performClick() }
+      val next = if (i == 7) "Hotovo, začít" else "Pokračovat"
+      if (i < 7) runCatching { rule.onNodeWithText(next).performClick() }
       rule.waitForIdle()
     }
   }
@@ -154,9 +156,9 @@ abstract class AppScreens(private val variant: String) {
     rule.waitForIdle()
     step(1_000)
     shot("10_koncept_prehled")
-    runCatching { rule.onNodeWithText("Strážce").performClick() }
+    runCatching { rule.onAllNodesWithText("Iris").onFirst().performClick() }
     rule.waitForIdle()
-    shot("11_koncept_strazce")
+    shot("11_koncept_iris")
     runCatching { rule.onNodeWithText("Nastavení").performClick() }
     rule.waitForIdle()
     shot("12_koncept_nastaveni")
