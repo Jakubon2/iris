@@ -17,6 +17,7 @@ enum class EventType(val title: String) {
   UNUSUAL("Upozornění na neobvyklou částku"),
   CANCELLED("Platba zrušena"),
   BANK_QUESTION("Dotaz na banku"),
+  SCAM_TEXT("Podezřelá zpráva"),
 }
 
 /** Jedna událost v Přehledu. Bez fotek a bez celého čísla účtu (jen poslední 4 číslice). */
@@ -27,6 +28,21 @@ data class HistoryEvent(
     val label: String? = null,
     val accountLast4: String? = null,
     val detail: String? = null,
+    /** Odkud platba je: název [cz.druheoci.core.PaymentSource] (QR / INVOICE_TEXT). */
+    val source: String? = null,
+    val variableSymbol: String? = null,
+    /** Zpráva pro příjemce z QR / faktury. */
+    val message: String? = null,
+    /** Název [cz.druheoci.core.RiskLevel] z posouzení. */
+    val riskLevel: String? = null,
+    /** Na tento účet se nikdy neplatilo (null = nevíme, např. staré záznamy). */
+    val neverPaidBefore: Boolean? = null,
+    /** U BANK_QUESTION: otázka vlastními slovy uživatele (jen lokálně). */
+    val question: String? = null,
+    /** U SCAM_TEXT: doména podezřelého odkazu. */
+    val domain: String? = null,
+    /** U SCAM_TEXT: názvy [cz.druheoci.core.ScamReason]. */
+    val reasons: List<String> = emptyList(),
 )
 
 data class MonthSummary(val stopped: Int, val protectedMinor: Long, val paid: Int, val paidMinor: Long)
@@ -63,23 +79,47 @@ class HistoryStore(context: Context) {
   }
 
   private fun save(list: List<HistoryEvent>) {
+    prefs.edit().putString(KEY, HistoryJson.encode(list)).apply()
+  }
+
+  private fun load(): List<HistoryEvent> = HistoryJson.decode(prefs.getString(KEY, "[]"))
+
+  companion object {
+    private const val KEY = "events"
+    private const val MAX = 200
+  }
+}
+
+/** JSON Přehledu. Nová pole jsou volitelná – staré záznamy (bez nich) se načtou s výchozími hodnotami. */
+internal object HistoryJson {
+  fun encode(list: List<HistoryEvent>): String {
     val arr = JSONArray()
     list.forEach { e ->
-      arr.put(
+      val o =
           JSONObject()
               .put("type", e.type.name)
               .put("at", e.at.toString())
               .put("amount", e.amountMinor ?: JSONObject.NULL)
               .put("label", e.label ?: JSONObject.NULL)
               .put("last4", e.accountLast4 ?: JSONObject.NULL)
-              .put("detail", e.detail ?: JSONObject.NULL))
+              .put("detail", e.detail ?: JSONObject.NULL)
+      // Volitelná pole jen když jsou – starší verze aplikace je ignoruje.
+      e.source?.let { o.put("source", it) }
+      e.variableSymbol?.let { o.put("vs", it) }
+      e.message?.let { o.put("message", it) }
+      e.riskLevel?.let { o.put("risk", it) }
+      e.neverPaidBefore?.let { o.put("neverPaid", it) }
+      e.question?.let { o.put("question", it) }
+      e.domain?.let { o.put("domain", it) }
+      if (e.reasons.isNotEmpty()) o.put("reasons", JSONArray(e.reasons))
+      arr.put(o)
     }
-    prefs.edit().putString(KEY, arr.toString()).apply()
+    return arr.toString()
   }
 
-  private fun load(): List<HistoryEvent> =
+  fun decode(json: String?): List<HistoryEvent> =
       runCatching {
-            val arr = JSONArray(prefs.getString(KEY, "[]"))
+            val arr = JSONArray(json ?: "[]")
             // Jedna poškozená položka nesmí smazat celý Přehled → mapNotNull + runCatching po položkách.
             (0 until arr.length()).mapNotNull { i -> runCatching {
               val o = arr.getJSONObject(i)
@@ -88,16 +128,21 @@ class HistoryStore(context: Context) {
                   type = type,
                   at = LocalDateTime.parse(o.getString("at")),
                   amountMinor = if (o.isNull("amount")) null else o.getLong("amount"),
-                  label = o.optString("label").takeUnless { o.isNull("label") },
-                  accountLast4 = o.optString("last4").takeUnless { o.isNull("last4") },
-                  detail = o.optString("detail").takeUnless { o.isNull("detail") },
+                  label = o.str("label"),
+                  accountLast4 = o.str("last4"),
+                  detail = o.str("detail"),
+                  source = o.str("source"),
+                  variableSymbol = o.str("vs"),
+                  message = o.str("message"),
+                  riskLevel = o.str("risk"),
+                  neverPaidBefore = if (o.has("neverPaid") && !o.isNull("neverPaid")) o.optBoolean("neverPaid") else null,
+                  question = o.str("question"),
+                  domain = o.str("domain"),
+                  reasons = o.optJSONArray("reasons")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
               )
             }.getOrNull() }
           }
           .getOrDefault(emptyList())
 
-  companion object {
-    private const val KEY = "events"
-    private const val MAX = 200
-  }
+  private fun JSONObject.str(k: String): String? = if (!has(k) || isNull(k)) null else optString(k)
 }

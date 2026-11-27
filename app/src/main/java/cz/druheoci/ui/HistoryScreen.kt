@@ -149,7 +149,7 @@ fun HistoryScreen(vm: MainViewModel) {
   }
 }
 
-private val STOPPED_TYPES = setOf(EventType.STOPPED, EventType.REPORTED, EventType.DUPLICATE)
+private val STOPPED_TYPES = setOf(EventType.STOPPED, EventType.REPORTED, EventType.DUPLICATE, EventType.SCAM_TEXT)
 
 private fun key(e: HistoryEvent) = "${e.type}|${e.at}"
 
@@ -366,7 +366,11 @@ private fun EventDetail(
         if (reported) {
           Badge("Nahlášeno", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface, Glyph.Res(R.drawable.ic_act_flag))
         }
-        Text(ActivityText.whenShort(e.at, today), style = MaterialTheme.typography.bodySmall, color = s.muted)
+        Text(
+            listOfNotNull(ActivityText.whenShort(e.at, today), ActivityText.source(e)).joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall,
+            color = s.muted,
+        )
       }
     }
 
@@ -384,6 +388,15 @@ private fun EventDetail(
           ),
           MaterialTheme.colorScheme.tertiary,
       )
+    } else if (e.type == EventType.SCAM_TEXT) {
+      ScamMessageCard(e)
+      GroupLabel("Proč Iris varovala")
+      WhyList(
+          ActivityText.scamReasons(e).map { Why(it.glyph, it.text) } +
+              listOfNotNull(e.domain?.let { Why(Glyph.Vector(Icons.Outlined.Close), "Na odkaz neklikejte a nic nevyplňujte.") }),
+          s.warn,
+      )
+      if (contactDative.isNotBlank()) CallButton(contactDative, onCall)
     } else {
       GroupLabel(
           when (e.type) {
@@ -397,11 +410,12 @@ private fun EventDetail(
       val kv =
           listOfNotNull(
               e.accountLast4?.let { "Účet" to ActivityText.account(it) },
-              e.label?.takeIf { it.isNotBlank() }?.let { "Jméno v platbě" to it },
-              e.amountMinor?.let { "Částka" to ActivityText.kc(it) },
+              e.label?.takeIf { it.isNotBlank() }?.let { "Jméno ${ActivityText.sourceLocative(e)}" to it },
+              e.variableSymbol?.let { "Variabilní symbol" to it },
+              e.message?.let { "Zpráva" to it },
           )
       if (kv.isNotEmpty()) {
-        GroupLabel("Údaje platby")
+        GroupLabel(ActivityText.detailsHeader(e))
         ListCard {
           kv.forEachIndexed { i, (k, v) ->
             if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 1.dp, color = s.line)
@@ -417,16 +431,7 @@ private fun EventDetail(
       }
 
       if ((e.type == EventType.STOPPED || e.type == EventType.REPORTED) && contactDative.isNotBlank()) {
-        Button(
-            onClick = onCall,
-            modifier = Modifier.fillMaxWidth().padding(top = 20.dp).defaultMinSize(minHeight = 50.dp),
-            shape = MaterialTheme.shapes.small,
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-        ) {
-          Icon(Icons.Outlined.Call, contentDescription = null, modifier = Modifier.size(20.dp))
-          Spacer(Modifier.size(8.dp))
-          Text("Zavolat $contactDative", style = MaterialTheme.typography.labelLarge)
-        }
+        CallButton(contactDative, onCall)
       }
       if (e.type == EventType.PAID) {
         Text(
@@ -446,20 +451,25 @@ private fun EventDetail(
 private fun whyRows(e: HistoryEvent, reported: Boolean, a: String): List<Why> {
   val d = e.detail?.trim().orEmpty()
   val rows = mutableListOf<Why>()
+  val neverPaid = Why(Glyph.Res(R.drawable.ic_act_history), "Tomuto účtu jste nikdy neplatil$a.")
   when (e.type) {
     EventType.STOPPED -> {
       when {
-        d.startsWith("Nahlášen", ignoreCase = true) ->
+        ActivityText.reportedAccount(e) ->
             rows += Why(Glyph.Res(R.drawable.ic_act_report), "Jiní klienti tento účet nahlásili jako podvodný.")
-        d.startsWith("Jméno", ignoreCase = true) ->
-            rows += Why(Glyph.Res(R.drawable.ic_act_person_alert), "Jméno v platbě nesedí s údaji banky k tomuto účtu.")
+        ActivityText.nameMismatch(e) ->
+            // Nikdy neříkáme, komu účet patří – jen že jméno nesedí.
+            rows += Why(Glyph.Res(R.drawable.ic_act_person_alert), "Jméno ${ActivityText.sourceLocative(e)} nesedí s údaji banky k tomuto účtu.")
         d.isNotEmpty() -> rows += Why(Glyph.Res(R.drawable.ic_act_error), d)
       }
+      if (e.neverPaidBefore == true) rows += neverPaid
       rows += Why(Glyph.Res(R.drawable.ic_act_hand), "Platba neodešla, nic jste nezaplatil$a.")
       if (reported) rows += Why(Glyph.Res(R.drawable.ic_act_flag), "Účet jste nahlásil$a bance.")
     }
     EventType.PAID -> {
       if (d.isNotEmpty()) rows += Why(Glyph.Res(R.drawable.ic_act_history), d)
+      else if (e.neverPaidBefore == true) rows += Why(Glyph.Res(R.drawable.ic_act_history), "Tomuto účtu jste platil$a poprvé.")
+      if (e.riskLevel == "KNOWN") rows += Why(Glyph.Res(R.drawable.ic_act_graphic_eq), "Částka odpovídá obvyklým platbám.")
       rows += Why(Glyph.Vector(Icons.Outlined.Check), "Platbu jste potvrdil$a.")
     }
     EventType.DUPLICATE -> {
@@ -471,6 +481,7 @@ private fun whyRows(e: HistoryEvent, reported: Boolean, a: String): List<Why> {
       if (d.isNotEmpty()) rows += Why(Glyph.Res(R.drawable.ic_act_history), d)
     }
     EventType.CANCELLED -> {
+      if (e.neverPaidBefore == true) rows += neverPaid
       rows += Why(Glyph.Vector(Icons.Outlined.Close), "Platbu jste zrušil$a, nic neodešlo.")
       if (d.isNotEmpty()) rows += Why(Glyph.Res(R.drawable.ic_act_error), d)
     }
@@ -478,9 +489,45 @@ private fun whyRows(e: HistoryEvent, reported: Boolean, a: String): List<Why> {
       rows += Why(Glyph.Res(R.drawable.ic_act_flag), "Účet ${e.accountLast4?.let { ActivityText.account(it) + " " } ?: ""}jste nahlásil$a bance jako podezřelý.")
       if (d.isNotEmpty()) rows += Why(Glyph.Res(R.drawable.ic_act_error), d)
     }
-    EventType.BANK_QUESTION -> Unit
+    EventType.BANK_QUESTION, EventType.SCAM_TEXT -> Unit
   }
   return rows
+}
+
+@Composable
+private fun CallButton(contactDative: String, onCall: () -> Unit) {
+  Button(
+      onClick = onCall,
+      modifier = Modifier.fillMaxWidth().padding(top = 20.dp).defaultMinSize(minHeight = 50.dp),
+      shape = MaterialTheme.shapes.small,
+      colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+  ) {
+    Icon(Icons.Outlined.Call, contentDescription = null, modifier = Modifier.size(20.dp))
+    Spacer(Modifier.size(8.dp))
+    Text("Zavolat $contactDative", style = MaterialTheme.typography.labelLarge)
+  }
+}
+
+/** Podezřelá zpráva: co Iris přečetla a doména odkazu – zvýrazněná, ale neklikatelná. */
+@Composable
+private fun ScamMessageCard(e: HistoryEvent) {
+  val s = LocalSemantic.current
+  if (e.detail == null && e.domain == null) return
+  Spacer(Modifier.height(16.dp))
+  ListCard {
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(16.dp)) {
+      Text("Zpráva z fotky", style = MaterialTheme.typography.bodySmall, color = s.muted)
+      e.detail?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp)) }
+      e.domain?.let {
+        Text(
+            "Odkaz: $it",
+            style = MaterialTheme.typography.bodyLarge.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline),
+            color = s.warn,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+      }
+    }
+  }
 }
 
 @Composable

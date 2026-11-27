@@ -726,16 +726,40 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   /** Text posledního upozornění pro blízkou osobu (pro tlačítko „Poslat SMS“). */
   val lastAlert: StateFlow<String?> = _lastAlert.asStateFlow()
 
-  private fun event(type: EventType, req: PaymentRequest?, detail: String? = null) =
-      historyStore.add(
-          HistoryEvent(
-              type = type,
-              at = LocalDateTime.now(),
-              amountMinor = req?.amountMinor,
-              label = req?.recipientName,
-              accountLast4 = req?.iban?.let { Iban.last4(it) },
-              detail = detail,
-          ))
+  /** Posouzení posledního QR / faktury – pro „Proč“ v Aktivitě (zdroj, nikdy neplaceno, úroveň rizika). */
+  private var lastAssessment: cz.druheoci.core.RiskAssessment? = null
+
+  private fun event(type: EventType, req: PaymentRequest?, detail: String? = null) {
+    // Posouzení jen ke stejné platbě (stejný účet), jinak by se do záznamu dostalo cizí riziko.
+    val risk = lastAssessment?.takeIf { req != null && lastRequest?.iban == req.iban }
+    historyStore.add(
+        HistoryEvent(
+            type = type,
+            at = LocalDateTime.now(),
+            amountMinor = req?.amountMinor,
+            label = req?.recipientName,
+            accountLast4 = req?.iban?.let { Iban.last4(it) },
+            detail = detail ?: if (type == EventType.PAID) paidHistoryNote(risk) else null,
+            source = req?.source?.name,
+            variableSymbol = req?.variableSymbol?.takeIf { it.isNotBlank() },
+            message = req?.message?.takeIf { it.isNotBlank() },
+            riskLevel = risk?.level?.name,
+            neverPaidBefore = risk?.let { it.lastPaid == null },
+        ))
+  }
+
+  /** „Tomuto účtu platíte každý měsíc, naposledy 15. října.“ – jen z historie plateb v telefonu. */
+  private fun paidHistoryNote(risk: cz.druheoci.core.RiskAssessment?): String? {
+    val last = risk?.lastPaid ?: return null
+    val date = last.date.format(java.time.format.DateTimeFormatter.ofPattern("d. MMMM", java.util.Locale.forLanguageTag("cs")))
+    val a = if (profile.value.feminine) "a" else ""
+    return if (risk.paidMonthly) "Tomuto účtu platíte každý měsíc, naposledy $date."
+    else "Tomuto účtu jste už platil$a, naposledy $date."
+  }
+
+  /** Poslední věta uživatele v této interakci (otázka na banku). Jen lokálně, nikam se neposílá. */
+  private fun lastUserWords(): String? =
+      _flow.value.captions.value.lastOrNull { it.speaker == cz.druheoci.core.Speaker.USER }?.text?.trim()?.takeIf { it.isNotEmpty() }
 
   private fun onFlowState(st: FlowState) {
     val p = profile.value
@@ -743,6 +767,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       is FlowState.Assessed -> {
         lastRequest = st.request
         lastRisk = st.risk.level
+        lastAssessment = st.risk
         attemptKind =
             if (st.risk.level == RiskLevel.REPORTED || st.risk.level == RiskLevel.NAME_MISMATCH) cz.druheoci.stats.AttemptKind.WARNING
             else cz.druheoci.stats.AttemptKind.PAYMENT
@@ -776,8 +801,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         lastRisk = null
       }
-      is FlowState.BankAnswer -> event(EventType.BANK_QUESTION, null, st.text)
-      is FlowState.Spoken -> event(EventType.BANK_QUESTION, null, st.text)
+      is FlowState.BankAnswer ->
+          historyStore.add(HistoryEvent(EventType.BANK_QUESTION, LocalDateTime.now(), detail = st.text, question = lastUserWords()))
+      is FlowState.Spoken ->
+          historyStore.add(HistoryEvent(EventType.BANK_QUESTION, LocalDateTime.now(), label = st.title, detail = st.text))
+      is FlowState.ScamText ->
+          if (st.verdict.suspicious) {
+            historyStore.add(
+                HistoryEvent(
+                    EventType.SCAM_TEXT,
+                    LocalDateTime.now(),
+                    detail = st.summary.takeIf { it.isNotBlank() },
+                    domain = st.verdict.domain,
+                    reasons = st.verdict.reasons.distinct().map { it.name },
+                ))
+          }
       else -> Unit
     }
   }
