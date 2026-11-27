@@ -137,6 +137,10 @@ private data class Decision(
     val chip: String? = null,
     val sheetTitle: String,
     val reasons: List<Reason>,
+    /** Komu (spec: komu → kolik → proč). Jméno z QR + poslední 4 číslice účtu, v hlavičce velce a bíle. */
+    val payee: PaymentRequest? = null,
+    /** Jedna věta „proč“ v hlavičce s barevnou tečkou – stejná, jakou Iris říká nahlas. */
+    val verdict: String? = null,
 )
 
 /** Částka podle specu: „1 249 Kč“ (pevné mezery, haléře jen když nejsou nulové). */
@@ -243,24 +247,30 @@ private fun decisionOf(state: FlowState, lastRisk: RiskAssessment?, contact: Str
               hueOf(state.risk),
               if (hueOf(state.risk) == Hue.LIME) Icons.Outlined.Lock else Icons.Outlined.Warning,
               "Zaplatit ${irisAmount(state.request.amountMinor, state.request.currency)}?",
-              who(state.request),
+              null,
               sheetTitle = "Co Iris ví",
               reasons = riskReasons(state.request, state.risk, feminine),
+              payee = state.request,
+              verdict = riskReasons(state.request, state.risk, feminine).firstOrNull()?.text,
           )
       is FlowState.AwaitingBiometric ->
-          Decision(Hue.LIME, Icons.Outlined.Lock, "Přiložte prst", "${irisAmount(state.request.amountMinor)} · ${who(state.request)}",
-              sheetTitle = "Potvrzení", reasons = listOf(Reason(Icons.Outlined.Lock, "Platbu potvrdíte otiskem prstu na telefonu.")))
+          Decision(Hue.LIME, Icons.Outlined.Lock, "Podepisujete ${irisAmount(state.request.amountMinor, state.request.currency)}", null,
+              sheetTitle = "Potvrzení", reasons = listOf(Reason(Icons.Outlined.Lock, "Přiložte prst k telefonu. Bez otisku se nic nezaplatí.")),
+              payee = state.request)
       is FlowState.Paying ->
-          Decision(Hue.LIME, Icons.Outlined.Lock, "Platím…", "${irisAmount(state.request.amountMinor)} · ${who(state.request)}",
-              sheetTitle = "Potvrzení", reasons = emptyList())
+          Decision(Hue.LIME, Icons.Outlined.Lock, "Odesílám ${irisAmount(state.request.amountMinor, state.request.currency)}", null,
+              sheetTitle = "Potvrzení", reasons = emptyList(), payee = state.request)
       is FlowState.Done ->
-          Decision(Hue.LIME, Icons.Outlined.Check, "Zaplaceno", "${irisAmount(state.request.amountMinor)} · ${who(state.request)}",
-              sheetTitle = "Doklad", reasons = listOf(Reason(Icons.Outlined.Email, "Doklad ${state.transactionId}. Najdete to v Georgi.")))
+          Decision(Hue.LIME, Icons.Outlined.Check, "Platba odeslána", irisAmount(state.request.amountMinor, state.request.currency),
+              sheetTitle = "Doklad", reasons = listOf(Reason(Icons.Outlined.Email, "Doklad ${state.transactionId}. Najdete ji v Georgi.")),
+              payee = state.request)
       is FlowState.Warned ->
-          Decision(Hue.RED, Icons.Outlined.Warning, "Platbu jsem zastavila",
-              "${state.request.recipientName ?: "Příjemce neuveden"} · ${irisAmount(state.request.amountMinor)} · účet … ${Iban.last4(state.request.iban)}",
-              chip = "Nic se nezaplatilo", sheetTitle = "Proč",
-              reasons = riskReasons(state.request, lastRisk?.takeIf { it.level == RiskLevel.REPORTED || it.level == RiskLevel.NAME_MISMATCH } ?: warnedFallback, feminine))
+          riskReasons(state.request, lastRisk?.takeIf { it.level == RiskLevel.REPORTED || it.level == RiskLevel.NAME_MISMATCH } ?: warnedFallback, feminine)
+              .let { why ->
+                Decision(Hue.RED, Icons.Outlined.Warning, "Neplaťte", irisAmount(state.request.amountMinor, state.request.currency),
+                    chip = "Platbu vám nenabídnu. Nic se nezaplatilo.", sheetTitle = "Proč", reasons = why,
+                    payee = state.request, verdict = why.firstOrNull()?.text)
+              }
       is FlowState.CallingContact ->
           Decision(Hue.LIME, Icons.Outlined.Call, "Volám ${state.name.ifBlank { contact }}", null, sheetTitle = "Co se děje",
               reasons = listOf(Reason(Icons.Outlined.Info, "Nic se nezaplatilo.")))
@@ -315,6 +325,14 @@ fun DecisionScreen(
   var heroOrigin by remember { mutableStateOf(Offset.Zero) }
   var emblemCenter by remember { mutableStateOf(Offset.Unspecified) }
 
+  // Hmat: krátce = rozhodnutí/ověřeno, dlouze = pozor (pro toho, kdo displej nevidí).
+  val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+  androidx.compose.runtime.LaunchedEffect(state::class, d.hue) {
+    haptic.performHapticFeedback(
+        if (d.hue == Hue.RED) androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress
+        else androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+  }
+
   Column(Modifier.fillMaxSize().background(Iris.Ink)) {
     // ---- hero ----
     Box(
@@ -360,7 +378,40 @@ fun DecisionScreen(
         )
         d.subtitle?.let {
           Spacer(Modifier.height(8.dp))
-          Text(it, style = MaterialTheme.typography.bodyLarge, color = Iris.MutOnInverse, textAlign = TextAlign.Center)
+          Text(it, style = MaterialTheme.typography.titleLarge, color = Iris.MutOnInverse, textAlign = TextAlign.Center)
+        }
+        // Komu: stejně čitelné jako částka – pro člověka s lupou je „komu“ důležitější než „kolik“.
+        d.payee?.let { req ->
+          Spacer(Modifier.height(14.dp))
+          Text(
+              req.recipientName ?: "Příjemce neuveden",
+              style = MaterialTheme.typography.headlineMedium,
+              color = Color.White,
+              textAlign = TextAlign.Center,
+          )
+          Text(
+              androidx.compose.ui.text.buildAnnotatedString {
+                append("účet končící ")
+                pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Color.White))
+                append(Iban.last4(req.iban))
+                pop()
+              },
+              style = MaterialTheme.typography.titleLarge,
+              color = Color.White.copy(alpha = 0.86f),
+              textAlign = TextAlign.Center,
+          )
+        }
+        // Proč jednou větou, s barvou stavu (vždy i slovem, nikdy jen barvou).
+        d.verdict?.let { v ->
+          Spacer(Modifier.height(16.dp))
+          Row(
+              Modifier.background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(12.dp),
+          ) {
+            Box(Modifier.size(14.dp).background(hue, CircleShape))
+            Text(v, style = MaterialTheme.typography.titleMedium, color = Color.White)
+          }
         }
         d.chip?.let {
           Spacer(Modifier.height(14.dp))
@@ -383,7 +434,9 @@ fun DecisionScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-      if (d.reasons.isNotEmpty()) {
+      // Věta z hlavičky (verdict) se v listu neopakuje.
+      val sheetReasons = if (d.verdict != null) d.reasons.drop(1) else d.reasons
+      if (sheetReasons.isNotEmpty()) {
         Text(d.sheetTitle, style = MaterialTheme.typography.labelLarge, color = s.muted)
         Column(
             Modifier.fillMaxWidth()
@@ -397,7 +450,7 @@ fun DecisionScreen(
                 Hue.AMBER -> s.warn
                 Hue.RED -> s.danger
               }
-          d.reasons.forEachIndexed { i, r ->
+          sheetReasons.forEachIndexed { i, r ->
             if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(s.line))
             Row(
                 Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).padding(vertical = 14.dp),
@@ -511,7 +564,7 @@ private fun Actions(
 fun IrisPrimary(text: String, onClick: () -> Unit, modifier: Modifier = Modifier.fillMaxWidth(), description: String? = null, icon: ImageVector? = null, compact: Boolean = false) {
   Button(
       onClick = onClick,
-      modifier = modifier.defaultMinSize(minHeight = 56.dp).semantics { description?.let { contentDescription = it } },
+      modifier = modifier.defaultMinSize(minHeight = 64.dp).semantics { description?.let { contentDescription = it } },
       shape = MaterialTheme.shapes.small,
       colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
   ) {
@@ -529,7 +582,7 @@ fun IrisPrimary(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 fun IrisSecondary(text: String, onClick: () -> Unit, modifier: Modifier = Modifier.fillMaxWidth(), description: String? = null, icon: ImageVector? = null, compact: Boolean = false) {
   OutlinedButton(
       onClick = onClick,
-      modifier = modifier.defaultMinSize(minHeight = 56.dp).semantics { description?.let { contentDescription = it } },
+      modifier = modifier.defaultMinSize(minHeight = 64.dp).semantics { description?.let { contentDescription = it } },
       shape = MaterialTheme.shapes.small,
       border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
       colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface),

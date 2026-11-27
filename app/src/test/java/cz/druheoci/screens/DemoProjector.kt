@@ -51,7 +51,7 @@ private fun stateShots(): List<Pair<String, ProjectorUi>> {
       "01_klid" to ProjectorUi(FlowState.Idle, emptyList()),
       "02_otazka" to ProjectorUi(FlowState.Asking(O2, known, false), listOf(app(ASK)), listening = true),
       "03_otisk" to ProjectorUi(FlowState.AwaitingBiometric(O2), listOf(CaptionLine(Speaker.USER, "Ano."), app(FINGER)), running = true),
-      "04_zaplaceno" to ProjectorUi(FlowState.Done(O2, "FAKE-7C1E09A2"), listOf(app(FINGER), app("Zaplaceno. Najdete to v Georgi."))),
+      "04_zaplaceno" to ProjectorUi(FlowState.Done(O2, "FAKE-7C1E09A2"), listOf(app(FINGER), app("Platba odeslána. Najdete ji v Georgi."))),
       "05_zastaveno" to ProjectorUi(FlowState.Warned(PARK), listOf(app(WARN, true)), running = true),
       "06_nahlaseno" to ProjectorUi(FlowState.Reported(PARK), listOf(app(WARN, true), app("Děkuji, účet jsem nahlásila bance."))),
       "07_podvodna_zprava" to

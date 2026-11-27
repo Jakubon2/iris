@@ -83,7 +83,7 @@ class PaymentFlowTest {
     s.flow.run()
     assertIs<FlowState.Done>(s.flow.state.value)
     assertEquals(1, s.bank.payments.size)
-    assertEquals("Zaplaceno. Najdete to v Georgi.", s.voice.spoken.last())
+    assertEquals("Platba odeslána. Najdete ji v Georgi.", s.voice.spoken.last())
     assertEquals(listOf(Tone.LISTENING, Tone.GOT_IT, Tone.SUCCESS), s.voice.tones)
   }
 
