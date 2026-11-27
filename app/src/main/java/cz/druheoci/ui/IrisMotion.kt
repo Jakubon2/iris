@@ -102,7 +102,7 @@ fun ringMotionOf(state: FlowState, listening: Boolean): RingMotion =
       state is FlowState.Asking -> RingMotion.OPEN
       state is FlowState.AwaitingBiometric || state is FlowState.Paying || state is FlowState.AwaitingBankSignature -> RingMotion.WORK
       state is FlowState.Done -> RingMotion.DONE
-      state is FlowState.Warned || state is FlowState.Reported -> RingMotion.CLOSE
+      state is FlowState.Warned || state is FlowState.Reported || state is FlowState.ScamCall -> RingMotion.CLOSE
       state is FlowState.ScamText -> if (state.verdict.suspicious) RingMotion.CLOSE else RingMotion.OPEN
       state is FlowState.CallingContact -> RingMotion.STILL
       // Idle, BankAnswer, Spoken, Cancelled, Failed: Iris je připravená.

@@ -121,7 +121,8 @@ fun isDecision(state: FlowState): Boolean =
       is FlowState.Warned,
       is FlowState.CallingContact,
       is FlowState.Reported,
-      is FlowState.ScamText -> true
+      is FlowState.ScamText,
+      is FlowState.ScamCall -> true
       else -> false
     }
 
@@ -289,6 +290,11 @@ private fun decisionOf(state: FlowState, lastRisk: RiskAssessment?, contact: Str
               sheetTitle = "Proč",
               reasons = state.verdict.reasons.distinct().map { Reason(Icons.Outlined.Warning, scamReason(it)) }
                   .ifEmpty { listOf(Reason(Icons.Outlined.Info, state.summary)) })
+      is FlowState.ScamCall ->
+          Decision(Hue.RED, Icons.Outlined.Warning, "Hovor má znaky podvodu", null, chip = "Zavěste", sheetTitle = "Proč",
+              reasons = listOf(
+                  Reason(Icons.Outlined.Warning, "Banka ani policie po vás nikdy nechce převést peníze, PIN ani kód z SMS."),
+                  Reason(Icons.Outlined.Call, "Zavolejte bance sami, na číslo ze zadní strany karty.")))
       else -> null
     }
 }
@@ -546,7 +552,7 @@ private fun Actions(
           IrisPrimary("Ano, zaplatit", { onAnswer(VoiceIntent.YES) }, Modifier.weight(1f), "Ano, zaplatit. Potom potvrdíte otiskem prstu.")
           IrisSecondary("Ne", { onAnswer(VoiceIntent.NO) }, Modifier.weight(1f), "Ne, nezaplatit")
         }
-    is FlowState.Warned, is FlowState.ScamText -> {
+    is FlowState.Warned, is FlowState.ScamText, is FlowState.ScamCall -> {
       val scamOk = state is FlowState.ScamText && !state.verdict.suspicious
       Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (scamOk) IrisPrimary("Hotovo", onClose)
@@ -554,7 +560,7 @@ private fun Actions(
           IrisPrimary("Zavolat $lenka", onCall, icon = Icons.Outlined.Call)
           if (state is FlowState.Warned) IrisSecondary("Nahlásit bance", onReport, icon = Icons.Outlined.Warning)
           onSms?.let { IrisSecondary("Poslat SMS $lenka", it, icon = Icons.Outlined.Email) }
-          if (state is FlowState.ScamText) IrisSecondary("Hotovo", onClose)
+          if (state is FlowState.ScamText || state is FlowState.ScamCall) IrisSecondary("Hotovo", onClose)
         }
       }
     }

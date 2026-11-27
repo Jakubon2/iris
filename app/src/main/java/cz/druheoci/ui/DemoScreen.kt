@@ -326,6 +326,7 @@ private fun banner(state: FlowState): Banner? =
       is FlowState.Warned, is FlowState.CallingContact -> Banner("PLATBA ZASTAVENA", P.Red, Color.White, HandIcon)
       is FlowState.Reported -> Banner("PODVOD NAHLÁŠEN", P.DeepRed, Color.White, FlagIcon)
       is FlowState.ScamText -> Banner("PODVODNÁ ZPRÁVA", P.Red, Color.White, SmsFailedIcon)
+      is FlowState.ScamCall -> Banner("PODVODNÝ HOVOR", P.Red, Color.White, HandIcon)
       else -> null
     }
 
@@ -566,6 +567,7 @@ private fun projectorCard(state: FlowState, ui: ProjectorUi, nameMismatch: Boole
                             ?.takeIf { !state.summary.contains(it, ignoreCase = true) }
                             ?.let { Tag("Odkaz: $it", TagTone.N) }),
         )
+    is FlowState.ScamCall -> ProjCard(big = state.text, tags = listOf(Tag("Zavěste", TagTone.RED), Tag("Nic se nezaplatilo", TagTone.N)))
     FlowState.Cancelled -> ProjCard(title(), lines = listOf("Nic se nezaplatilo."))
     is FlowState.Failed -> ProjCard(state.message)
   }

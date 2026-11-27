@@ -823,13 +823,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         attemptKind
             ?: when (st) {
               is FlowState.Done, is FlowState.AwaitingBiometric, is FlowState.Paying -> cz.druheoci.stats.AttemptKind.PAYMENT
-              is FlowState.Warned, is FlowState.ScamText, is FlowState.Reported, is FlowState.CallingContact -> cz.druheoci.stats.AttemptKind.WARNING
+              is FlowState.Warned, is FlowState.ScamText, is FlowState.ScamCall, is FlowState.Reported, is FlowState.CallingContact -> cz.druheoci.stats.AttemptKind.WARNING
               is FlowState.BankAnswer -> cz.druheoci.stats.AttemptKind.BANK
               else -> cz.druheoci.stats.AttemptKind.OTHER
             }
     val outcome =
         when (st) {
-          is FlowState.Done, is FlowState.Warned, is FlowState.ScamText, is FlowState.Reported, is FlowState.CallingContact,
+          is FlowState.Done, is FlowState.Warned, is FlowState.ScamText, is FlowState.ScamCall, is FlowState.Reported, is FlowState.CallingContact,
           is FlowState.BankAnswer ->
               cz.druheoci.stats.AttemptOutcome.SUCCESS
           is FlowState.Spoken -> if (st.title == "Nic nenalezeno") cz.druheoci.stats.AttemptOutcome.FAIL else cz.druheoci.stats.AttemptOutcome.SUCCESS
@@ -1055,6 +1055,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     reasons = st.verdict.reasons.distinct().map { it.name },
                 ))
           }
+      is FlowState.ScamCall -> {
+        // Podvodný hovor: stejná stopa v Aktivitě jako podezřelá zpráva (bez odkazu), štítek říká, že šlo o hovor.
+        family.vibrate(p, FamilyAlerts.Haptic.WARNING)
+        historyStore.add(HistoryEvent(EventType.SCAM_TEXT, LocalDateTime.now(), label = "Podezřelý hovor", detail = st.text))
+      }
       else -> Unit
     }
   }

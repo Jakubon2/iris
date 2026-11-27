@@ -59,6 +59,9 @@ sealed interface FlowState {
   /** V textu (SMS, dopis) je podezřelý odkaz nebo nátlak (kontrakt v2). Nikdy nevede k platbě. */
   data class ScamText(val verdict: TextVerdict, val summary: String) : FlowState
 
+  /** „Volá mi banka / policie, je to pravda?“: varování před podvodným hovorem. Nikdy nevede k platbě. */
+  data class ScamCall(val text: String) : FlowState
+
   data object Cancelled : FlowState
 
   data class Failed(val message: String) : FlowState
@@ -284,6 +287,7 @@ class PaymentFlow(
     when (question) {
       BankQuestion.Unknown -> return
       BankQuestion.Atm -> return answerAtm()
+      is BankQuestion.Faq -> if (question.id in BankFaq.scamCallIds) return warnScamCall()
       is BankQuestion.ExchangeRate -> {
         val tr = clock()
         val czk = runCatching { rates?.czkFor(question.currency) }.getOrNull()
@@ -685,6 +689,16 @@ class PaymentFlow(
     say(text, slow = true, warning = true)
     val contact = phrases.trustedContactDative ?: return
     offerCall(contact)
+  }
+
+  /** Podvodný hovor („volá mi banka“): varování pomalu, nabídka zavolat blízké osobě. Nikdy nevede k platbě. */
+  private suspend fun warnScamCall() {
+    val text = phrases.scamCall()
+    _state.value = FlowState.ScamCall(text)
+    voice.tone(Tone.WARNING)
+    say(text, slow = true, warning = true)
+    val contact = phrases.trustedContactDative ?: return
+    if (!offerCall(contact)) say(phrases.scamCallDeclined)
   }
 
   /**
