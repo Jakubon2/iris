@@ -2,7 +2,7 @@
 <html lang="cs"><head><meta charset="utf-8">
 <title>Iris · Pitch</title>
 <!--
-  Iris by Česká spořitelna – pitch v Iris stylu (NÁVRH vedle pitch/slides.html).
+  Iris – koncept pro Českou spořitelnu – pitch v Iris stylu (NÁVRH vedle pitch/slides.html).
   Obsah slidů 1:1 podle pitch/slides.html (text je Krabův), mění se jen vzhled a název produktu.
   Slidy 1–5 hlavní pitch, 6–13 záloha na Q&A. Každý slide = section.slide 1920×1080.
   Render: node docs/design/iris/slidy/render.js → shots/NN.png + slides.pdf (kontrola přetečení).
@@ -239,14 +239,15 @@ body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialia
 <!-- 1 · titulní -->
 <section class="slide">
   <div class="s-rings edge"></div>
-  <img class="s-title-logo" src="../assets/iris-logo-cs.svg" alt="Iris by Česká spořitelna">
-  <div class="s-top"><div class="s-tag">Hackathon · Za hranicemi bankovní aplikace</div></div>
+  <img class="s-title-logo" src="../assets/iris-logo.svg" alt="Iris">
+  <div class="s-top"><div class="s-tag">Koncept pro Českou spořitelnu · Hackathon „Za hranicemi bankovní aplikace“</div></div>
   <div class="s-title">
     <h1 class="s-h1">Banka vidí, co vidíte vy.<br>A&nbsp;řekne, když něco nesedí.</h1>
     <p class="s-quote">Paní Marie, 66 let, slabozraká, stojí u&nbsp;parkovacího automatu.<br>Neví, že přes pravý QR kód někdo nalepil svůj.</p>
     <div class="s-meta">
-      <div><span class="todo">[DOPLNIT ověřené číslo + zdroj ČNB/ČBA/Policie ČR]</span></div>
-      <div class="s-mut">Aplikace vás chrání jen uvnitř aplikace.</div>
+      <div><b style="font-weight:500">87&nbsp;407 napadených klientů bank, škoda 1,39&nbsp;mld.&nbsp;Kč</b> <span class="s-mut">– za rok 2024, včetně plateb, které klient zadal sám pod nátlakem.</span></div>
+      <div class="s-mut">Aplikace vás chrání jen uvnitř aplikace. Peníze se rozhodují venku, u&nbsp;papíru.</div>
+      <div class="s-mut" style="font-size:22px">Zdroj: Česká bankovní asociace, ČT24 29.&nbsp;1.&nbsp;2025</div>
     </div>
   </div>
   <div class="s-foot"><span></span><span>01 / 13</span></div>
@@ -261,7 +262,7 @@ body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialia
     <p class="s-steps s-mut"><span>Ťuknutí na brýle</span><i>→</i><span>pohled na složenku</span><i>→</i><span>„Ano.“</span><i>→</i><span>otisk prstu</span></p>
     <p class="s-punch">Žádný formulář. Žádný IBAN. Žádná obrazovka.</p>
   </div>
-  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>02 / 13</span></div>
+  <div class="s-foot"><span>Iris · koncept pro Českou spořitelnu</span><span>02 / 13</span></div>
 </section>
 
 <!-- 3 · jak to funguje (schéma) -->
@@ -269,7 +270,7 @@ body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialia
   <div class="s-rings corner"></div>
   <div class="s-top"><img class="s-logo" src="../assets/iris-logo.svg" alt="Iris"><div class="s-tag">Jak to funguje</div></div>
   <div class="s-body">
-    <h2 class="s-h2">Jedno ťuknutí. Banka se podívá s&nbsp;vámi.</h2>
+    <h2 class="s-h2">Jedno ťuknutí. Iris se podívá s&nbsp;vámi.</h2>
     <div class="s-flow">
       <div class="s-st"><span class="n">01</span><b>Ťuknutí</b><span>na brýle, telefon v&nbsp;kapse</span></div>
       <div class="s-ar">→</div>
@@ -277,7 +278,7 @@ body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialia
       <div class="s-ar">→</div>
       <div class="s-st"><span class="n">03</span><b>QR / faktura</b><span>čte se offline v&nbsp;telefonu</span></div>
       <div class="s-ar">→</div>
-      <div class="s-st key"><span class="n">04</span><b>Strážce</b><span>vaše historie plateb + nahlášené účty</span></div>
+      <div class="s-st key"><span class="n">04</span><b>Iris ověří</b><span>vaše historie plateb + nahlášené účty</span></div>
       <div class="s-ar">→</div>
       <div class="s-st"><span class="n">05</span><b>Hlas</b><span>česky, částka slovy</span></div>
       <div class="s-ar">→</div>
@@ -287,10 +288,10 @@ body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialia
       <span class="s-b ok">Známý příjemce</span><span class="s-b warn">Nový příjemce</span>
       <span class="s-b warn">Neobvyklá částka</span><span class="s-b warn">Už zaplaceno</span><span class="s-b bad">Nahlášený účet</span>
     </div>
-    <p class="s-p" style="margin-top:48px">Data zůstávají v&nbsp;telefonu. Banka je v&nbsp;demu falešná – <b>brýle i&nbsp;Strážce jsou skutečné.</b></p>
-    <p class="s-p s-mut" style="margin-top:14px;font-size:28px">Od ťuknutí k&nbsp;otázce: <span class="todo">[DOPLNIT ze Statistiky zkoušek]</span></p>
+    <p class="s-p" style="margin-top:48px"><b>A&nbsp;nejen QR:</b> falešná firma (jméno nesedí s&nbsp;účtem) · podvodný odkaz v&nbsp;SMS · asistent jen na peníze.</p>
+    <p class="s-p s-mut" style="margin-top:14px;font-size:28px">Ťuknutí → první slovo ~0,25&nbsp;s · → otázka „Zaplatit?“ ~4,3&nbsp;s (Ray-Ban Meta + Pixel&nbsp;10). Banka je v&nbsp;demu falešná, brýle i&nbsp;Iris skutečné.</p>
   </div>
-  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>03 / 13</span></div>
+  <div class="s-foot"><span>Iris · koncept pro Českou spořitelnu</span><span>03 / 13</span></div>
 </section>
 
 <!-- 4 · scéna B -->
@@ -302,7 +303,7 @@ body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialia
     <p class="s-steps"><span>Nasaďte si brýle.</span><i>→</i><span>Podívejte se na automat.</span><i>→</i><span>Ťukněte.</span></p>
     <p class="s-punch red">Nemusíte nic říkat.</p>
   </div>
-  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>04 / 13</span></div>
+  <div class="s-foot"><span>Iris · koncept pro Českou spořitelnu</span><span>04 / 13</span></div>
 </section>
 
 <!-- 5 · pilot (závěr) -->
@@ -310,6 +311,7 @@ body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialia
   <div class="s-rings dark"></div>
   <div class="s-top"><img class="s-logo" src="../assets/iris-logo-inverse.svg" alt="Iris"><div class="s-tag"><span class="d"></span>Pilot</div></div>
   <div class="s-body">
+    <p class="s-p s-mut" style="margin-bottom:28px">Syntetická data: <b style="color:#fff">75</b> podvodů → <b style="color:#fff">45 zastaveno</b>, <b style="color:#fff">0 bez varování</b> · falešně zastaveno 5&nbsp;% běžných plateb</p>
     <h2 class="s-h2 m">Pilot: <span class="s-lime">3&nbsp;měsíce</span>, <span class="s-lime">30–50</span> slabozrakých klientů, se <span class="s-lime">SONS</span></h2>
     <div class="s-cols2">
       <div class="s-dcard s-dense"><h3>Měříme</h3>
@@ -317,9 +319,10 @@ body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialia
       <div class="s-dcard s-dense"><h3>S&nbsp;Českou spořitelnou do provozu</h3>
         <ul><li>data z&nbsp;banky: rizikové účty, ověření jména příjemce, historie plateb</li><li>podpis přes George Klíč</li><li>upozornění do telefonu blízké osoby</li><li>provoz podle pravidel banky: GDPR, DORA, EAA</li></ul></div>
     </div>
-    <p class="s-closing">Za hranicemi obrazovek a&nbsp;formulářů:<br><span class="s-lime">banka, která se dívá s&nbsp;vámi.</span></p>
+    <p class="s-p s-mut" style="margin-top:28px">Banka získá: méně ztrát z&nbsp;podvodů · přístupnost podle EAA · místo u&nbsp;rozhodnutí, ne až u&nbsp;výpisu</p>
+    <p class="s-closing" style="margin-top:40px">Za hranicemi obrazovek a&nbsp;formulářů:<br><span class="s-lime">banka, která se dívá s&nbsp;vámi.</span></p>
   </div>
-  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>05 / 13</span></div>
+  <div class="s-foot"><span>Iris · koncept pro Českou spořitelnu</span><span>05 / 13</span></div>
 </section>
 
 <!-- ZÁLOHA · Q&A -->
@@ -330,16 +333,16 @@ body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialia
   <div class="s-top"><img class="s-logo" src="../assets/iris-logo.svg" alt="Iris"><div class="s-tag">Záloha · Q&amp;A</div></div>
   <div class="s-body">
     <div class="s-split">
-      <div><p class="s-kick">Soukromí a&nbsp;data</p><h2 class="s-h2">Nic neopouští telefon</h2></div>
+      <div><p class="s-kick">Soukromí a&nbsp;data</p><h2 class="s-h2">Data účtu neopouští telefon</h2></div>
       <ol class="s-list">
         <li>Kamera i&nbsp;mikrofon jen po ťuknutí, fotky se neukládají.</li>
-        <li>QR, Strážce, hlasové šablony i&nbsp;otázky na banku běží lokálně – žádné LLM.</li>
+        <li>QR, kontrola příjemce a&nbsp;hlasové věty běží v&nbsp;telefonu. Do jazykového modelu jde jen text otázky, nikdy data účtu – čísla počítá telefon.</li>
         <li>Meta dostane jen fotku papíru na pokyn, žádná data o&nbsp;účtu; analytika SDK vypnutá.</li>
         <li>V&nbsp;logu jen poslední 4&nbsp;číslice účtu.</li>
       </ol>
     </div>
   </div>
-  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>06 / 13</span></div>
+  <div class="s-foot"><span>Iris · koncept pro Českou spořitelnu</span><span>06 / 13</span></div>
 </section>
 
 <!-- 7 · tři sloupce -->
@@ -348,14 +351,14 @@ body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialia
   <div class="s-top"><img class="s-logo" src="../assets/iris-logo.svg" alt="Iris"><div class="s-tag">Záloha · Q&amp;A</div></div>
   <div class="s-body">
     <p class="s-kick">„Kdo má brýle?“</p>
-    <h2 class="s-h2 m">Strážce je služba banky, brýle jsou jeden kanál</h2>
+    <h2 class="s-h2 m">Iris je služba banky, brýle jsou jeden kanál</h2>
     <div class="s-cols">
       <div class="s-card"><div class="s-emb">01</div><p>Stejný tok běží se sluchátky a&nbsp;kamerou telefonu (ukážeme za 10&nbsp;s).</p></div>
       <div class="s-card"><div class="s-emb">02</div><p>Brýle Meta už reálně používají nevidomí a&nbsp;slabozrací s&nbsp;asistenčními aplikacemi.</p></div>
-      <div class="s-card"><div class="s-emb">03</div><p>Banka nestaví na Metě – Strážce patří do bankovní aplikace.</p></div>
+      <div class="s-card"><div class="s-emb">03</div><p>Banka nestaví na Metě. Iris je aplikace Spořitelny, brýle jsou jen jeden kanál.</p></div>
     </div>
   </div>
-  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>07 / 13</span></div>
+  <div class="s-foot"><span>Iris · koncept pro Českou spořitelnu</span><span>07 / 13</span></div>
 </section>
 
 <!-- 8 · tvrzení + seznam -->
@@ -366,14 +369,14 @@ body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialia
     <div class="s-split">
       <div><p class="s-kick">Bezpečnost a&nbsp;PSD2</p><h2 class="s-h2">Hlas je záměr, otisk je podpis</h2></div>
       <ol class="s-list">
-        <li>Každou platbu podepisuje otisk prstu (BIOMETRIC_STRONG) – druhý faktor SCA.</li>
+        <li>Podpis otiskem prstu (BIOMETRIC_STRONG) až po přečtení, komu a&nbsp;kolik – druhý faktor SCA.</li>
         <li>Částka a&nbsp;příjemce přímo na obrazovce otisku – dynamic linking.</li>
         <li>V&nbsp;produkci podpis přes George Klíč.</li>
-        <li>Jméno příjemce z&nbsp;QR banka neověřuje – a&nbsp;Strážce to tak i&nbsp;říká.</li>
+        <li>Jméno z&nbsp;QR Iris porovná s&nbsp;údaji banky. Když nesedí, platbu nenabídne. Komu účet patří, nikdy neřekne.</li>
       </ol>
     </div>
   </div>
-  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>08 / 13</span></div>
+  <div class="s-foot"><span>Iris · koncept pro Českou spořitelnu</span><span>08 / 13</span></div>
 </section>
 
 <!-- 9 · citát (hlas) -->
@@ -382,7 +385,7 @@ body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialia
   <div class="s-top"><img class="s-logo" src="../assets/iris-logo.svg" alt="Iris"><div class="s-tag">Záloha · Q&amp;A</div></div>
   <div class="s-body">
     <p class="s-kick">Falešné poplachy</p>
-    <h2 class="s-h2">Strážce neblokuje, říká fakta</h2>
+    <h2 class="s-h2">Iris neblokuje, říká fakta</h2>
     <div class="s-qgrid">
       <div class="s-quotes">
         <div class="s-q"><span class="s-wv"><i></i><i></i><i></i><i></i><i></i><i></i></span>„Tomuto účtu platíte každý měsíc.“</div>
@@ -391,12 +394,12 @@ body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialia
       </div>
       <ul class="s-list dot">
         <li>Nikdy netvrdí, komu účet patří – jen co banka opravdu ví.</li>
-        <li>Platbu nenabídne jen u&nbsp;účtu nahlášeného jinými klienty. Rozhoduje klient.</li>
-        <li>Pilot měří míru falešných poplachů jako hlavní KPI.</li>
+        <li>Platbu nenabídne jen u&nbsp;nahlášeného účtu nebo nesedícího jména. Rozhoduje klient.</li>
+        <li>Syntetická data: falešně zastaveno 5&nbsp;% běžných plateb (OSVČ s&nbsp;obchodním názvem). Pilot to změří jako hlavní KPI.</li>
       </ul>
     </div>
   </div>
-  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>09 / 13</span></div>
+  <div class="s-foot"><span>Iris · koncept pro Českou spořitelnu</span><span>09 / 13</span></div>
 </section>
 
 <!-- 10 · čísla -->
@@ -408,17 +411,17 @@ body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialia
     <h2 class="s-h2 m" style="max-width:1300px">Méně podvodů, splněná přístupnost, banka u&nbsp;rozhodnutí</h2>
     <div class="s-ngrid">
       <div class="s-stat">
-        <div class="v"><span class="todo">[DOPLNIT ověřené číslo + zdroj]</span></div>
-        <div class="l">Méně ztrát a&nbsp;reklamací z&nbsp;podvodů s&nbsp;QR a&nbsp;sociálním inženýrstvím</div>
+        <div class="v">1,39&nbsp;mld.&nbsp;Kč</div>
+        <div class="l">škoda klientů bank z&nbsp;podvodů za rok 2024, 87&nbsp;407 napadených klientů <span style="opacity:.6;font-size:22px;display:block;margin-top:10px">Zdroj: Česká bankovní asociace (ČT24, 29.&nbsp;1.&nbsp;2025)</span></div>
       </div>
       <ul class="s-list dot">
-        <li>European Accessibility Act – přístupnost jako povinnost i&nbsp;značka.</li>
+        <li>European Accessibility Act – přístupnost jako povinnost i&nbsp;značka. Nevidomých a&nbsp;slabozrakých je v&nbsp;ČR přes 87&nbsp;tisíc (SONS, ČSÚ 2007).</li>
         <li>Pravidla nad daty, která banka už má (historie, nahlášené účty).</li>
         <li>Vztah místo transakce: banka je u&nbsp;rozhodnutí, ne až u&nbsp;výpisu.</li>
       </ul>
     </div>
   </div>
-  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>10 / 13</span></div>
+  <div class="s-foot"><span>Iris · koncept pro Českou spořitelnu</span><span>10 / 13</span></div>
 </section>
 
 <!-- 11 · obrázek + text -->
@@ -434,7 +437,7 @@ body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialia
           <li>Ray-Ban Meta + Android, Meta Wearables Device Access Toolkit.</li>
           <li>QR (SPAYD) a&nbsp;text faktur offline přes ML Kit, česká řeč, otisk.</li>
           <li>Napojeno na sandbox API České spořitelny (účty, bankomaty, transparentní účty, kurzy).</li>
-          <li>Úspěšnost a&nbsp;latence: <span class="todo">[DOPLNIT ze Statistiky zkoušek]</span></li>
+          <li>Latence na hardwaru: ťuknutí → první slovo ~0,25&nbsp;s, → otázka ~4,3&nbsp;s.</li>
         </ol>
       </div>
       <div class="s-ph" role="img" aria-label="Aplikace Iris v telefonu, brýle připojené"><div class="s-ph-scr">
@@ -459,7 +462,7 @@ body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialia
       </div></div>
     </div>
   </div>
-  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>11 / 13</span></div>
+  <div class="s-foot"><span>Iris · koncept pro Českou spořitelnu</span><span>11 / 13</span></div>
 </section>
 
 <!-- 12 · tvrzení -->
@@ -468,11 +471,11 @@ body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialia
   <div class="s-top"><img class="s-logo" src="../assets/iris-logo.svg" alt="Iris"><div class="s-tag">Záloha · Q&amp;A</div></div>
   <div class="s-body">
     <p class="s-kick">Integrace</p>
-    <h2 class="s-h2">V&nbsp;produkci to není nová aplikace</h2>
-    <p class="s-claim">Je to funkce bankovní aplikace, která se zapne, když si klient připojí brýle nebo sluchátka.</p>
-    <p class="s-p" style="margin-top:56px">Koncept obrazovek ukážeme přímo v&nbsp;telefonu (Nastavení → Koncept). <span class="s-mut">Koncept, není aplikace České spořitelny.</span></p>
+    <h2 class="s-h2">Samostatná aplikace od Spořitelny</h2>
+    <p class="s-claim">Iris je samostatná aplikace napojená na váš účet. Funguje s&nbsp;brýlemi, se sluchátky i&nbsp;jen s&nbsp;telefonem.</p>
+    <p class="s-p" style="margin-top:56px">Koncept obrazovek ukážeme přímo v&nbsp;telefonu (Nastavení → Koncept). <span class="s-mut">Koncept pro Českou spořitelnu – značku jsme si půjčili, abyste viděli cílový stav.</span></p>
   </div>
-  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>12 / 13</span></div>
+  <div class="s-foot"><span>Iris · koncept pro Českou spořitelnu</span><span>12 / 13</span></div>
 </section>
 
 <!-- 13 · kroky -->
@@ -484,12 +487,12 @@ body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialia
     <h2 class="s-h2">Co dál</h2>
     <div class="s-road">
       <div><div class="m">01</div><p>Pilot se SONS (3&nbsp;měsíce) a&nbsp;měření KPI.</p></div>
-      <div><div class="m">02</div><p>Strážce nad skutečnou historií a&nbsp;seznamem nahlášených účtů banky.</p></div>
+      <div><div class="m">02</div><p>Iris nad skutečnou historií a&nbsp;seznamem nahlášených účtů banky.</p></div>
       <div><div class="m">03</div><p>Hlídání karty hlasem: „Byla jste to vy?“</p></div>
       <div><div class="m">04</div><p>Přečti mi dopis, ranní přehled, sluchátka bez brýlí.</p></div>
     </div>
   </div>
-  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>13 / 13</span></div>
+  <div class="s-foot"><span>Iris · koncept pro Českou spořitelnu</span><span>13 / 13</span></div>
 </section>
 
 </body>
