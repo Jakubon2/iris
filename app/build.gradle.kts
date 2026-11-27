@@ -36,6 +36,8 @@ android {
     buildConfigField("String", "CSAS_CLIENT_SECRET", "\"${local.getProperty("csas.clientSecret", "")}\"")
     buildConfigField("String", "CSAS_ACCESS_TOKEN", "\"${local.getProperty("csas.accessToken", "")}\"")
     buildConfigField("boolean", "CSAS_SANDBOX", "${local.getProperty("csas.sandbox", "true")}")
+    // AI asistent (QuestionRouter): klíč jen v local.properties, nikdy v repu ani v logu.
+    buildConfigField("String", "ANTHROPIC_API_KEY", "\"${local.getProperty("anthropic.apiKey", "")}\"")
 
     ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
   }
@@ -93,4 +95,5 @@ dependencies {
   implementation(libs.mwdat.core)
   implementation(libs.mwdat.camera)
   implementation(libs.mwdat.mockdevice)
+  implementation(libs.anthropic.java)
 }

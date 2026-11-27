@@ -110,6 +110,10 @@ class PaymentFlow(
     private val phoneAway: () -> Boolean = { false },
     /** Jak dlouho při chytrém ťuknutí poslouchat otázku souběžně s focením. */
     private val smartListenMs: Long = 4_000,
+    /** AI asistent (kontrakt v2): jen když pravidla vrátí Unknown; dostane jen text otázky. null = bez LLM. */
+    private val questionRouter: QuestionRouter? = null,
+    /** Kolik nejvýš čekat na [questionRouter], pak zůstane Unknown. */
+    private val routerTimeoutMs: Long = 2_500,
     /** Diagnostika: výjimky, které skončí obecnou hláškou (do logcatu v :app). */
     private val onError: (String, Throwable) -> Unit = { _, _ -> },
 ) {
@@ -273,7 +277,7 @@ class PaymentFlow(
       }
       BankQuestion.Help -> {
         val text = bankAnswers.help
-        _state.value = FlowState.BankAnswer(text, "Druhé oči")
+        _state.value = FlowState.BankAnswer(text, "Iris")
         say(text)
         return
       }
@@ -290,16 +294,37 @@ class PaymentFlow(
   private val bankAnswers by lazy { BankAnswers(phrases.profile) { now().toLocalDate() } }
 
   /** Text (všechny hypotézy) → otázka; když text nic neříká, záložně podle hrubého záměru z klasifikátoru. */
-  private fun understand(heard: Heard, today: java.time.LocalDate): BankQuestion {
+  private suspend fun understand(heard: Heard, today: java.time.LocalDate): BankQuestion {
     val texts = (listOfNotNull(heard.text) + heard.alternatives).distinct()
     val q = BankQuestionParser.parseBest(texts, today)
     if (q != BankQuestion.Unknown) return q
-    return when (heard.intent) {
-      VoiceIntent.BALANCE -> BankQuestion.Balance
-      VoiceIntent.SPENDING -> BankQuestion.Spending(null)
-      VoiceIntent.ATM -> BankQuestion.Atm
-      else -> BankQuestion.Unknown
-    }
+    val coarse =
+        when (heard.intent) {
+          VoiceIntent.BALANCE -> BankQuestion.Balance
+          VoiceIntent.SPENDING -> BankQuestion.Spending(null)
+          VoiceIntent.ATM -> BankQuestion.Atm
+          else -> BankQuestion.Unknown
+        }
+    if (coarse != BankQuestion.Unknown) return coarse
+    return routeWithLlm(texts.firstOrNull { it.isNotBlank() }, today)
+  }
+
+  /** LLM jen při Unknown a neprázdném textu; chyba nebo timeout → Unknown. Do LLM jde jen přepis otázky. */
+  private suspend fun routeWithLlm(text: String?, today: java.time.LocalDate): BankQuestion {
+    val router = questionRouter ?: return BankQuestion.Unknown
+    if (text.isNullOrBlank()) return BankQuestion.Unknown
+    val t = clock()
+    val routed =
+        try {
+          withTimeoutOrNull(routerTimeoutMs) { router.route(text, today) }
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          onError("LLM otázka", e)
+          null
+        }
+    record("LLM otázka", clock() - t)
+    return routed ?: BankQuestion.Unknown
   }
 
   /** „Kde je bankomat?“ – preferuje bankomat pro nevidomé (persona), data z ČS Places API. */
