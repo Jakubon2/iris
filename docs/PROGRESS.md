@@ -4,6 +4,8 @@ Záznam toho, co se dělalo, zatímco byl tým pryč. Nejnovější nahoře.
 
 ## Pá 27. 11. – noc
 
+- **APK v27** (`iris-v27.apk`, sha256 začíná `88f66575c1edf268`, commit `4052185` +neuložené změny) – fix: pád při startu (questionRouter deklarovaný až za prvním buildFlow)
+
 - **APK v26** (`iris-v26.apk`, sha256 začíná `fc683a2ef77ba5c1`, commit `18be64d`) – main = jayjay/iris-ui + Poppy (LinkGuard, podvodná zpráva, časté otázky, AI asistent, SMS), hlas Jany 204 vět, Připravit demo nechá demo režim a na pódiu hraje hlas jen z nahrávek
 
 - **APK v25** (`iris-v25.apk`, sha256 začíná `5df1f4013f01b7b0`, commit `b551877`) – Iris vzhled (celá aplikace), obrazovka rozhodnutí, projektor, Aktivita, demo data Energie Plus, dvojí ťuknutí přes DAT Inputs

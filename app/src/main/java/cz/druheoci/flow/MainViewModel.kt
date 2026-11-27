@@ -366,6 +366,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
   private var job: Job? = null
 
+  /**
+   * AI asistent: jen s klíčem v local.properties (anthropic.apiKey); bez něj jen pravidla. Jedna instance (OkHttp).
+   * Musí být deklarovaný PŘED [_flow] – konstruktor hned volá buildFlow() a lazy delegát by byl ještě null (pád při startu).
+   */
+  private val questionRouter: cz.druheoci.ai.ClaudeQuestionRouter? by lazy {
+    BuildConfig.ANTHROPIC_API_KEY.takeIf { it.isNotBlank() }?.let { cz.druheoci.ai.ClaudeQuestionRouter(it, cz.druheoci.core.BankFaq.descriptions) }
+  }
+
   private val _flow = MutableStateFlow(buildFlow(_settings.value))
   val flow: StateFlow<PaymentFlow> = _flow.asStateFlow()
 
@@ -425,11 +433,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
     _practiceOn.value = false
     _flow.value = buildFlow(new)
-  }
-
-  /** AI asistent: jen s klíčem v local.properties (anthropic.apiKey); bez něj jen pravidla. Jedna instance (OkHttp). */
-  private val questionRouter: cz.druheoci.ai.ClaudeQuestionRouter? by lazy {
-    BuildConfig.ANTHROPIC_API_KEY.takeIf { it.isNotBlank() }?.let { cz.druheoci.ai.ClaudeQuestionRouter(it, cz.druheoci.core.BankFaq.descriptions) }
   }
 
   private fun buildFlow(s: Settings, practice: Boolean = false): PaymentFlow {
