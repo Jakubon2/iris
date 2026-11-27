@@ -4,6 +4,8 @@ Záznam toho, co se dělalo, zatímco byl tým pryč. Nejnovější nahoře.
 
 ## Pá 27. 11. – noc
 
+- **APK v36** (`iris-v36.apk`, sha256 začíná `243a770b2119bfff`, commit `3aea1f4`) – opravy z auditu: bezpečnost, konverzace, čeština, otázky Nainstalováno: sdk_gphone64_arm64.
+
 - **APK v35** (`iris-v35.apk`, sha256 začíná `0eb4d531e4c1b318`, commit `2a606a3`) – výdaje: součet za obchod, za co nejvíc utrácím Nainstalováno: Pixel 10.
 
 - **APK v34** (`iris-v34.apk`, sha256 začíná `c83315b5d5e80ec6`, commit `c5a5af4`) – Přečti mi to, částka na terminálu, Volá mi banka – varování a hovor Lence Nainstalováno: Pixel 10.
