@@ -34,7 +34,7 @@ Produkt a pitch: [BRIEF.md](BRIEF.md) · pódium: [docs/DEMO.md](docs/DEMO.md) �
 
 ## Před zkouškou a před pitchem
 
-- **Nastavení → Pro vývojáře → „Připravit demo“**: vynuluje zaplacené platby, Přehled a nahlášené účty,
+- **Nastavení → Pro vývojáře (malý odkaz úplně dole) → „Připravit demo“**: vynuluje zaplacené platby, Přehled a nahlášené účty,
   nastaví vždy otisk, mikrofon telefonu a zdroj fotky brýle. Bez toho může O2 hlásit „už zaplaceno“.
 - „Platit přes API Spořitelny (sandbox)“ vypne „Připravit demo“ samo – v demu platí demo banka (pro jistotu zkontrolovat v Pro vývojáře).
 - Spotify a jiné přehrávače ukončit. Brýle nabité, žádné aktualizace Meta AI ani firmwaru.

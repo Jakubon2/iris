@@ -119,6 +119,10 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
   private val _doubleTaps = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
   val doubleTaps: Flow<Unit> = _doubleTaps
 
+  /** Aplikace je propojená (registrovaná) v Meta AI – pro hlášku v Nastavení. */
+  private val _registered = MutableStateFlow(false)
+  val isRegistered: StateFlow<Boolean> = _registered.asStateFlow()
+
   /** Poslední chyba česky (pro UI). Surový text SDK jde jen do logu. */
   private val _lastError = MutableStateFlow<String?>(null)
   val lastError: StateFlow<String?> = _lastError.asStateFlow()
@@ -161,6 +165,7 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
               Wearables.registrationState.collect { reg ->
                 Log.i(TAG, "registrace: $reg")
                 registered = reg == RegistrationState.REGISTERED
+                _registered.value = registered
                 when (reg) {
                   RegistrationState.REGISTERED -> {
                     if (_issue.value == GlassesIssue.NOT_REGISTERED) setIssue(null)
