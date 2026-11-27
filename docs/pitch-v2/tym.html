@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8">
+<title>Iris · Pitch v2 pro tým</title>
+<!--
+  Představení plánu pitche v2 týmu Iris (16:9, 1920×1080, 12 stran).
+  Zdroj obsahu: docs/superpowers/specs/2026-11-27-pitch-v2-design.md.
+  Render: NODE_PATH=<node_modules s playwright> node docs/pitch-v2/render.js → docs/pitch-v2/pitch-v2-pro-tym.pdf
+-->
+<style>
+@font-face { font-family:'Geist'; src:url('../design/iris/slidy/fonts/geist-400.ttf') format('truetype'); font-weight:400; }
+@font-face { font-family:'Geist'; src:url('../design/iris/slidy/fonts/geist-500.ttf') format('truetype'); font-weight:500; }
+@font-face { font-family:'Geist'; src:url('../design/iris/slidy/fonts/geist-600.ttf') format('truetype'); font-weight:600; }
+@page { size:1920px 1080px; margin:0; }
+:root {
+  --ink:#0F1113; --bg:#F5F6F8; --surface:#FFFFFF; --mut:#5C6370; --line:#E6E8EB; --stroke:#D5D9DE; --fill:#F1F2F4;
+  --lime:#C6FF1A; --lime-text:#4D7A00; --red:#C8241A; --red-tint:#FBE9E7; --amber:#B54708; --amber-tint:#FEF0E1;
+  --mut-dark:#A9AFB8;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; padding:0; background:#0F1113; }
+body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialiased; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.slide { position:relative; width:1920px; height:1080px; overflow:hidden; background:var(--bg); color:var(--ink);
+  break-after:page; page-break-after:always; }
+.slide:last-child { break-after:auto; page-break-after:auto; }
+.slide.dk { background:#0F1113; color:#fff; }
+
+.rings { position:absolute; inset:0; z-index:0; pointer-events:none; }
+.rings.corner { background:
+    radial-gradient(circle at 100% 0%, rgba(198,255,26,.50) 0, rgba(198,255,26,.16) 210px, rgba(198,255,26,0) 430px),
+    repeating-radial-gradient(circle at 100% 0%, rgba(15,17,19,.075) 0 1.5px, transparent 1.5px 30px);
+  -webkit-mask:radial-gradient(circle at 100% 0%, #000 0 260px, transparent 780px); mask:radial-gradient(circle at 100% 0%, #000 0 260px, transparent 780px); }
+
+.top { position:absolute; z-index:2; top:56px; left:112px; right:112px; height:48px; display:flex; align-items:center; justify-content:space-between; }
+.top img { height:34px; display:block; }
+.tag { height:48px; padding:0 20px; border-radius:8px; background:#fff; border:1px solid var(--line); display:inline-flex; align-items:center; gap:12px;
+  font-size:21px; font-weight:500; white-space:nowrap; margin-left:auto; }
+.tag .d { width:10px; height:10px; border-radius:50%; background:var(--ink); }
+.foot { position:absolute; z-index:2; bottom:44px; left:112px; right:112px; display:flex; justify-content:space-between; font-size:19px; color:var(--mut); font-feature-settings:'tnum'; }
+.body { position:absolute; z-index:1; top:150px; bottom:112px; left:112px; right:112px; display:flex; flex-direction:column; }
+
+h1 { font-size:88px; line-height:1.04; font-weight:500; letter-spacing:-.045em; margin:0; }
+h2 { font-size:58px; line-height:1.08; font-weight:500; letter-spacing:-.035em; margin:0; }
+h3 { font-size:30px; line-height:1.2; font-weight:500; letter-spacing:-.02em; margin:0 0 14px; }
+.kick { font-size:24px; font-weight:500; color:var(--mut); margin:0 0 18px; }
+p { margin:0; }
+.p { font-size:26px; line-height:1.45; letter-spacing:-.01em; }
+.s { font-size:22px; line-height:1.45; }
+.mut { color:var(--mut); }
+b { font-weight:500; }
+.lime { color:var(--lime); }
+
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:56px; }
+.grid-mock { display:grid; grid-template-columns:800px 1fr; gap:64px; align-items:start; margin-top:40px; }
+.card { background:#fff; border-radius:12px; padding:28px 32px; }
+.card + .card { margin-top:18px; }
+.card.dk2 { background:#0F1113; color:#fff; }
+.say { font-size:25px; line-height:1.45; letter-spacing:-.01em; padding-left:24px; border-left:3px solid var(--ink); }
+.say.sm { font-size:22px; }
+ul.l { list-style:none; margin:0; padding:0; }
+ul.l li { position:relative; padding:12px 0 12px 34px; border-top:1px solid var(--stroke); font-size:23px; line-height:1.42; }
+ul.l li:last-child { border-bottom:1px solid var(--stroke); }
+ul.l li::before { content:''; position:absolute; left:2px; top:23px; width:12px; height:12px; border-radius:50%; border:2px solid var(--ink); }
+ul.l.no li::before { border-color:var(--red); background:var(--red-tint); }
+ul.l.yes li::before { border-color:var(--lime-text); background:var(--lime); }
+.pill { display:inline-flex; align-items:center; height:34px; padding:0 12px; border-radius:6px; font-size:18px; font-weight:500; white-space:nowrap; vertical-align:2px; }
+.pill.ink { background:#0F1113; color:var(--lime); } .pill.red { background:var(--red-tint); color:var(--red); }
+code { font-family:ui-monospace,'SF Mono',Menlo,monospace; font-size:.86em; }
+.prompt { font-family:ui-monospace,'SF Mono',Menlo,monospace; font-size:17px; line-height:1.5; background:#0F1113; color:#E3E6EA; border-radius:8px; padding:14px 18px; }
+.prompt b { color:var(--lime); font-weight:500; font-family:'Geist',sans-serif; font-size:18px; display:block; margin-bottom:4px; }
+
+/* Mini náhled slidu 16:9 */
+.mock { width:800px; height:450px; border-radius:12px; overflow:hidden; position:relative; background:var(--bg); box-shadow:0 1px 2px rgba(15,17,19,.12), 0 24px 48px -28px rgba(15,17,19,.45); }
+.mock.dk { background:#0F1113; color:#fff; }
+.mock .mn { position:absolute; left:56px; top:110px; }
+.mock .big { font-size:118px; line-height:1; font-weight:500; letter-spacing:-.05em; }
+.mock .ul { width:250px; height:6px; background:var(--lime); border-radius:3px; margin:22px 0 22px; }
+.mock .cap { font-size:24px; line-height:1.35; max-width:560px; }
+.mock .src { position:absolute; right:40px; bottom:30px; font-size:15px; color:var(--mut-dark); }
+.mock .mlab { position:absolute; left:16px; top:14px; font-size:14px; font-weight:500; color:var(--mut); background:rgba(255,255,255,.85); border-radius:6px; padding:3px 9px; z-index:3; }
+.mock.dk .mlab { background:rgba(255,255,255,.08); color:var(--mut-dark); }
+.mock .mrings { position:absolute; inset:0; background:
+    radial-gradient(circle at 100% 0%, rgba(198,255,26,.26) 0, rgba(198,255,26,.06) 170px, rgba(198,255,26,0) 340px),
+    repeating-radial-gradient(circle at 100% 0%, rgba(255,255,255,.05) 0 1px, transparent 1px 16px);
+  -webkit-mask:radial-gradient(circle at 100% 0%, #000 0 260px, transparent 640px); mask:radial-gradient(circle at 100% 0%, #000 0 260px, transparent 640px); }
+.mock .mrings.l { background:
+    radial-gradient(circle at 100% 0%, rgba(198,255,26,.45) 0, rgba(198,255,26,.12) 100px, rgba(198,255,26,0) 220px),
+    repeating-radial-gradient(circle at 100% 0%, rgba(15,17,19,.07) 0 1px, transparent 1px 14px); }
+
+/* Slide 4 náhledy (3 kliky) */
+.tri { display:grid; grid-template-columns:repeat(3, 1fr); gap:24px; margin-top:34px; }
+.mock.sm { width:100%; height:auto; aspect-ratio:16/9; }
+.m4 { position:absolute; left:34px; right:24px; top:64px; }
+.m4 p { font-size:38px; line-height:1.12; font-weight:500; letter-spacing:-.04em; }
+.m4 .on { color:var(--ink); } .m4 .off { color:#BCC2CA; }
+.m4 .main { font-size:46px; line-height:1.08; letter-spacing:-.05em; margin-top:16px; color:var(--ink); }
+mark { background:var(--lime); color:var(--ink); padding:0 .12em; border-radius:6px; }
+.k { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:50%; background:#0F1113; color:var(--lime);
+  font-size:16px; font-weight:500; vertical-align:3px; margin-right:4px; font-style:normal; }
+i { font-style:italic; }
+
+/* Slide 3 náhled */
+.m3 { position:absolute; inset:0; display:grid; grid-template-columns:400px 1fr; align-items:center; padding:0 40px 0 24px; }
+.m3 .gl { display:flex; align-items:center; justify-content:center; height:300px; border-radius:50%;
+  background:repeating-radial-gradient(circle at 50% 50%, rgba(15,17,19,.06) 0 1px, transparent 1px 18px); }
+.m3 .rows div { display:flex; align-items:flex-start; gap:12px; padding:12px 0; border-top:1px solid var(--stroke); font-size:17px; line-height:1.35; color:#A9AFB8; }
+.m3 .rows div:last-child { border-bottom:1px solid var(--stroke); }
+.m3 .rows div b { display:block; font-size:19px; color:inherit; }
+.m3 .rows i { width:12px; height:12px; border-radius:50%; background:#D5D9DE; margin-top:6px; flex-shrink:0; }
+.m3 .rows .on { color:var(--ink); } .m3 .rows .on i { background:var(--lime); box-shadow:0 0 0 4px rgba(198,255,26,.3); }
+.m3 .rows .on span { color:var(--mut); display:block; }
+
+/* Časová osa */
+.tl { display:flex; gap:6px; margin-top:44px; height:178px; }
+.tl > div { border-radius:10px; padding:18px 18px; display:flex; flex-direction:column; justify-content:space-between; background:#fff; min-width:0; }
+.tl .t { font-size:18px; font-weight:500; color:var(--mut); font-feature-settings:'tnum'; }
+.tl b { font-size:24px; line-height:1.2; letter-spacing:-.015em; }
+.tl .w { font-size:17px; color:var(--mut); }
+.tl .x { background:#0F1113; color:#fff; } .tl .x .t, .tl .x .w { color:var(--mut-dark); }
+.tl .v { color:#fff; background:radial-gradient(circle at 110% -10%, rgba(198,255,26,.45) 0, rgba(198,255,26,.12) 90px, rgba(198,255,26,0) 190px), #0F1113; }
+.tl .v .t, .tl .v .w { color:var(--mut-dark); }
+.axis { display:flex; justify-content:space-between; font-size:18px; color:var(--mut); margin-top:12px; font-feature-settings:'tnum'; }
+
+/* Storyboard */
+.sb { display:grid; grid-template-columns:repeat(7, 1fr); gap:14px; margin-top:36px; }
+.sh { background:#fff; border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+.sh .fr { height:140px; background:#0F1113; position:relative; display:flex; align-items:flex-end; padding:12px 14px; color:#fff; font-size:16px; font-weight:500; }
+.sh .fr.pov { background:radial-gradient(circle at 50% 45%, rgba(255,255,255,.16) 0, rgba(255,255,255,.04) 46px, rgba(255,255,255,0) 90px), linear-gradient(160deg,#2A2E33,#0F1113); }
+.sh .fr.app { background:var(--lime); color:var(--ink); }
+.sh .fr .n { position:absolute; left:14px; top:12px; font-size:15px; color:var(--mut-dark); font-feature-settings:'tnum'; }
+.sh .fr.app .n { color:#3A5C00; }
+.sh .tx { padding:14px 16px 18px; font-size:17px; line-height:1.42; }
+.sh .tx .a { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); color:var(--mut); }
+.sh .tx .a b { color:var(--ink); }
+
+table.t { width:100%; border-collapse:collapse; font-size:21px; line-height:1.4; }
+table.t th { text-align:left; font-size:17px; font-weight:500; color:var(--mut); padding:0 16px 10px 0; border-bottom:1px solid var(--stroke); }
+table.t td { padding:13px 16px 13px 0; border-bottom:1px solid var(--stroke); vertical-align:top; }
+table.t td:first-child { font-weight:500; white-space:nowrap; }
+table.t td.n { white-space:nowrap; font-feature-settings:'tnum'; color:var(--mut); }
+</style></head>
+<body>
+
+<!-- 1 · Titul -->
+<section class="slide">
+  <div class="rings corner"></div>
+  <div class="top"><img src="../design/iris/assets/iris-logo-cs.svg" alt="Iris by Česká spořitelna"><div class="tag">Pro tým · pá 27. 11.</div></div>
+  <div class="body" style="justify-content:flex-end; padding-bottom:40px">
+    <p class="kick">Pitch v2</p>
+    <h1>Jak to postavíme:<br>číslo, Marie, Iris, 0&nbsp;Kč.</h1>
+    <p class="p mut" style="margin-top:36px; max-width:1180px">Průběh, text řečníka, scénář videa pro Higgsfield, slidy a&nbsp;úkoly. Jazyk ještě doladíme –
+      tady je kostra, fakta a&nbsp;kdo co dělá do kdy.</p>
+  </div>
+  <div class="foot"><span>Zdroj: docs/superpowers/specs/2026-11-27-pitch-v2-design.md</span><span>01 / 12</span></div>
+</section>
+
+<!-- 2 · O čem to je -->
+<section class="slide">
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><div class="tag"><span class="d"></span>Celkový obraz</div></div>
+  <div class="body">
+    <h2>Pitch má působit jako produkt,<br>ne jako hackathonový prototyp.</h2>
+    <div class="grid2" style="margin-top:56px">
+      <div>
+        <h3>Příběh v&nbsp;pěti krocích</h3>
+        <ul class="l">
+          <li><b>1,9 miliardy</b> – velikost problému, řečí poroty.</li>
+          <li><b>Video:</b> paní Marie, e-mail s&nbsp;QR, jedno ťuknutí, Iris ji zastaví.</li>
+          <li><b>Co Iris umí:</b> čtyři funkce, 3D brýle se otáčejí.</li>
+          <li><b>Proč Spořitelna:</b> data má jen ona – a&nbsp;může být první, kdo chrání klienta i&nbsp;venku.</li>
+          <li><b>0&nbsp;Kč</b> – tolik dnes ztratila Marie. Díky Iris. Logo.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Kdy jsme spokojení</h3>
+        <ul class="l yes">
+          <li>Porota odchází s&nbsp;„tohle chci pro svou mámu“.</li>
+          <li>Nikdo nás nenachytá na čísle.</li>
+          <li>Porotci si po pitchi brýle sami vyzkouší (otázky jako Shark Tank).</li>
+        </ul>
+        <h3 style="margin-top:36px">Živé demo až po pitchi</h3>
+        <p class="p mut">Během tří minut žádné ťukání na pódiu. Ve videu i&nbsp;na slidu 6 porotu pozveme: „Brýle máme tady.“</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Pitch v2 · pro tým</span><span>02 / 12</span></div>
+</section>
+
+<!-- 3 · Průběh -->
+<section class="slide">
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><div class="tag"><span class="d"></span>Průběh</div></div>
+  <div class="body">
+    <h2>2:25 na pódiu, 35 s rezerva.</h2>
+    <p class="p mut" style="margin-top:16px">Pitche se vždycky protáhnou. Na 3:00 nejdeme schválně.</p>
+    <div class="tl">
+      <div class="x" style="flex:12"><span class="t">0:00</span><b>1,9&nbsp;mld</b><span class="w">Krab</span></div>
+      <div class="v" style="flex:32"><span class="t">0:12</span><b>Video s&nbsp;Marií</b><span class="w">nahraný hlas</span></div>
+      <div style="flex:60"><span class="t">0:44</span><b>Co Iris umí · 4&nbsp;funkce + 3D brýle</b><span class="w">Krab, 4 kliky po ~15 s</span></div>
+      <div style="flex:20"><span class="t">1:44</span><b>Proč Spořitelna</b><span class="w">Krab, 3 kliky</span></div>
+      <div class="x" style="flex:10"><span class="t">2:04</span><b>0&nbsp;Kč</b><span class="w">Krab</span></div>
+      <div class="x" style="flex:11"><span class="t">2:14</span><b>Logo</b><span class="w">Krab</span></div>
+    </div>
+    <div class="axis"><span>0:00</span><span>0:30</span><span>1:00</span><span>1:30</span><span>2:00</span><span>2:25</span></div>
+    <div class="grid2" style="margin-top:52px">
+      <div class="card"><h3>Po pitchi: otázky + zkouška</h3><p class="s mut">Slide 7 (technika) visí a&nbsp;nekomentuje se. Technik přepne projektor na zrcadlení telefonu,
+        porotce si nasadí brýle a&nbsp;sál vidí titulky Iris.</p></div>
+      <div class="card"><h3>Promítá se z&nbsp;HTML, ne z&nbsp;PDF</h3><p class="s mut">Kvůli videu a&nbsp;otáčení 3D brýlí. Vlastní Mac přes HDMI, lokální server, Chrome na celou obrazovku.
+        PDF a&nbsp;video v&nbsp;QuickTime jsou záloha.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Pitch v2 · pro tým</span><span>03 / 12</span></div>
+</section>
+
+<!-- 4 · Slide 1 -->
+<section class="slide">
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><div class="tag"><span class="d"></span>Slide 1 · 0:00–0:12</div></div>
+  <div class="body">
+    <h2>Otvíráme jedním číslem.</h2>
+    <div class="grid-mock">
+      <div>
+        <div class="mock dk"><span class="mlab">Slide 1</span><div class="mrings"></div>
+          <div class="mn"><div class="big">1,9 miliardy Kč</div><div class="ul"></div>
+            <div class="cap">Tolik vzali podvodníci klientům bank v&nbsp;Česku za sedm měsíců letošního roku.</div></div>
+          <div class="src">ČBA, leden–červenec 2026</div></div>
+      </div>
+      <div>
+        <p class="kick">Krab říká (po 2 s ticha)</p>
+        <p class="say">„Jedna celá devět miliardy. Tolik za sedm měsíců letošního roku vzali podvodníci klientům bank v&nbsp;Česku.
+          Skoro tolik jako za celý loňský rok. V&nbsp;průměru třicet tisíc na každého, kdo naletěl.
+          Podvodníci už nehackují banku. Přesvědčí člověka.“</p>
+        <h3 style="margin-top:34px">Na čem nás nesmí nachytat</h3>
+        <ul class="l no">
+          <li><b>Není to „ročně“.</b> 1,9 mld je leden–červenec 2026. Celý rok 2025: 2,13 mld.</li>
+          <li><b>Neříkat, že Iris zachrání 1,9 mld.</b> ČBA nezveřejňuje, kolik připadá na jaký typ podvodu – je to velikost problému.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Pitch v2 · pro tým</span><span>04 / 12</span></div>
+</section>
+
+<!-- 5 · Video – příběh -->
+<section class="slide">
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><div class="tag"><span class="d"></span>Slide 2 · video · 0:12–0:44</div></div>
+  <div class="body">
+    <h2>Video: QR kód v&nbsp;e-mailu, jedno ťuknutí, „Ne.“</h2>
+    <p class="p mut" style="margin-top:16px">Cíl 34 s. Dělá Poppy v&nbsp;Higgsfieldu, scénář sekundu po sekundě: <code>docs/pitch-v2/video-higgsfield.md</code>. Všechno, co Iris ve videu řekne, je přesně to, co řekne aplikace – porotci to po pitchi zkusí.</p>
+    <div class="sb">
+      <div class="sh"><div class="fr"><span class="n">1 · 0:00</span>Marie u&nbsp;stolu</div><div class="tx">Mžourá na telefon kousek od obličeje.<div class="a"><b>VO:</b> „Tohle je paní Marie. Právě jí přišel QR kód na platbu, se kterou si není jistá.“</div></div></div>
+      <div class="sh"><div class="fr"><span class="n">2 · 0:06</span>Nasadí brýle</div><div class="tx">Vezme ze stolu černé brýle a&nbsp;nasadí si je.<div class="a"><b>VO:</b> „Tohle je Iris.“</div></div></div>
+      <div class="sh"><div class="fr"><span class="n">3 · 0:09</span>Ťuknutí</div><div class="tx">Detail: prst ťukne na nožičku brýlí.<div class="a"><b>VO:</b> „Stačí jedno ťuknutí.“ <b>Tón Iris</b> (bez slov – jako aplikace).</div></div></div>
+      <div class="sh"><div class="fr pov"><span class="n">4 · 0:11</span>Pohled z&nbsp;očí</div><div class="tx">Telefon v&nbsp;rukou, e-mail s&nbsp;QR, <b>rozmazaný střed</b> jako u&nbsp;slabého zraku.<div class="a"><b>Iris pomalu:</b> „Pozor. Tomuto účtu jste nikdy neplatila a&nbsp;jiní klienti ho nahlásili jako podvodný. Doporučuji neplatit. Chcete zavolat Lence?“</div></div></div>
+      <div class="sh"><div class="fr pov"><span class="n">5 · 0:22</span>Pohled z&nbsp;očí</div><div class="tx">Telefon se trochu sklopí.<div class="a"><b>Marie:</b> „Ne.“<br><b>Iris:</b> „Dobře. Nic jsem nezaplatila.“</div></div></div>
+      <div class="sh"><div class="fr app"><span class="n">6 · 0:25</span>Obrazovka Iris</div><div class="tx">Bez AI: skutečná obrazovka „Platbu jsem zastavila“ → Aktivita „Zastaveno · nahlášený účet“.</div></div>
+      <div class="sh"><div class="fr"><span class="n">7 · 0:29</span>Úleva</div><div class="tx">Odloží telefon, napije se čaje, lehký úsměv. Prolnutí do slidu 3.</div></div>
+    </div>
+  </div>
+  <div class="foot"><span>Pitch v2 · pro tým</span><span>05 / 12</span></div>
+</section>
+
+<!-- 6 · Video – Higgsfield -->
+<section class="slide">
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><div class="tag"><span class="d"></span>Video · Higgsfield</div></div>
+  <div class="body">
+    <h2>Jak to vygenerovat a&nbsp;smíchat.</h2>
+    <div class="grid2" style="margin-top:36px; grid-template-columns:1fr 760px; gap:48px">
+      <div style="display:flex; flex-direction:column; gap:12px">
+        <p class="s mut">Marii založit jednou (Soul ID nebo postava v&nbsp;Popcornu) a&nbsp;držet ve všech záběrech. Prompty anglicky.</p>
+        <div class="prompt"><b>Marie</b>66-year-old Czech woman, short silver-grey hair, soft wrinkles, warm beige knitted cardigan, small pearl earrings, kind but tired eyes, low vision – holds her phone very close to her face</div>
+        <div class="prompt"><b>Prostředí</b>small tidy kitchen in a Prague apartment, soft morning window light, mug of tea, plants on the windowsill, muted warm palette, realistic, 35mm film look, shallow depth of field</div>
+        <div class="prompt"><b>Brýle a telefon</b>classic black wayfarer-style smart glasses, tiny camera lens in the top front corner, no logos · modern black smartphone, screen solid chroma-key green</div>
+        <div class="prompt"><b>Vždy připsat</b>no text, no logos, no watermarks</div>
+      </div>
+      <div>
+        <div class="card"><h3>Ve střihu, ne v&nbsp;AI</h3><p class="s mut">E-mail od fiktivní <b style="color:var(--ink)">„Energie Praha“</b> (Mariin dodavatel z&nbsp;demo dat) s&nbsp;QR na zelenou obrazovku · efekt slabého zraku · koncové obrazovky Iris z&nbsp;<code>docs/design/iris/png</code>. AI neumí český text ani QR.</p></div>
+        <div class="card"><h3>Zvuk</h3><p class="s mut">Hlas Iris a&nbsp;tóny <b style="color:var(--ink)">nahrané ze skutečné aplikace</b> (scrcpy s&nbsp;audiem). VO namluví Krab, „Ne.“ Poppy (mimo obraz, bez lipsyncu). Titulky natvrdo ve stylu projektoru.</p></div>
+        <div class="card"><h3>Štítek a&nbsp;pojistka</h3><p class="s mut">V&nbsp;rohu malé „Ilustrační video“. Tvrdý strop <b style="color:var(--ink)">01:00</b> – jinak 3&nbsp;statické obrázky a&nbsp;Krab to odvypráví živě. Funkce na brýlích mají přednost před videem.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Pitch v2 · pro tým</span><span>06 / 12</span></div>
+</section>
+
+<!-- 7 · Slide 3 -->
+<section class="slide">
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><div class="tag"><span class="d"></span>Slide 3 · 0:44–1:44</div></div>
+  <div class="body">
+    <h2>Co Iris umí: klik = brýle se otočí, rozsvítí se další funkce.</h2>
+    <div class="grid-mock" style="margin-top:34px">
+      <div>
+        <div class="mock"><span class="mlab">Slide 3 · po 1. kliku</span>
+          <div class="m3">
+            <div class="gl"><svg width="330" height="130" viewBox="0 0 330 130" fill="none" stroke="#0F1113" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M18 34 L8 30"/><path d="M312 34 L322 30"/>
+              <path d="M20 30 Q20 24 28 24 L136 24 Q146 24 145 34 L139 84 Q136 108 110 108 L60 108 Q34 108 28 88 Z" fill="#0F1113" fill-opacity=".9"/>
+              <path d="M310 30 Q310 24 302 24 L194 24 Q184 24 185 34 L191 84 Q194 108 220 108 L270 108 Q296 108 302 88 Z" fill="#0F1113" fill-opacity=".9"/>
+              <path d="M145 40 Q165 28 185 40"/>
+              <circle cx="40" cy="38" r="5" fill="#C6FF1A" stroke="none"/></svg></div>
+            <div class="rows">
+              <div class="on"><i></i><p><b>Ověří příjemce</b><span>QR a faktura proti historii plateb</span></p></div>
+              <div><i></i><p><b>Pozná, že jméno nesedí</b>i nenahlášený podvodný účet</p></div>
+              <div><i></i><p><b>Odhalí falešnou zprávu</b>SMS, dopis, podvodný odkaz</p></div>
+              <div><i></i><p><b>Odpoví na otázky o penězích</b>AI nevidí vaše čísla</p></div>
+            </div>
+          </div></div>
+        <p class="s mut" style="margin-top:20px">Model: obecné brýle bez log (GLB, CC0, nebo z&nbsp;Blenderu/Spline). Ne Ray-Ban/Meta.
+          <code>model-viewer</code> lokálně, plynulé otočení přes <code>camera-orbit</code>.</p>
+      </div>
+      <div>
+        <p class="kick">Krab říká (zkráceně)</p>
+        <p class="say sm">„Iris je strážce plateb od Spořitelny. Bydlí v&nbsp;brýlích a&nbsp;stačí na ni jedno ťuknutí.“</p>
+        <ul class="l" style="margin-top:22px">
+          <li><b>Ověří příjemce</b> – „Tomuto účtu platíte každý měsíc.“ / „…nikdy jste neplatila a&nbsp;jiní ho nahlásili.“</li>
+          <li><b>Jméno nesedí</b> – „Jméno na faktuře napíše kdokoli.“ Zastaví i&nbsp;účet, který ještě nikdo nenahlásil.</li>
+          <li><b>Falešná zpráva</b> – nikdy neřekne „je to bezpečné“, jen co našla.</li>
+          <li><b>Otázky o&nbsp;penězích</b> – telefon spočítá, AI jen pochopí otázku. Na svíčkovou neporadí.</li>
+        </ul>
+        <div class="card" style="margin-top:22px; background:var(--amber-tint)"><p class="s" style="color:var(--amber)"><b>Pravidlo:</b> řádek zůstane, jen když funkce na checkpointu 01:30 projde na brýlích. Jinak vypadne (3&nbsp;kroky místo 4).</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Pitch v2 · pro tým</span><span>07 / 12</span></div>
+</section>
+
+<!-- 8 · Slide 4 -->
+<section class="slide">
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><div class="tag"><span class="d"></span>Slide 4 · 1:44–2:04</div></div>
+  <div class="body">
+    <h2>Proč Spořitelna: tohle můžete mít jen vy.</h2>
+    <div class="tri">
+      <div><div class="mock sm"><span class="mlab">1 · přechod na slide</span><div class="mrings l"></div>
+        <div class="m4"><p class="on">Meta má brýle.</p></div></div></div>
+      <div><div class="mock sm"><span class="mlab">2 · klik</span><div class="mrings l"></div>
+        <div class="m4"><p class="off">Meta má brýle.</p><p class="on">Google má telefon.</p></div></div></div>
+      <div><div class="mock sm"><span class="mlab">3 · klik</span><div class="mrings l"></div>
+        <div class="m4"><p class="off">Meta má brýle.</p><p class="off">Google má telefon.</p>
+          <p class="main">Jen <mark>Spořitelna</mark> ví,<br>komu paní Marie platí.</p></div></div></div>
+    </div>
+    <div class="grid2" style="margin-top:36px; gap:56px">
+      <div>
+        <p class="kick">Krab říká</p>
+        <p class="say sm"><span class="k">1</span> „Meta má brýle. <span class="k">2</span> Google má telefon. <span class="k">3</span> Ale komu paní Marie platí každý měsíc,
+          které účty nahlásili jiní klienti a&nbsp;jestli jméno sedí s&nbsp;účtem – to ví jen Spořitelna. <i class="mut">(pauza)</i>
+          Tohle Meta ani Google nezkopírují. Všechny banky dnes chrání klienta v&nbsp;aplikaci. Otázka je, která ho jako první ochrání i&nbsp;venku.“</p>
+      </div>
+      <div>
+        <ul class="l">
+          <li><b>Nejsme u&nbsp;investorů.</b> Porotci jsou ze Spořitelny – slide v&nbsp;nich má zažehnout „tohle můžeme mít jen my a&nbsp;být napřed“.</li>
+          <li><b>Řádek po řádku</b>, předchozí zešednou: porota čte jen to, co Krab právě říká. Poslední věta zazní bez obrazu, Krab se dívá na porotu.</li>
+        </ul>
+        <div class="card" style="margin-top:20px; background:var(--amber-tint); padding:20px 26px"><p class="s" style="color:var(--amber)"><b>Pozor:</b> nikdy „jsme první na světě“ (neověřené). „Nezkopírují“ jen Meta a&nbsp;Google – proto „kdo bude první“. Pilot až v&nbsp;otázkách.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Pitch v2 · pro tým</span><span>08 / 12</span></div>
+</section>
+
+<!-- 9 · Slidy 5 a 6 -->
+<section class="slide">
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><div class="tag"><span class="d"></span>Slidy 5 a 6 · 2:04–2:25</div></div>
+  <div class="body">
+    <h2>Návrat k&nbsp;číslu. Pak logo a&nbsp;pozvánka.</h2>
+    <div class="grid2" style="margin-top:40px; gap:48px">
+      <div>
+        <div class="mock dk" style="width:100%"><span class="mlab">Slide 5 · stejné rozvržení jako slide 1</span><div class="mrings"></div>
+          <div class="mn"><div class="big">0&nbsp;Kč</div><div class="ul"></div><div class="cap">Tolik dnes ztratila paní Marie.</div></div></div>
+        <p class="say sm" style="margin-top:24px">„Nula korun. Tolik dnes ztratila paní Marie. <b>Díky Iris.</b>“ – na „Díky Iris“ klik.</p>
+      </div>
+      <div>
+        <div class="mock" style="width:100%"><span class="mlab">Slide 6</span><div class="mrings l"></div>
+          <img src="../design/iris/assets/iris-logo-cs.svg" alt="" style="position:absolute; left:56px; top:120px; width:300px">
+          <div style="position:absolute; right:50px; top:90px; width:300px; height:220px; border-radius:12px; background:var(--fill); display:flex; align-items:center; justify-content:center; font-size:17px; color:var(--mut); text-align:center; padding:20px">fotka našich brýlí<br>(vlastní fotka, bez log Meta)</div>
+          <div style="position:absolute; left:56px; bottom:60px; font-size:26px; font-weight:500; letter-spacing:-.02em">Brýle máme tady. Po pitchi si to vyzkoušejte.</div></div>
+        <p class="say sm" style="margin-top:24px">„Iris by Česká spořitelna. Brýle máme tady – po pitchi si to vyzkoušejte sami.“ <b>Konec.</b></p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Pitch v2 · pro tým</span><span>09 / 12</span></div>
+</section>
+
+<!-- 10 · Po pitchi -->
+<section class="slide">
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><div class="tag"><span class="d"></span>Po pitchi · otázky a zkouška</div></div>
+  <div class="body">
+    <h2>Shark Tank: ptají se a&nbsp;zkoušejí.</h2>
+    <div class="grid2" style="margin-top:40px; gap:48px">
+      <div>
+        <h3>Slide 7 · technika (nekomentuje se)</h3>
+        <ul class="l">
+          <li>Ray-Ban Meta + Pixel, Meta Wearables DAT 1.1.0</li>
+          <li>QR a&nbsp;text offline (ML Kit), čeština, otisk BIOMETRIC_STRONG</li>
+          <li>Sandbox API ČS: přihlášení, účty, bankomaty, transparentní účty, kurzy</li>
+          <li>AI jen na pochopení otázky – dostane jen text otázky</li>
+          <li>Počet testů a&nbsp;latence z&nbsp;aplikace v&nbsp;den pitche</li>
+          <li><span class="pill red">Nepsat</span> platby přes API ČS (neověřené)</li>
+        </ul>
+        <div class="card" style="margin-top:22px"><p class="s mut"><b style="color:var(--ink)">Při zkoušce:</b> technik přepne projektor na zrcadlení telefonu (titulky). Před nástupem „Připravit demo“.
+          Na stole kartičky, fakturu FAKE_ENERGY a&nbsp;<b style="color:var(--ink)">QR v&nbsp;e-mailu na telefonu</b> jako ve videu.</p></div>
+      </div>
+      <div>
+        <h3>Nové odpovědi</h3>
+        <ul class="l">
+          <li><b>„Kolik z&nbsp;1,9 miliardy byste zachytili?“</b> – „Rozpad podle typu podvodu ČBA nezveřejňuje. Přesně to změří pilot.“</li>
+          <li><b>„Bylo to video skutečné?“</b> – „Je ilustrační. Hlas a&nbsp;obrazovka jsou ze skutečné aplikace. Brýle máme tady, zkuste to.“</li>
+          <li><b>„Ověření jména přece zavádí EU?“</b> – „Proto to není sci-fi. Iris tu kontrolu přinese k&nbsp;papíru a&nbsp;e-mailu, ještě než klient cokoli vyplní.“</li>
+          <li><b>„Proč e-mail – to banka vidí?“</b> – „Nevidí. E-mail, papír, automat: všechno je mimo bankovní aplikaci.“</li>
+          <li><b>„Co dál?“</b> – „Malý pilot: tři měsíce, padesát slabozrakých klientů, navrhujeme se SONS.“</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Pitch v2 · pro tým</span><span>10 / 12</span></div>
+</section>
+
+<!-- 11 · Čísla -->
+<section class="slide">
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><div class="tag"><span class="d"></span>Čísla a zdroje</div></div>
+  <div class="body">
+    <h2>Jen tahle čísla. Každé se zdrojem.</h2>
+    <table class="t" style="margin-top:40px">
+      <tr><th style="width:280px">Číslo</th><th>Co přesně znamená</th><th style="width:520px">Zdroj</th></tr>
+      <tr><td>1,9 mld Kč</td><td>škody klientů bank v&nbsp;ČR, leden–červenec 2026, +79 % meziročně, 62 705 útoků</td><td class="n">ČBA přes ČTK, 10. 9. 2026</td></tr>
+      <tr><td>30 335 Kč</td><td>průměrná škoda na jednoho napadeného klienta (stejné období)</td><td class="n">ČBA přes ČTK, 10. 9. 2026</td></tr>
+      <tr><td>8,1 mld Kč</td><td>kolik banky zachránily z&nbsp;pokusů za víc než 10 mld (stejné období)</td><td class="n">ČBA přes ČTK, 10. 9. 2026</td></tr>
+      <tr><td>2,13 mld Kč</td><td>škody za celý rok 2025 (+53 %), ~91 000 útoků</td><td class="n">ČBA přes Hospodářské noviny</td></tr>
+      <tr><td>60 %</td><td>seniorů 65+ by při podvodu nejdřív kontaktovalo banku (jen záložní slide)</td><td class="n">Ipsos pro Creditea, 2/2026, n = 525 · PR průzkum</td></tr>
+      <tr><td>44 % / 4 %</td><td>seniorů se setkalo s&nbsp;online podvodem / naletělo – „setkalo se“ ≠ „naletělo“</td><td class="n">tamtéž</td></tr>
+      <tr><td><span class="pill red">nepoužívat</span></td><td>„75 % škod jsou manipulativní podvody“ – ve zdroji jsme to nenašli</td><td class="n">–</td></tr>
+    </table>
+    <p class="s mut" style="margin-top:22px">Odkazy jsou v&nbsp;návrhu (§9). Krab je přepíše do <code>docs/zdroje.md</code>.</p>
+  </div>
+  <div class="foot"><span>Pitch v2 · pro tým</span><span>11 / 12</span></div>
+</section>
+
+<!-- 12 · Úkoly -->
+<section class="slide">
+  <div class="rings corner"></div>
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><div class="tag"><span class="d"></span>Kdo co do kdy</div></div>
+  <div class="body">
+    <h2>Úkoly.</h2>
+    <table class="t" style="margin-top:36px">
+      <tr><th style="width:200px">Kdo</th><th>Co</th><th style="width:300px">Do kdy</th></tr>
+      <tr><td>Poppy</td><td>schválit věty Iris ve videu · nahrát hlas a&nbsp;tóny z&nbsp;aplikace · video v&nbsp;Higgsfieldu, střih, titulky, štítek</td><td class="n">hlas 21:00 · střih 22:30 · strop 01:00</td></tr>
+      <tr><td>Krab</td><td>text pitche v2 (jazyk) · <code>docs/zdroje.md</code> · namluvit VO a&nbsp;poslat Poppy · stopky na 2:25</td><td class="n">VO 21:00 · text 23:00</td></tr>
+      <tr><td>Design</td><td>slidy v2: 3D slide, přepínání kroků, video na slidu 2, PDF záloha · e-mail s&nbsp;QR a&nbsp;koncové obrazovky do střihu · fotka brýlí</td><td class="n">01:30</td></tr>
+      <tr><td>JayJay</td><td>ověřit, že Iris přečte QR z&nbsp;obrazovky telefonu · čísla na slide 7 · technik na pódiu</td><td class="n">23:00</td></tr>
+      <tr><td>Všichni</td><td>celý pitch se stopkami nejméně 5× · „Připravit demo“ před nástupem</td><td class="n">so 09:00–11:30</td></tr>
+    </table>
+    <div class="grid2" style="margin-top:34px; gap:40px">
+      <div class="card dk2"><h3 class="lime">Nikdy</h3><p class="s" style="color:#E3E6EA">vymyšlené číslo · Iris ve videu jinak než v&nbsp;aplikaci · video vydávané za skutečný záběr · skutečná firma jako podvodník</p></div>
+      <div class="card"><h3>Otevřené</h3><p class="s mut">Jazyk všech textů (Krab + Poppy). Které funkce projdou v&nbsp;01:30 na brýlích – podle toho slide 3.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Pitch v2 · pro tým</span><span>12 / 12</span></div>
+</section>
+
+</body></html>

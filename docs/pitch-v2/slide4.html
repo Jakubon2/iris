@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8">
+<title>Iris · slide 4 varianty</title>
+<!-- Varianty slidu 4 („Meta má brýle…“) – náhledy k výběru. Screenshoty do docs/pitch-v2/shots-slide4/. -->
+<style>
+@font-face { font-family:'Geist'; src:url('../design/iris/slidy/fonts/geist-400.ttf') format('truetype'); font-weight:400; }
+@font-face { font-family:'Geist'; src:url('../design/iris/slidy/fonts/geist-500.ttf') format('truetype'); font-weight:500; }
+:root { --ink:#0F1113; --bg:#F5F6F8; --mut:#5C6370; --line:#E6E8EB; --stroke:#D5D9DE; --lime:#C6FF1A; --mut-dark:#A9AFB8; }
+* { box-sizing:border-box; }
+html, body { margin:0; background:#0F1113; }
+body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+.slide { position:relative; width:1920px; height:1080px; overflow:hidden; background:var(--bg); color:var(--ink); }
+.top { position:absolute; z-index:3; top:60px; left:128px; right:128px; display:flex; justify-content:space-between; align-items:center; }
+.top img { height:38px; display:block; }
+.lab { font-size:20px; font-weight:500; color:var(--mut); background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px 16px; }
+.foot { position:absolute; z-index:3; bottom:50px; left:128px; right:128px; display:flex; justify-content:space-between; font-size:20px; color:var(--mut); }
+mark { background:var(--lime); color:var(--ink); padding:0 .14em; border-radius:10px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+p { margin:0; }
+
+/* A · typografie */
+.a-rings { position:absolute; inset:0; background:
+    radial-gradient(circle at 100% 0%, rgba(198,255,26,.45) 0, rgba(198,255,26,.14) 210px, rgba(198,255,26,0) 430px),
+    repeating-radial-gradient(circle at 100% 0%, rgba(15,17,19,.07) 0 1.5px, transparent 1.5px 30px);
+  -webkit-mask:radial-gradient(circle at 100% 0%, #000 0 240px, transparent 720px); mask:radial-gradient(circle at 100% 0%, #000 0 240px, transparent 720px); }
+.a-txt { position:absolute; left:128px; right:128px; top:250px; }
+.a-dim { font-size:86px; line-height:1.1; font-weight:500; letter-spacing:-.04em; color:#BCC2CA; }
+.a-main { font-size:124px; line-height:1.06; font-weight:500; letter-spacing:-.05em; margin-top:44px; }
+
+/* B · tři karty */
+.b-grid { position:absolute; left:128px; right:128px; top:190px; height:560px; display:grid; grid-template-columns:1fr 1fr 2.1fr; gap:24px; }
+.b-c { border-radius:12px; background:#fff; padding:40px 40px 44px; display:flex; flex-direction:column; justify-content:space-between; }
+.b-c .who { font-size:26px; font-weight:500; color:var(--mut); }
+.b-c .what { font-size:54px; line-height:1.08; font-weight:500; letter-spacing:-.035em; }
+.b-c svg { display:block; margin:0 auto; }
+.b-k { color:#fff; background:
+    radial-gradient(circle at 104% -8%, rgba(198,255,26,.45) 0, rgba(198,255,26,.12) 170px, rgba(198,255,26,0) 360px),
+    repeating-radial-gradient(circle at 104% -8%, rgba(255,255,255,.065) 0 1.5px, transparent 1.5px 26px), #0F1113; }
+.b-k .who { color:var(--lime); }
+.b-k ul { list-style:none; margin:0; padding:0; }
+.b-k li { font-size:38px; line-height:1.25; letter-spacing:-.025em; padding:18px 0 18px 40px; position:relative; border-top:1px solid rgba(255,255,255,.12); }
+.b-k li::before { content:''; position:absolute; left:2px; top:33px; width:14px; height:14px; border-radius:50%; background:var(--lime); box-shadow:0 0 0 5px rgba(198,255,26,.18); }
+.b-punch { position:absolute; left:128px; right:128px; top:800px; font-size:64px; line-height:1.1; font-weight:500; letter-spacing:-.04em; }
+
+/* C · uvnitř a venku */
+.c-txt { position:absolute; left:128px; width:780px; top:300px; }
+.c-small { font-size:40px; line-height:1.25; letter-spacing:-.02em; color:var(--mut); }
+.c-big { font-size:92px; line-height:1.06; font-weight:500; letter-spacing:-.045em; margin-top:36px; }
+.c-field { position:absolute; inset:0; background:
+    radial-gradient(circle at 1360px 590px, rgba(198,255,26,0) 0 250px, rgba(198,255,26,.55) 330px, rgba(198,255,26,.10) 430px, rgba(198,255,26,0) 520px),
+    repeating-radial-gradient(circle at 1360px 590px, rgba(15,17,19,.085) 0 1.5px, transparent 1.5px 40px);
+  -webkit-mask:radial-gradient(circle at 1360px 590px, #000 0 380px, transparent 560px); mask:radial-gradient(circle at 1360px 590px, #000 0 380px, transparent 560px); }
+.c-core { position:absolute; left:1200px; top:430px; width:320px; height:320px; border-radius:50%; background:#fff; box-shadow:0 0 0 1px var(--line);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; }
+.c-ph { width:104px; height:186px; border-radius:22px; background:#0F1113; padding:6px; }
+.c-ph div { width:100%; height:100%; border-radius:17px; background:var(--bg); display:flex; align-items:center; justify-content:center; }
+.c-ph img { width:44px; }
+.c-core span { font-size:22px; font-weight:500; color:var(--mut); }
+.chip { position:absolute; height:56px; padding:0 22px; border-radius:8px; background:#0F1113; color:#fff; font-size:25px; font-weight:500;
+  display:inline-flex; align-items:center; gap:12px; white-space:nowrap; }
+.chip::before { content:''; width:10px; height:10px; border-radius:50%; background:var(--lime); }
+</style></head>
+<body>
+
+<!-- A: typografický build (stav po 1. kliku) -->
+<section class="slide">
+  <div class="a-rings"></div>
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><span class="lab">Varianta A · typografie · po 1. kliku</span></div>
+  <div class="a-txt">
+    <p class="a-dim">Meta má brýle.</p>
+    <p class="a-dim">Google má telefon.</p>
+    <p class="a-main">Jen <mark>Spořitelna</mark> ví,<br>komu paní Marie platí.</p>
+  </div>
+  <div class="foot"><span>Iris by Česká spořitelna</span><span>04</span></div>
+</section>
+
+<!-- B: tři karty -->
+<section class="slide">
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><span class="lab">Varianta B · tři karty</span></div>
+  <div class="b-grid">
+    <div class="b-c"><span class="who">Meta</span>
+      <svg width="250" height="100" viewBox="0 0 330 130" fill="none" stroke="#0F1113" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M18 34 L6 30"/><path d="M312 34 L324 30"/>
+        <path d="M20 30 Q20 24 28 24 L136 24 Q146 24 145 34 L139 84 Q136 108 110 108 L60 108 Q34 108 28 88 Z"/>
+        <path d="M310 30 Q310 24 302 24 L194 24 Q184 24 185 34 L191 84 Q194 108 220 108 L270 108 Q296 108 302 88 Z"/>
+        <path d="M145 40 Q165 28 185 40"/></svg>
+      <span class="what">má brýle.</span></div>
+    <div class="b-c"><span class="who">Google</span>
+      <svg width="110" height="190" viewBox="0 0 110 190" fill="none" stroke="#0F1113" stroke-width="8"><rect x="6" y="6" width="98" height="178" rx="20"/><path d="M42 22 H68" stroke-linecap="round"/></svg>
+      <span class="what">má telefon.</span></div>
+    <div class="b-c b-k"><span class="who">Česká spořitelna ví</span>
+      <ul><li>komu paní Marie platí každý měsíc</li><li>které účty nahlásili jiní klienti</li><li>jestli jméno sedí s&nbsp;účtem</li></ul></div>
+  </div>
+  <p class="b-punch">Tohle Meta ani Google nezkopírují.</p>
+  <div class="foot"><span>Iris by Česká spořitelna</span><span>04</span></div>
+</section>
+
+<!-- C: uvnitř a venku (stav po 2. kliku) -->
+<section class="slide">
+  <div class="c-field"></div>
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><span class="lab">Varianta C · uvnitř a venku · po 2. kliku</span></div>
+  <div class="c-txt">
+    <p class="c-small">Všechny banky dnes chrání klienta v&nbsp;aplikaci.</p>
+    <p class="c-big">Která ho jako první ochrání i&nbsp;<mark>venku</mark>?</p>
+  </div>
+  <div class="c-core"><div class="c-ph"><div><img src="../design/iris/assets/iris-symbol.svg" alt=""></div></div><span>v aplikaci</span></div>
+  <span class="chip" style="left:1000px; top:300px">e-mail s&nbsp;QR</span>
+  <span class="chip" style="left:1540px; top:250px">faktura</span>
+  <span class="chip" style="left:1640px; top:560px">SMS</span>
+  <span class="chip" style="left:1480px; top:860px">parkovací automat</span>
+  <span class="chip" style="left:990px; top:820px">dopis</span>
+  <div class="foot"><span>Iris by Česká spořitelna</span><span>04</span></div>
+</section>
+
+</body></html>
