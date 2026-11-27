@@ -147,4 +147,32 @@ class FundsAndSignatureTest {
     assertTrue(testScheduler.currentTime - start < 5_000, "čekalo se ${testScheduler.currentTime - start} ms")
     assertEquals(1, bank.payments.size)
   }
+  @Test
+  fun `otisk zamitnut - pri vete nebyla potvrzena uz neni vyzva k otisku`() = runTest {
+    val console = ConsoleVoiceIO(ArrayDeque(listOf(VoiceIntent.YES)), log = {})
+    lateinit var f: PaymentFlow
+    var stateWhenSaid: FlowState? = null
+    val voice =
+        object : VoiceIO by console {
+          override suspend fun speak(text: String, slow: Boolean) {
+            if (text.startsWith("Platba nebyla potvrzena")) stateWhenSaid = f.state.value
+            console.speak(text, slow)
+          }
+        }
+    val bank = FakeBank()
+    f =
+        PaymentFlow(
+            photos = FakePhotoSource(),
+            reader = FakePaymentQrReader(DemoData.Scenario.O2) { today },
+            guardian = Guardian(FakePaymentHistory(today), FakeReportedAccounts(), { today }),
+            voice = voice,
+            authorizer = FakeAuthorizer(false),
+            bank = bank,
+            phrases = Phrases(UserProfile(), { today }),
+        )
+    f.run()
+    assertEquals(FlowState.Cancelled, f.state.value)
+    assertEquals(FlowState.Cancelled, stateWhenSaid, "obrazovka nesmí při větě ukazovat „Přiložte prst“")
+    assertTrue(bank.payments.isEmpty())
+  }
 }

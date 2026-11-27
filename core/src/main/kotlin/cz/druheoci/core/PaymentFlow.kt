@@ -706,8 +706,9 @@ class PaymentFlow(
       val authorized = authorizer.authorize(request)
       record("otisk", clock() - ta)
       if (!authorized) {
-        say(phrases.notConfirmed)
+        // Stav nejdřív: obrazovka nesmí během věty dál ukazovat „Přiložte prst“ (výzva k otisku vs. „nebyla potvrzena“).
         _state.value = FlowState.Cancelled
+        say(phrases.notConfirmed)
         return
       }
     }
