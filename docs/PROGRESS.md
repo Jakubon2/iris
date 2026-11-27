@@ -4,6 +4,8 @@ Záznam toho, co se dělalo, zatímco byl tým pryč. Nejnovější nahoře.
 
 ## Pá 27. 11. – noc
 
+- **APK v31** (`iris-v31.apk`, sha256 začíná `1e502e20d4cbeb9e`, commit `19ec33a`) – jayjay/iris-ui 19ec33a: animace kruhů podle stavu (David) + v30 rozhodnutí + Domů (banner brýle nepřipojené, zdroj fotky v kartě, souhrn dne)
+
 - **APK v30** (`iris-v30.apk`, sha256 začíná `66fd8251477e4104`, commit `d2cd537` +neuložené změny) – ui: rozhodnutí komu → kolik → proč (příjemce velký, verdikt v hlavičce, Neplaťte, Platba odeslána, tlačítka 64 dp, vibrace), projektor s časovou osou bez odkazů, hlas: Podepisujete … pro …
 
 - **APK v29** (`iris-v29.apk`, sha256 začíná `1c88ac648a88e2c8`, commit `f06f8f9` +neuložené změny) – fix: obrazovka rozhodnutí pozná nesedící jméno i podle nového znění (FAKE_ENERGY neukáže důvody nahlášeného účtu)
