@@ -141,6 +141,19 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
     return "Pozor. Tomuto účtu jste nikdy ne$platila a jiní klienti ho nahlásili jako podvodný. Doporučuji neplatit.$call"
   }
 
+  /**
+   * Podvodný hovor („Volá mi banka, je to pravda?“): varování a cesta ven. Nikdy neříká, že hovor je nebo není
+   * od banky – jen co banka nikdy nechce. S blízkou osobou nabídne zavolat, bez ní končí radou zavolat bance.
+   */
+  fun scamCall(): String {
+    val end = user.trustedContactDative?.let { " Chcete zavolat $it?" } ?: ""
+    return "Pozor. Banka ani policie po vás nikdy nechce převést peníze, říct PIN ani kód z SMS. Zavěste. " +
+        "Pak zavolejte bance sami, na číslo ze zadní strany karty.$end"
+  }
+
+  /** Po varování před podvodným hovorem uživatel nechce volat blízké osobě. */
+  val scamCallDeclined = "Dobře. Hlavně nikomu nic neposílejte a nic neříkejte."
+
   // --- JayJay ---
   /**
    * Jméno z QR nesedí s majitelem účtu (NAME_MISMATCH). Nikdy neříká, komu účet skutečně patří.

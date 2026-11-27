@@ -84,6 +84,9 @@ class VoicePhrasesExport {
       texts += Phrases(UserProfile(trustedContactDative = null)) { today }.scamText(v)
     }
     texts += BankFaq.entries.map { it.answer }
+    // Podvodný hovor („volá mi banka“): s blízkou osobou i bez ní.
+    texts += phrases.scamCall()
+    texts += Phrases(UserProfile(trustedContactDative = null)) { today }.scamCall()
 
     for (s in DemoData.Scenario.entries) {
       val req = DemoData.request(s, today)

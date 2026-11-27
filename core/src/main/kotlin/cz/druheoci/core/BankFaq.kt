@@ -17,11 +17,15 @@ object BankFaq {
       phrases: List<String>,
       /** Offline rozpoznání: všechny skupiny kmenů musí sedět (každá skupina = aspoň jeden kmen). */
       stems: List<List<String>> = emptyList(),
+      /** Další sady skupin kmenů (stačí, když sedí celá jedna sada) – víc způsobů, jak to říct. */
+      moreStems: List<List<List<String>>> = emptyList(),
       /** Podvody: kontroluje se před ostatními pravidly („přišla mi podvodná SMS“ není příjem). */
       internal val safety: Boolean = false,
   ) {
     internal val phrases: Array<String> = phrases.map(BankQuestionParser::normalize).toTypedArray()
-    internal val stems: List<Array<String>> = stems.map { g -> g.map(BankQuestionParser::normalize).toTypedArray() }
+    internal val stemSets: List<List<Array<String>>> =
+        (listOf(stems) + moreStems).filter { it.isNotEmpty() }
+            .map { set -> set.map { g -> g.map(BankQuestionParser::normalize).toTypedArray() } }
   }
 
   val entries: List<Entry> =
@@ -50,6 +54,10 @@ object BankFaq {
                   "Nikomu je neříkejte a zavěste.",
               listOf("chce muj pin", "chteli pin", "chtel pin", "rict pin", "kod z sms", "chteji heslo", "chtel heslo"),
               listOf(listOf("pin", "heslo", "kod"), listOf("chce", "chtel", "chtej", "ptal", "ptaj", "rict", "nadikt")),
+              moreStems = listOf(
+                  // „chtějí po mně číslo karty“, „ptali se na údaje z karty“
+                  listOf(listOf("chce", "chtel", "chtej", "ptal", "ptaj", "rict", "nadikt", "diktov"),
+                      listOf("cisl", "udaj", "cvv", "cvc"), listOf("kart"))),
               safety = true),
           Entry(
               "bank_call",
@@ -57,8 +65,16 @@ object BankFaq {
               "Když volá někdo z banky nebo z policie a chce peníze nebo údaje, zavěste. " +
                   "Pak zavolejte bance sami, na číslo ze zadní strany karty.",
               listOf("vola mi banka", "volal mi nekdo z banki", "volali z banki", "volal z banki", "volali z polici",
-                  "volal policista", "volala mi banka"),
-              listOf(listOf("volal", "vola"), listOf("banki", "banka", "polic")),
+                  "volal policista", "volala mi banka", "mam na telefonu banker", "mam na lince banker"),
+              listOf(listOf("volal", "vola"), listOf("banki", "banka", "polic", "sporitel", "banker")),
+              moreStems = listOf(
+                  // „bankéř mi říká, ať převedu peníze“, „mám na telefonu bankéře“
+                  listOf(listOf("banker", "policist"),
+                      listOf("preved", "prevest", "prevod", "posl", "telefon", "vola", "linc", "rika", "chce", "chtej")),
+                  // vzdálený přístup: „chtějí, abych si nainstaloval aplikaci“
+                  listOf(listOf("nainstal", "instal", "stahl", "stahn"),
+                      listOf("aplikac", "program", "anidesk", "anydesk", "teamviewer", "quicksupport"),
+                      listOf("chce", "chtel", "chtej", "rika", "rekl", "radil", "nutil", "vola", "abich"))),
               safety = true),
           Entry(
               "safe_account",
@@ -114,10 +130,13 @@ object BankFaq {
 
   fun answer(id: String): String? = byId[id]?.answer
 
+  /** Podvodný hovor („volá mi banka“, PIN, bezpečný účet): Iris místo odpovědi varuje a nabídne zavolat blízké osobě. */
+  val scamCallIds: Set<String> = setOf("bank_call", "bank_never_asks", "safe_account")
+
   /** Offline rozpoznání časté otázky z textu; null = není FAQ. [safetyOnly] = jen podvody (kontrola předem). */
   internal fun match(w: BankQuestionParser.Words, safetyOnly: Boolean = false): Entry? =
       entries.firstOrNull { e ->
         (!safetyOnly || e.safety) &&
-            (w.phrase(*e.phrases) || (e.stems.isNotEmpty() && e.stems.all { group -> w.stem(*group) }))
+            (w.phrase(*e.phrases) || e.stemSets.any { set -> set.all { group -> w.stem(*group) } })
       }
 }
