@@ -105,6 +105,8 @@ data class Settings(
     val voiceOnlyLimitKc: Int = 0,
     /** Ranní přehled při prvním připojení brýlí za den. */
     val morningBriefing: Boolean = true,
+    /** Hlas ElevenLabs online pro věty bez nahrávky. Jen s demo účtem (CloudVoicePolicy), jinak místní hlas. */
+    val cloudVoice: Boolean = true,
 )
 
 /** Demo poloha: asi 250 m od bankomatu ČS pro nevidomé na Brandejsově náměstí (Praha 6 – Suchdol). */
@@ -128,6 +130,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
               glassesMic = settingsPrefs.getBoolean("glassesMic", false),
               voiceOnlyLimitKc = settingsPrefs.getInt("voiceOnlyLimitKc", 0),
               morningBriefing = settingsPrefs.getBoolean("morningBriefing", true),
+              cloudVoice = settingsPrefs.getBoolean("cloudVoice", true),
           ))
   val settings: StateFlow<Settings> = _settings.asStateFlow()
 
@@ -169,7 +172,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   private val mock = MockGlasses(app)
   private val phoneCamera = PhoneCameraPhotoSource(app) { activityRef?.get() }
   val button = ButtonTrigger()
-  private val androidVoice by lazy { AndroidVoiceIO(app) }
+  private val androidVoice by lazy {
+    AndroidVoiceIO(app).also { v ->
+      v.recorded =
+          cz.druheoci.voice.RecordedVoice(app, BuildConfig.ELEVENLABS_API_KEY, BuildConfig.ELEVENLABS_VOICE_ID, BuildConfig.ELEVENLABS_MODEL)
+              .apply { cloudAllowed = { cloudVoiceAllowed() } }
+    }
+  }
+
+  /** ElevenLabs smí jen s demo účtem (přihlášená Spořitelna = žádná data ven), přepínačem a klíčem. */
+  private fun cloudVoiceAllowed(): Boolean =
+      cz.druheoci.core.CloudVoicePolicy.allowed(
+          settingOn = _settings.value.cloudVoice,
+          accountIsDemo = csas?.loggedIn?.value != true,
+          apiKey = BuildConfig.ELEVENLABS_API_KEY,
+          voiceId = BuildConfig.ELEVENLABS_VOICE_ID,
+      )
+
+  /** Pro Nastavení: je klíč ElevenLabs v sestavení. */
+  val cloudVoiceConfigured: Boolean get() = BuildConfig.ELEVENLABS_API_KEY.isNotBlank() && BuildConfig.ELEVENLABS_VOICE_ID.isNotBlank()
   val voiceStatus: StateFlow<String> get() = androidVoice.status
   /** Stav poslechu pro indikátor „Mluvte teď“. */
   val listenState: StateFlow<ListenState> get() = androidVoice.listenState
@@ -314,7 +335,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val new = change(old)
     if (new == old) return
     val rebuild =
-        new.copy(demoMode = old.demoMode, contactPhone = old.contactPhone, glassesMic = old.glassesMic, morningBriefing = old.morningBriefing) !=
+        new.copy(demoMode = old.demoMode, contactPhone = old.contactPhone, glassesMic = old.glassesMic, morningBriefing = old.morningBriefing,
+            cloudVoice = old.cloudVoice) !=
             old
     _settings.value = new
     androidVoice.useGlassesMic = new.glassesMic
@@ -324,6 +346,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         .putBoolean("glassesMic", new.glassesMic)
         .putInt("voiceOnlyLimitKc", new.voiceOnlyLimitKc)
         .putBoolean("morningBriefing", new.morningBriefing)
+        .putBoolean("cloudVoice", new.cloudVoice)
         .apply()
     Log.i(TAG, "Zdroj fotky: ${new.camera.label}")
     if (!rebuild) return

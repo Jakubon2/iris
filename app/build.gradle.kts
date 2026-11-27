@@ -36,6 +36,10 @@ android {
     buildConfigField("String", "CSAS_CLIENT_SECRET", "\"${local.getProperty("csas.clientSecret", "")}\"")
     buildConfigField("String", "CSAS_ACCESS_TOKEN", "\"${local.getProperty("csas.accessToken", "")}\"")
     buildConfigField("boolean", "CSAS_SANDBOX", "${local.getProperty("csas.sandbox", "true")}")
+    // Hlas ElevenLabs (online, jen s demo účtem – viz CloudVoicePolicy). Prázdný klíč = jen místní hlas.
+    buildConfigField("String", "ELEVENLABS_API_KEY", "\"${local.getProperty("elevenlabs.apiKey", "")}\"")
+    buildConfigField("String", "ELEVENLABS_VOICE_ID", "\"${local.getProperty("elevenlabs.voiceId", "")}\"")
+    buildConfigField("String", "ELEVENLABS_MODEL", "\"${local.getProperty("elevenlabs.liveModel", "eleven_flash_v2_5")}\"")
 
     ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
   }
