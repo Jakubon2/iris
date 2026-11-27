@@ -1,6 +1,6 @@
-# Georgův pohled – hlasový bankovní strážce přes Meta brýle
+# Iris – hlasový bankovní strážce přes Meta brýle
 
-*(Produkt se jmenuje **Georgův pohled**. Původní pracovní název Druhé oči zůstává v repu `druhe-oci`
+*(Produkt se jmenuje **Iris** – dřív Georgův pohled. Původní pracovní název Druhé oči zůstává v repu `druhe-oci`
 a v balíčku `cz.druheoci`, ten se nepřejmenovává.)*
 
 Android aplikace pro hackathon České spořitelny. Uživatel ťukne na brýle a podívá se na QR Platbu,

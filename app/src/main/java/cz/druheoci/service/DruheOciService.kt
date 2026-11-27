@@ -18,7 +18,7 @@ import cz.druheoci.MainActivity
 
 /**
  * Služba na popředí: aplikace drží brýle, MediaSession (ťuknutí) a hlas i se zhasnutým telefonem.
- * Trvalá notifikace „Druhé oči jsou připravené – ťukněte na brýle“ s akcí Zastavit.
+ * Trvalá notifikace „Iris je připravená – ťukněte na brýle“ s akcí Zastavit.
  * Android 14+: typ microphone jde spustit jen z popředí – spouští se z aktivity (onResume / průvodce / čip Brýle).
  */
 class DruheOciService : Service() {
@@ -103,7 +103,7 @@ class DruheOciService : Service() {
               PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
       return NotificationCompat.Builder(context, CHANNEL)
           .setSmallIcon(android.R.drawable.ic_menu_view)
-          .setContentTitle("Druhé oči jsou připravené")
+          .setContentTitle("Iris je připravená")
           .setContentText("Ťukněte na brýle: platba, dotaz na banku, dopis.")
           .setOngoing(true)
           .setContentIntent(open)
