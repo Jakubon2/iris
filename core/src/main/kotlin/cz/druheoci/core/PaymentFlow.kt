@@ -483,6 +483,10 @@ class PaymentFlow(
         warnScamText(verdict)
         return@coroutineScope
       }
+      // „Kolik ukazuje terminál?“ / „Kolik mám zaplatit?“ s terminálem před očima: fotka má přednost
+      // (jinak by „kolik mám zaplatit“ skončilo u plateb, které čekají na účtu).
+      val terminal = TerminalAmount.find(text)
+      if (terminal != null && TerminalAmount.isQuestion(heard?.text)) return@coroutineScope speakTerminal(terminal, t0)
       val question = heard?.let { understand(it, today) } ?: BankQuestion.Unknown
       if (question != BankQuestion.Unknown) {
         record("ťuknutí → odpověď", clock() - t0)
@@ -494,7 +498,9 @@ class PaymentFlow(
       if (qr is QrResult.NotPayment) return@coroutineScope fail(phrases.notPayment)
       if (qr is QrResult.Invalid) return@coroutineScope fail(phrases.invalid)
 
-      // 3) Dopis / dokument, 4) cenovka v cizí měně.
+      // 3) Terminál s pokynem („Přiložte kartu“, PIN) před dopisem – dopis by z pokynu udělal odesílatele.
+      if (terminal?.cardCue == true) return@coroutineScope speakTerminal(terminal, t0)
+      // 4) Dopis / dokument, 5) částka na pokladně bez pokynu (až po dopisu), 6) cenovka v cizí měně.
       LetterSummarizer.parse(text)?.let { l ->
         val summary = LetterSummarizer.describe(l, today)
         _state.value = FlowState.Spoken("Dopis", summary)
@@ -502,6 +508,7 @@ class PaymentFlow(
         say(summary)
         return@coroutineScope
       }
+      if (terminal != null) return@coroutineScope speakTerminal(terminal, t0)
       PriceTag.find(text)?.let { price ->
         val rate = runCatching { rates?.czkFor(price.currency) }.getOrNull()
         val sentence = PriceTag.sentence(price, rate)
@@ -520,6 +527,16 @@ class PaymentFlow(
       _state.value = FlowState.Spoken("Nic nenalezeno", phrases.nothingFound)
       say(phrases.nothingFound)
     }
+  }
+
+  /** „Terminál ukazuje tisíc dvě stě čtyřicet devět korun. Když částka souhlasí, přiložte kartu.“ Nic neplatí. */
+  private suspend fun speakTerminal(t: TerminalAmount.Reading, t0: Long) {
+    record("ťuknutí → částka na terminálu", clock() - t0)
+    val hint = if (t.pinCue) phrases.terminalEnterPin else phrases.terminalTapCard
+    val text = "${phrases.terminalAmount(t.amountMinor)} $hint"
+    _state.value = FlowState.Spoken("Částka na terminálu", text)
+    voice.tone(Tone.GOT_IT)
+    say(text)
   }
 
   private fun spoke(listening: Deferred<Heard?>): Boolean =

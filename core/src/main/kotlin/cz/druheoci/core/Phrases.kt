@@ -52,6 +52,11 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
   val bankNotUnderstood: String
     get() = "Tomu nerozumím. Zeptejte se, kolik máte na účtu, kolik jste tento měsíc ${if (user.feminine) "utratila" else "utratil"}, nebo kde je bankomat."
 
+  /** „Kolik ukazuje terminál?“ – částka slovy; za ní krátká rada, co dál. */
+  fun terminalAmount(amountMinor: Long) = "Terminál ukazuje ${Czech.amount(amountMinor)}."
+  val terminalTapCard = "Když částka souhlasí, přiložte kartu."
+  val terminalEnterPin = "Když částka souhlasí, zadejte PIN."
+
   fun calling(contactDative: String) = "Volám $contactDative."
 
   fun callRetry(contactDative: String) = "Mám zavolat $contactDative? Řekněte ano, nebo ne."
