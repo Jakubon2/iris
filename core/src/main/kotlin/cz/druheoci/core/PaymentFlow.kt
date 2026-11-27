@@ -6,6 +6,7 @@ import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -427,14 +428,26 @@ class PaymentFlow(
         val heard = listening.await()
         if (photoJob.isActive && heard?.text.isNullOrBlank()) say(phrases.working)
       }
-      val photo = photoJob.await()
+      var photo = photoJob.await()
       filler.cancel()
       record("fotka", clock() - tc)
-      val qr =
-          photo?.let {
+      suspend fun readQr(p: Photo?): QrResult? =
+          p?.let {
             val tr = clock()
             runCatching { reader.read(it) }.getOrNull().also { record("čtení QR", clock() - tr) }
           }
+      var qr = readQr(photo)
+      // Druhý a třetí pokus: první snímek bývá rozmazaný (hlava se ještě hýbe) nebo QR z dálky nepřečte.
+      // Jen když na fotce nic není (žádný QR, skoro žádný text) a uživatel nemluví – otázce ani dopisu to nebere čas.
+      var attempt = 1
+      while (photo != null && qr is QrResult.NoQr && attempt < QR_ATTEMPTS && clock() - tc < QR_RETRY_BUDGET_MS &&
+          !spoke(listening) && !hasDocumentText(photo)) {
+        attempt++
+        val next = captureWithFallback(source) ?: break
+        photo = next
+        qr = readQr(next)
+        record("QR pokus $attempt", clock() - tc)
+      }
 
       // 1) Platba má přednost – poslech hned ukončit.
       if (qr is QrResult.Found) {
@@ -508,6 +521,13 @@ class PaymentFlow(
       say(phrases.nothingFound)
     }
   }
+
+  private fun spoke(listening: Deferred<Heard?>): Boolean =
+      listening.isCompleted && runCatching { listening.getCompleted() }.getOrNull()?.text.isNullOrBlank().not()
+
+  /** Na fotce je dopis / SMS / cenovka (OCR už má reader v cache) – nefotit znovu, zpracovat text. */
+  private suspend fun hasDocumentText(photo: Photo): Boolean =
+      (runCatching { textReader?.text(photo) }.getOrNull()?.count { it.isLetterOrDigit() } ?: 0) >= DOCUMENT_MIN_CHARS
 
   private suspend fun letterOf(photo: Photo): LetterSummarizer.Letter? =
       runCatching { textReader?.text(photo) }.getOrNull()?.let { LetterSummarizer.parse(it) }
@@ -624,15 +644,7 @@ class PaymentFlow(
     say(text, slow = true, warning = true)
     _state.value = FlowState.Warned(request)
     val contact = phrases.trustedContactDative ?: return
-    val heard = listenOrButton()
-    heard.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
-    if (heard.intent == VoiceIntent.YES) {
-      _state.value = FlowState.CallingContact(contact)
-      say(phrases.calling(contact))
-      actions?.callTrustedContact()
-    } else {
-      say(phrases.noPaymentMade)
-    }
+    if (!offerCall(contact)) say(phrases.noPaymentMade)
   }
 
   /** Podezřelá zpráva (LinkGuard): varování pomalu, nabídka zavolat blízké osobě. Nikdy nevede k platbě. */
@@ -642,13 +654,27 @@ class PaymentFlow(
     voice.tone(Tone.WARNING)
     say(text, slow = true, warning = true)
     val contact = phrases.trustedContactDative ?: return
-    val heard = listenOrButton()
+    offerCall(contact)
+  }
+
+  /**
+   * Po varování: „Chcete zavolat Lence?“. Stačí „ano“, ale i „zavolej Lence“, „zavolat“, „Lence“ (dřív jen „ano“ –
+   * „zavolat Lence“ skončilo jako nejasné a nic se nestalo). Nejasná odpověď = jednou se zeptat znovu.
+   * true = volá se.
+   */
+  private suspend fun offerCall(contact: String): Boolean {
+    var heard = listenOrButton()
     heard.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
-    if (heard.intent == VoiceIntent.YES) {
-      _state.value = FlowState.CallingContact(contact)
-      say(phrases.calling(contact))
-      actions?.callTrustedContact()
+    if (!CallIntent.wants(heard, contact) && heard.intent == VoiceIntent.UNCLEAR && !heard.text.isNullOrBlank()) {
+      say(phrases.callRetry(contact))
+      heard = listenOrButton()
+      heard.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
     }
+    if (!CallIntent.wants(heard, contact)) return false
+    _state.value = FlowState.CallingContact(contact)
+    say(phrases.calling(contact))
+    actions?.callTrustedContact()
+    return true
   }
 
   /** true = uživatel souhlasí. Zvládá „zopakuj“, „podrobnosti“ a nejasné odpovědi. */
@@ -718,6 +744,12 @@ class PaymentFlow(
     const val WORKING_AFTER_MS = 1_200L
     /** Kamera brýlí se po startu rozjíždí až ~4 s; telefon je jen záloha (často v kapse). */
     const val GLASSES_FAST_MS = 6_500L
+    /** Kolik fotek nejvýš zkusit, než Iris řekne „nic jsem nenašla“. */
+    const val QR_ATTEMPTS = 3
+    /** Další fotka jen do této doby od ťuknutí. */
+    const val QR_RETRY_BUDGET_MS = 5_000L
+    /** Od kolika písmen/číslic je na fotce dokument (dopis, SMS) a další fotka se nedělá. */
+    const val DOCUMENT_MIN_CHARS = 40
     /** Kontrola zůstatku v bance nesmí zdržet otázku ani varování. */
     const val FUNDS_TIMEOUT_MS = 700L
   }

@@ -176,21 +176,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     cz.druheoci.voice.RecordedVoice(app, BuildConfig.ELEVENLABS_API_KEY, BuildConfig.ELEVENLABS_VOICE_ID, BuildConfig.ELEVENLABS_MODEL)
         .apply {
           cloudAllowed = { cloudVoiceAllowed() }
-          liveOnline = { !stageVoiceOffline }
         }
   }
-
-  /**
-   * Po „Připravit demo“: věty jen z nahrávek a cache, za běhu se na ElevenLabs nečeká (síť v sále). Platí do konce
-   * dne a přežije restart aplikace (po pádu na pódiu se nesmí vrátit čekání na síť).
-   */
-  private var stageVoiceOffline: Boolean
-    get() = stagePrefs.getLong("voiceOfflineDay", -1) == java.time.LocalDate.now().toEpochDay()
-    set(on) {
-      stagePrefs.edit().putLong("voiceOfflineDay", if (on) java.time.LocalDate.now().toEpochDay() else -1).apply()
-    }
-
-  private val stagePrefs by lazy { app.getSharedPreferences("stage", android.content.Context.MODE_PRIVATE) }
 
   private val androidVoice by lazy { AndroidVoiceIO(app).also { it.recorded = recordedVoice } }
 
@@ -808,7 +795,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
     androidVoice.useGlassesMic = false
     Log.i(TAG, "Demo připraveno: platby, Přehled a nahlášené účty vynulovány")
-    stageVoiceOffline = true
     prewarmVoice()
   }
 

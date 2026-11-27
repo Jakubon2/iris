@@ -12,7 +12,10 @@ import java.io.FileDescriptor
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.coroutines.resume
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -25,7 +28,8 @@ import org.json.JSONObject
  * Nahraný hlas (ElevenLabs). Pořadí pro každou větu:
  * 1. nahrávka v aplikaci (`assets/voice/index.json` + mp3, z `tools/voice/gen_elevenlabs.py`),
  * 2. cache v telefonu (`files/voice-cache/<sha1>.mp3`),
- * 3. ElevenLabs online – jen když [cloudAllowed] (demo účet + přepínač + klíč, viz CloudVoicePolicy), timeout 1,5 s.
+ * 3. ElevenLabs online – jen když [cloudAllowed] (demo účet + přepínač + klíč, viz CloudVoicePolicy), čeká se až 3 s;
+ *    co nestihne, doběhne na pozadí do cache.
  * Když některá věta chybí, vrátí null a mluví místní TTS (celý text jedním hlasem, ne napůl).
  *
  * Do ElevenLabs jde jen text věty, nikdy data přihlášeného účtu (CloudVoicePolicy pouští jen demo účet).
@@ -38,12 +42,6 @@ class RecordedVoice(
 ) {
   /** Nastavuje MainViewModel: přepínač „Hlas ElevenLabs (online)“ a demo účet. */
   @Volatile var cloudAllowed: () -> Boolean = { false }
-
-  /**
-   * Smí se při mluvení čekat na ElevenLabs (až [ONLINE_TIMEOUT_MS])? Po „Připravit demo“ ne: na pódiu hraje jen
-   * nahrávka nebo cache, jinak hned místní hlas – žádné ticho navíc kvůli síti v sále. Předehřátí to neomezuje.
-   */
-  @Volatile var liveOnline: () -> Boolean = { true }
 
   private val index: VoiceIndex by lazy {
     runCatching {
@@ -75,16 +73,16 @@ class RecordedVoice(
     if (sentences.isEmpty()) return null
     val known = sentences.map { local(it) }
     if (known.all { it != null }) return known.filterNotNull()
-    if (!cloudAllowed() || !liveOnline() || apiKey.isBlank() || voiceId.isBlank()) {
+    if (!cloudAllowed() || apiKey.isBlank() || voiceId.isBlank()) {
       Log.i(TAG, "hlas: ${sentences.size - known.count { it != null }} vět bez nahrávky – mluví místní hlas")
       return null
     }
     val t0 = System.currentTimeMillis()
+    // Stahování běží v [bg]: když nestihne [ONLINE_TIMEOUT_MS], doběhne do cache a příště už mluví Jana.
+    val jobs = sentences.mapIndexed { i, s -> if (known[i] != null) null else inFlight(s) }
     val fetched =
         withTimeoutOrNull(ONLINE_TIMEOUT_MS) {
-          coroutineScope {
-            sentences.mapIndexed { i, s -> async { known[i] ?: fetch(s)?.let { Clip.Cached(it) } } }.awaitAll()
-          }
+          sentences.indices.map { i -> known[i] ?: jobs[i]?.await()?.let { Clip.Cached(it) } }
         }
     val ms = System.currentTimeMillis() - t0
     if (fetched == null || fetched.any { it == null }) {
@@ -94,6 +92,15 @@ class RecordedVoice(
     Log.i(TAG, "hlas: ElevenLabs ${sentences.size - known.count { it != null }} vět za $ms ms")
     return fetched.filterNotNull()
   }
+
+  private val bg = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+  private val pending = java.util.concurrent.ConcurrentHashMap<String, Deferred<File?>>()
+
+  /** Jedno stahování na větu, i když ji chce víc míst najednou. */
+  private fun inFlight(sentence: String): Deferred<File?> =
+      pending.computeIfAbsent(VoiceText.key(sentence)) { key ->
+        bg.async { fetch(sentence, FETCH_HTTP_TIMEOUT_MS).also { pending.remove(key) } }
+      }
 
   private fun local(sentence: String): Clip? {
     index.fileFor(sentence)?.let { return Clip.Asset("voice/$it") }
@@ -156,7 +163,7 @@ class RecordedVoice(
 
   /**
    * Předehřátí: věty, které v aplikaci nejsou nahrané ani v cache, stáhne do cache kvalitním modelem
-   * (bez limitu 1,5 s). Volá „Připravit demo“ – na pódiu pak hrají bez sítě. Vrací (nově staženo, chyb).
+   * (bez limitu pro živou větu). Volá „Připravit demo“ – na pódiu pak hrají bez sítě. Vrací (nově staženo, chyb).
    */
   suspend fun prefetch(texts: Collection<String>): Pair<Int, Int> {
     if (!cloudAllowed() || apiKey.isBlank() || voiceId.isBlank()) return 0 to 0
@@ -220,7 +227,10 @@ class RecordedVoice(
 
   companion object {
     private const val TAG = "Iris"
-    const val ONLINE_TIMEOUT_MS = 1_500L
+    /** Jak dlouho čeká věta na ElevenLabs, než promluví místní hlas (flash model typicky 0,4–1 s). */
+    const val ONLINE_TIMEOUT_MS = 3_000L
+    /** HTTP limit stahování na pozadí – doběhne do cache i po [ONLINE_TIMEOUT_MS]. */
+    const val FETCH_HTTP_TIMEOUT_MS = 10_000L
     const val SENTENCE_PAUSE_MS = 180L
     private const val PREFETCH_TIMEOUT_MS = 20_000L
     private const val PREFETCH_MODEL = "eleven_multilingual_v2"

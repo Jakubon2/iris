@@ -75,7 +75,7 @@ class VoicePhrasesExport {
       }
     }
     texts += phrases.warning()
-    user.trustedContactDative?.let { texts += phrases.calling(it) }
+    user.trustedContactDative?.let { texts += phrases.calling(it); texts += phrases.callRetry(it) }
     texts += BankAnswers(user) { today }.help
     // Podvodná zpráva (LinkGuard): varování pro každý důvod, s blízkou osobou i bez ní. Časté otázky (BankFaq).
     for (r in ScamReason.entries) {

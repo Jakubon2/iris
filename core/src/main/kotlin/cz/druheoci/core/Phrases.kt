@@ -54,6 +54,8 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
 
   fun calling(contactDative: String) = "Volám $contactDative."
 
+  fun callRetry(contactDative: String) = "Mám zavolat $contactDative? Řekněte ano, nebo ne."
+
   val noLocation = "Nevím, kde jste. Povolte prosím polohu."
   val noAtm = "V okolí jsem žádný bankomat nenašla."
 

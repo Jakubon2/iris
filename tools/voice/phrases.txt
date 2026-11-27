@@ -22,6 +22,7 @@ Je napsaná jako podvodné zprávy.
 Jeden americký dolar je teď za dvacet dvě korun padesát haléřů.
 Jedno euro je teď za dvacet čtyři korun třicet haléřů.
 Jestli peníze přišly, se můžete zeptat mě.
+Jméno na QR kódu nesedí s majitelem účtu, kterému jste už platila.
 Jméno odpovídá účtu.
 Kartu hned zablokujte v aplikaci banky, v nastavení karty.
 Kdo to chce, je podvodník.
@@ -34,6 +35,7 @@ Když šlo o podvod, oznamte to i policii.
 Majitele účtu ověřila banka.
 Malá platba známému příjemci, potvrzeno hlasem.
 Minulý měsíc jste za jídlo utratila čtyři tisíce osm set třicet devět korun padesát haléřů.
+Mám zavolat Lence?
 Můžete se mě zeptat třeba: kolik mám na účtu, kolik jsem minulý měsíc utratila za jídlo, co jsem naposledy platila, jestli přišel důchod, co mě čeká k zaplacení, nebo kde je nejbližší bankomat.
 Můžete se zeptat třeba: kolik mám na účtu, kolik jsem minulý měsíc utratila za jídlo, nebo co jsem naposledy platila.
 Na QR kódu je uvedeno Energie Plus, ale jméno majitele účtu nesedí.
@@ -147,5 +149,6 @@ Zpráva: Vyúčtování listopad.
 Účet končí sedm osm devět nula.
 Účet končí sedm sedm osm osm.
 Účet končí čtyři osm dva jeden.
+Řekněte ano, nebo ne.
 Řekněte prosím jen ano, nebo ne.
 Ťukněte a zkuste to znovu.
