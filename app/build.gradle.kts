@@ -69,6 +69,8 @@ kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
 dependencies {
   testImplementation(libs.junit)
   testImplementation(libs.robolectric)
+  // Jen testy: ZXing jako náhrada ML Kitu (ten na JVM neběží) při měření čitelnosti QR z dálky.
+  testImplementation("com.google.zxing:core:3.5.3")
   testImplementation(libs.roborazzi)
   testImplementation(libs.roborazzi.compose)
   testImplementation(libs.androidx.test.junit)

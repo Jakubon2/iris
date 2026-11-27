@@ -3,9 +3,15 @@ package cz.druheoci.glasses
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
+import android.media.ExifInterface
 import android.util.Log
 import com.meta.wearable.dat.camera.Camera
 import com.meta.wearable.dat.camera.addCamera
+import com.meta.wearable.dat.camera.photo.types.PhotoCaptureData
+import com.meta.wearable.dat.camera.photo.types.PhotoError
+import com.meta.wearable.dat.camera.photo.types.PhotoQuality
+import com.meta.wearable.dat.camera.photo.types.PhotoResolution
+import com.meta.wearable.dat.camera.photo.types.PhotoState
 import com.meta.wearable.dat.camera.removeCamera
 import com.meta.wearable.dat.camera.types.PhotoData
 import com.meta.wearable.dat.camera.types.StreamConfiguration
@@ -34,8 +40,11 @@ import cz.druheoci.core.GlassesState
 import cz.druheoci.core.Photo
 import cz.druheoci.core.PhotoSource
 import cz.druheoci.core.Trigger
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -45,6 +54,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -62,11 +72,34 @@ enum class GlassesIssue {
 }
 
 /**
+ * Jak brýle fotí pro čtení QR. Vyšší rozlišení = QR čitelný z větší dálky (9cm kód ve snímku
+ * 504×896 jen na ~40 cm). Přepíná se bez nové instalace: `adb shell setprop debug.iris.capture PHOTO_LARGE`
+ * (načte se při ťuknutí / prewarm), nebo přes [DatGlasses.captureMode].
+ */
+enum class CaptureMode {
+  /** Snímek ze streamu 504×896 (VideoQuality.MEDIUM). Ověřeno na Pixel 10 + Ray-Ban Meta. */
+  STREAM_MEDIUM,
+  /** Snímek ze streamu 720×1280 (VideoQuality.HIGH): 1,43× víc pixelů na šířku. Na hardwaru neověřeno. */
+  STREAM_HIGH,
+  /**
+   * Samostatná fotka (DAT Photo, beta) 1080p. Stream a Photo nesmí běžet zároveň: stream se zastaví,
+   * po fotce se kamera odebere. Při chybě/timeoutu [DatGlasses.PHOTO_TIMEOUT_MS] → stream MEDIUM.
+   */
+  PHOTO_LARGE,
+  /** Jako [PHOTO_LARGE], ale nativní 4032×3024 (delší přenos do telefonu). */
+  PHOTO_FULL;
+
+  val isPhoto: Boolean
+    get() = this == PHOTO_LARGE || this == PHOTO_FULL
+}
+
+/**
  * Brýle přes Meta Wearables DAT 1.1.0. Funguje se skutečnými i simulovanými brýlemi
  * (MockDeviceKit se zapíná zvlášť v [MockGlasses]).
  *
  * Fotka na pokyn: při capture() se spustí stream (pokud neběží), pořídí se fotka
  * přes stream.capturePhoto() a stream se po [IDLE_STOP_MS] nečinnosti zastaví (baterie, teplo).
+ * Rozlišení určuje [captureMode] (stream MEDIUM/HIGH, nebo samostatná fotka Photo LARGE/FULL).
  *
  * Ťuknutí: DAT podle dokumentace pozastaví session/stream při jednom ťuknutí na dotykovou plochu.
  * Tuto pauzu bereme jako ťuknutí a session hned obnovíme. EXPERIMENT – ověřit na skutečných brýlích.
@@ -96,6 +129,11 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
   private var session: DeviceSession? = null
   private var sessionJobs: List<Job> = emptyList()
   private var camera: Camera? = null
+  /** Co je teď přidané: stream v dané kvalitě, nebo PHOTO_* (samostatná fotka, bez streamu). */
+  private var cameraKind: CaptureMode? = null
+
+  /** Režim focení – viz [CaptureMode]. Přepíše ho i systémová vlastnost [CAPTURE_MODE_PROP]. */
+  @Volatile var captureMode: CaptureMode = DEFAULT_CAPTURE_MODE
   private var inputs: Inputs? = null
   private var inputsJobs: List<Job> = emptyList()
   private var lastDoubleTapMs = 0L
@@ -116,6 +154,7 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
       Log.i(TAG, "brýle: SDK není inicializované, sledování odloženo")
       return
     }
+    refreshCaptureMode()
     observeJobs =
         listOf(
             scope.launch {
@@ -335,6 +374,7 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
                               if (session === s) {
                                 session = null
                                 camera = null
+                                cameraKind = null
                                 clearInputs()
                                 _state.value = GlassesState.CONNECTING
                                 scheduleReconnect()
@@ -415,6 +455,7 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
     sessionJobs = emptyList()
     stopJob?.cancel()
     camera = null
+    cameraKind = null
     session?.let { s -> inputs?.let { runCatching { s.removeInputs() } } }
     clearInputs()
     session?.let { s -> runCatching { if (s.state.value != DeviceSessionState.STOPPED) s.stop() } }
@@ -429,13 +470,25 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
 
   /**
    * Rozběhne kameru brýlí hned při ťuknutí (souběžně s větou „Poslouchám“), aby capture() nečekal
-   * na start streamu (na Pixelu 10 + Ray-Ban Meta to bylo ~7 s).
+   * na start streamu (na Pixelu 10 + Ray-Ban Meta to bylo ~7 s). V režimu PHOTO_* místo streamu
+   * připraví samostatnou fotku (Photo) – stream a Photo nesmí běžet zároveň.
    */
   fun prewarm() {
+    refreshCaptureMode()
     val s = session ?: return
     if (s.state.value != DeviceSessionState.STARTED) return
     stopJob?.cancel()
-    if (camera == null) addCamera(s)
+    val mode = captureMode
+    if (mode.isPhoto) {
+      if (cameraKind?.isPhoto != true) {
+        stopCamera()
+        // Přístup k camera.photo ji vytvoří a spustí (DAT Android: implicitně).
+        addPhotoCamera(s, mode)?.photo
+      }
+    } else if (camera == null || cameraKind != mode) {
+      stopCamera()
+      addCamera(s, mode)
+    }
     scheduleStop()
   }
 
@@ -450,7 +503,29 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
       withTimeoutOrNull(5_000) { s.state.first { it == DeviceSessionState.STARTED } } ?: return null
     }
     stopJob?.cancel()
-    val cam = camera ?: addCamera(s) ?: return null
+    val mode = captureMode
+    val t0 = System.currentTimeMillis()
+    if (mode.isPhoto) {
+      val photo = captureStandalone(s, mode)
+      if (photo != null) {
+        Log.i(TAG, "LATENCE fotka brýlí $mode: ${System.currentTimeMillis() - t0} ms, ${photo.bytes.size / 1024} kB")
+        return photo
+      }
+      Log.i(TAG, "LATENCE fotka brýlí $mode selhala po ${System.currentTimeMillis() - t0} ms → stream $STREAM_FALLBACK")
+    }
+    val streamMode = if (mode.isPhoto) STREAM_FALLBACK else mode
+    val photo = captureFromStream(s, streamMode)
+    Log.i(
+        TAG,
+        "LATENCE fotka brýlí $streamMode${if (mode.isPhoto) " (záloha za $mode)" else ""}: " +
+            "${System.currentTimeMillis() - t0} ms${if (photo == null) ", nic" else ", ${photo.bytes.size / 1024} kB"}")
+    return photo
+  }
+
+  /** Snímek ze streamu (původní ověřená cesta). Stream se po [IDLE_STOP_MS] nečinnosti zastaví. */
+  private suspend fun captureFromStream(s: DeviceSession, mode: CaptureMode): Photo? {
+    if (camera != null && cameraKind != mode) stopCamera()
+    val cam = camera ?: addCamera(s, mode) ?: return null
     val streaming = withTimeoutOrNull(6_000) { cam.stream.state.first { it == StreamState.STREAMING } }
     if (streaming == null) {
       showError("Kamera brýlí se nerozběhla. Zkuste to znovu.")
@@ -476,12 +551,129 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
     return photo
   }
 
-  private fun addCamera(s: DeviceSession): Camera? {
+  /**
+   * Samostatná fotka (DAT Photo, beta): `camera.photo` → počkat na [PhotoState.STARTED] →
+   * `capturePhoto(resolution, PhotoQuality.HIGH)` → data přijdou v `photoStream`. Photo je po stop()
+   * konečné, proto se po každé fotce kamera odebere (další fotka = nová kamera). Celé do
+   * [PHOTO_TIMEOUT_MS]; při chybě null (volající padá na stream). Chyby jen do logu, ne do UI.
+   */
+  private suspend fun captureStandalone(s: DeviceSession, mode: CaptureMode): Photo? {
+    val t0 = System.currentTimeMillis()
+    val resolution = if (mode == CaptureMode.PHOTO_FULL) PhotoResolution.FULL else PhotoResolution.LARGE
+    var phase = "kamera"
+    val data: PhotoCaptureData? =
+        try {
+          withTimeoutOrNull(PHOTO_TIMEOUT_MS) {
+            // Běžící stream by Photo zablokoval (soupeří o hardware kamery).
+            if (cameraKind?.isPhoto != true) stopCamera()
+            val cam = camera ?: addPhotoCamera(s, mode) ?: return@withTimeoutOrNull null
+            val photo = cam.photo
+            phase = "start"
+            val st = photo.state.first { it == PhotoState.STARTED || it == PhotoState.STOPPED }
+            if (st != PhotoState.STARTED) return@withTimeoutOrNull null
+            val tReady = System.currentTimeMillis()
+            phase = "snímek"
+            val outcome = coroutineScope {
+              val done = CompletableDeferred<Any>()
+              // UNDISPATCHED: odběr SharedFlow musí začít dřív, než zavoláme capturePhoto().
+              val jobs =
+                  listOf(
+                      launch(start = CoroutineStart.UNDISPATCHED) { photo.photoStream.collect { done.complete(it) } },
+                      launch(start = CoroutineStart.UNDISPATCHED) { photo.errors.collect { done.complete(it) } },
+                      launch(start = CoroutineStart.UNDISPATCHED) {
+                        photo.transferProgressStream.collect { p ->
+                          if (p.totalBytes > 0 && p.bytesReceived >= p.totalBytes) phase = "přeneseno ${p.totalBytes / 1024} kB"
+                        }
+                      },
+                  )
+              photo.capturePhoto(resolution, PhotoQuality.HIGH)
+              val r = done.await()
+              jobs.forEach { it.cancel() }
+              r
+            }
+            when (outcome) {
+              is PhotoCaptureData -> {
+                Log.i(
+                    TAG,
+                    "LATENCE fotka brýlí $mode: start Photo ${tReady - t0} ms, snímek+přenos " +
+                        "${System.currentTimeMillis() - tReady} ms, ${outcome.imageData.size / 1024} kB")
+                outcome
+              }
+              is PhotoError -> {
+                Log.w(TAG, "fotka brýlí $mode: chyba $outcome (${outcome.description})")
+                null
+              }
+              else -> null
+            }
+          }
+        } catch (e: Exception) {
+          Log.w(TAG, "fotka brýlí $mode: ${e.javaClass.simpleName}")
+          null
+        }
+    if (data == null) Log.w(TAG, "fotka brýlí $mode: nic za ${System.currentTimeMillis() - t0} ms (fáze $phase)")
+    // Photo je po použití konečné – uvolnit kameru (další fotka i záloha na stream začnou s novou).
+    stopCamera()
+    if (data == null || data.imageData.isEmpty()) return null
+    return withContext(Dispatchers.Default) { photoFromBytes(data.imageData) }
+  }
+
+  /** Kamera jen pro samostatnou fotku: stream se nespouští (soupeří o hardware kamery). */
+  private fun addPhotoCamera(s: DeviceSession, mode: CaptureMode): Camera? {
     var result: Camera? = null
+    // StreamConfiguration je u addCamera povinná, stream se ale v tomto režimu nespustí.
     s.addCamera(StreamConfiguration(videoQuality = VideoQuality.MEDIUM, frameRate = 15))
         .fold(
             onSuccess = { cam ->
               camera = cam
+              cameraKind = mode
+              result = cam
+              scope.launch { cam.photo.errors.collect { e -> onPhotoError(e) } }
+            },
+            onFailure = { e, _ -> Log.w(TAG, "addCamera (fotka): $e") },
+        )
+    return result
+  }
+
+  private fun onPhotoError(e: PhotoError) {
+    Log.w(TAG, "fotka chyba: $e (${e.description})")
+    when (e) {
+      PhotoError.PERMISSION_DENIED -> setIssue(GlassesIssue.NO_PERMISSION)
+      PhotoError.DEVICE_HEALTH_CRITICAL -> setIssue(GlassesIssue.THERMAL)
+      else -> Unit // ostatní řeší záloha na stream
+    }
+  }
+
+  /** Režim z `adb shell setprop debug.iris.capture …` (prázdné = beze změny). Neblokuje volajícího. */
+  private fun refreshCaptureMode() {
+    scope.launch(Dispatchers.IO) {
+      val value =
+          try {
+            val p = ProcessBuilder("getprop", CAPTURE_MODE_PROP).redirectErrorStream(true).start()
+            val out = p.inputStream.bufferedReader().use { it.readText() }.trim()
+            p.waitFor()
+            out
+          } catch (e: Exception) {
+            ""
+          }
+      if (value.isEmpty()) return@launch
+      val mode = CaptureMode.entries.firstOrNull { it.name.equals(value, ignoreCase = true) }
+      if (mode == null) {
+        Log.w(TAG, "$CAPTURE_MODE_PROP=$value neznám (${CaptureMode.entries.joinToString()})")
+      } else if (mode != captureMode) {
+        Log.i(TAG, "režim focení brýlí: $captureMode → $mode ($CAPTURE_MODE_PROP)")
+        captureMode = mode
+      }
+    }
+  }
+
+  private fun addCamera(s: DeviceSession, mode: CaptureMode): Camera? {
+    var result: Camera? = null
+    val high = mode == CaptureMode.STREAM_HIGH
+    s.addCamera(StreamConfiguration(videoQuality = if (high) VideoQuality.HIGH else VideoQuality.MEDIUM, frameRate = 15))
+        .fold(
+            onSuccess = { cam ->
+              camera = cam
+              cameraKind = if (high) CaptureMode.STREAM_HIGH else CaptureMode.STREAM_MEDIUM
               result = cam
               scope.launch {
                 var previous: StreamState? = null
@@ -524,10 +716,11 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
 
   private fun stopCamera() {
     camera?.let {
-      it.stop()
-      session?.removeCamera()
+      runCatching { it.stop() }
+      session?.let { s -> runCatching { s.removeCamera() } }
     }
     camera = null
+    cameraKind = null
   }
 
   /**
@@ -602,6 +795,23 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
     return Photo(bytes, System.currentTimeMillis())
   }
 
+  /** Samostatná fotka (JPEG/HEIC): otočení z EXIF – QR ho nepotřebuje, OCR faktury ano. */
+  private fun photoFromBytes(bytes: ByteArray): Photo {
+    val rotation =
+        try {
+          val exif = ExifInterface(ByteArrayInputStream(bytes))
+          when (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270
+            else -> 0
+          }
+        } catch (e: Exception) {
+          0
+        }
+    return Photo(bytes, System.currentTimeMillis(), rotation)
+  }
+
   private fun showError(message: String) {
     Log.w(TAG, message)
     _lastError.value = message
@@ -611,6 +821,18 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
     private const val TAG = "Iris"
     private const val IDLE_STOP_MS = 180_000L
     private val RETRY_DELAYS_MS = longArrayOf(2_000, 5_000, 10_000, 10_000, 10_000)
+    /**
+     * Výchozí režim focení. STREAM_MEDIUM = jediný ověřený na hardwaru (Pixel 10 + Ray-Ban Meta).
+     * Dosah QR zvyšuje víceúrovňové čtení v MlKitPaymentQrReader; vyšší rozlišení zapnout po změření
+     * na brýlích (`adb shell setprop debug.iris.capture STREAM_HIGH|PHOTO_LARGE|PHOTO_FULL`).
+     */
+    val DEFAULT_CAPTURE_MODE = CaptureMode.STREAM_MEDIUM
+    /** Systémová vlastnost pro přepnutí režimu bez nové instalace (prázdná = beze změny). */
+    const val CAPTURE_MODE_PROP = "debug.iris.capture"
+    /** Strop na samostatnou fotku (start Photo + snímek + přenos), pak záloha na stream. */
+    const val PHOTO_TIMEOUT_MS = 3_000L
+    /** Záloha za neúspěšnou samostatnou fotku – ověřená kvalita streamu. */
+    val STREAM_FALLBACK = CaptureMode.STREAM_MEDIUM
     /** Vypínač DAT Inputs (beta) – kdyby rozbily jedno ťuknutí. */
     const val USE_INPUTS = true
     private val ALIVE = setOf(DeviceSessionState.IDLE, DeviceSessionState.STARTING, DeviceSessionState.STARTED, DeviceSessionState.PAUSED)
