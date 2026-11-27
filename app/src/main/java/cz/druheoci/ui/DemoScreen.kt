@@ -36,7 +36,7 @@ import cz.druheoci.core.FlowState
 import cz.druheoci.flow.MainViewModel
 import cz.druheoci.ui.theme.DemoAccent
 import cz.druheoci.ui.theme.DemoBackground
-import cz.druheoci.ui.theme.DruheOciTheme
+import cz.druheoci.ui.theme.IrisTheme
 import cz.druheoci.voice.ListenState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
@@ -54,7 +54,7 @@ fun DemoScreen(vm: MainViewModel) {
   val listen by vm.listenState.collectAsState()
   val partial by vm.partialText.collectAsState()
 
-  DruheOciTheme(largeText = true, dark = true) {
+  IrisTheme(largeText = true, dark = true) {
     Box(Modifier.fillMaxSize().background(DemoBackground).safeDrawingPadding()) {
       // Bez scrollu: pruh výsledku nahoře, obsah uprostřed (oříznutý), ovládací lišta dole ve vlastním
       // prostoru – titulky už nepřetékají přes lištu a nejnovější věta je vždy vidět.
@@ -84,7 +84,7 @@ fun DemoScreen(vm: MainViewModel) {
             if (banner == null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
               EyesMark(DemoAccent, 36.dp)
               Text(
-                  "Druhé oči",
+                  "Iris",
                   color = DemoAccent,
                   style = MaterialTheme.typography.headlineLarge,
                   modifier = Modifier.demoDoubleTapStart(vm),

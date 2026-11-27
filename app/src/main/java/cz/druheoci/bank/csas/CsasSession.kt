@@ -45,7 +45,7 @@ class CsasSession(
   val authUrl: String
     get() =
         "$IDP/auth?client_id=${enc(clientId)}&redirect_uri=${enc(REDIRECT_URI)}" +
-            "&response_type=code&access_type=offline&state=druheoci"
+            "&response_type=code&access_type=offline&state=iris"
 
   /** Je to návrat z přihlášení? Vrátí kód, jinak null. */
   fun codeFrom(url: String): String? {
@@ -123,7 +123,7 @@ class CsasSession(
   private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
   companion object {
-    private const val TAG = "DruheOci"
+    private const val TAG = "Iris"
     private const val KEY_REFRESH = "refresh_token"
     const val REDIRECT_URI = "https://localhost/callback"
     const val IDP = "https://webapi.developers.erstegroup.com/api/csas/sandbox/v1/sandbox-idp"

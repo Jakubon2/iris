@@ -1,4 +1,4 @@
-# Druhé oči – banka vidí, co vidíte vy. A řekne, když něco nesedí.
+# Iris by Česká spořitelna – banka vidí, co vidíte vy. A řekne, když něco nesedí.
 
 *Finální brief · hackathon Česká spořitelna · výzva „Za hranicemi bankovní aplikace“*
 *Prošlo kritikou 4 mentorů (produkt banky, hlasové UX, Android/hardware, porotce a pitch).*
@@ -11,7 +11,7 @@ Bankovní aplikace chrání klienta jen uvnitř aplikace. Jenže peníze se rozh
 u parkovacího automatu, s papírem v ruce. Tam banka nevidí nic. A přesně tam útočí podvodníci
 (podvržené QR kódy, falešné faktury).
 
-**Druhé oči** jsou bankovní strážce s hlasovým rozhraním pro lidi, kterým obrazovka nestačí.
+**Iris** je bankovní strážce s hlasovým rozhraním pro lidi, kterým obrazovka nestačí.
 Banka se podívá s vámi – **dřív, než vyplníte jakýkoli formulář** – ověří příjemce podle vaší
 historie a řekne vám to do ucha. Žádná obrazovka, žádný formulář, žádný IBAN.
 
@@ -89,7 +89,7 @@ Nálepka s QR přes „pravý“ QR na kartonovém parkovacím automatu.
 ## 5. Pitch: 3 minuty
 
 **Zásada:** porota brýle neslyší. Na projektor proto zrcadlíme telefon s **živými titulky**
-(„Druhé oči: … / Marie: …“) a zvuk hlasu jde zároveň do reproduktoru v sále.
+(„Iris: … / Marie: …“) a zvuk hlasu jde zároveň do reproduktoru v sále.
 
 | Čas | Co | Kdo |
 |---|---|---|

@@ -159,7 +159,7 @@ private fun ConceptHeader(onClose: () -> Unit) {
       TextButton(onClick = onClose) {
         Icon(Icons.Filled.ArrowBack, contentDescription = null, tint = Color.White)
         Spacer(Modifier.width(6.dp))
-        Text("Druhé oči", color = Color.White, fontSize = 16.sp)
+        Text("Iris", color = Color.White, fontSize = 16.sp)
       }
       Spacer(Modifier.weight(1f))
       Text(

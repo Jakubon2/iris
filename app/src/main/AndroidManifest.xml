@@ -41,7 +41,7 @@
     </queries>
 
     <application
-        android:name=".DruheOciApp"
+        android:name=".IrisApp"
         android:allowBackup="false"
         android:icon="@android:drawable/ic_menu_view"
         android:label="@string/app_name"
@@ -77,7 +77,7 @@
             </intent-filter>
         </activity>
         <service
-            android:name=".service.DruheOciService"
+            android:name=".service.IrisService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice|microphone" />
     </application>

@@ -1,7 +1,9 @@
 # Iris by Česká spořitelna – hlasový bankovní strážce přes Meta brýle
 
-*(Produkt se jmenuje **Iris by Česká spořitelna**, je to samostatná aplikace. Dřívější pracovní názvy
-Druhé oči a Georgův pohled. Repo `druhe-oci` a balíček `cz.druheoci` se nepřejmenovávají.)*
+*(Produkt se jmenuje **Iris by Česká spořitelna**, je to samostatná aplikace. Všude v textech, třídách
+(`IrisApp`, `IrisService`, `IrisTheme`) a logu (tag `Iris`) je Iris. Repo `druhe-oci`, balíček a applicationId
+`cz.druheoci`, schéma `druheoci://` a ID kanálů oznámení zůstávají ze starého pracovního názvu a **nepřejmenovávají se**:
+jinak by se aplikace na telefonu instalovala jako nová a brýle by se musely znovu registrovat v Meta AI.)*
 
 Android aplikace pro hackathon České spořitelny. Uživatel ťukne na brýle a podívá se na QR Platbu,
 fakturu nebo dopis – nebo se zeptá banky. Aplikace ověří příjemce podle historie plateb (Strážce)
@@ -76,7 +78,7 @@ Kontrakt v2 a tabulka vlastnictví souborů jsou v `docs/GAMEPLAN.md`. Scény A 
                       (FakeBank, FakeAccountData 3 měsíce, FakePaymentHistory.reset(), FakeExchangeRates…)
 
 :app    Android, cz.druheoci
-  service/AppGraph, DruheOciService   ViewModel žije na úrovni Application (DruheOciApp je
+  service/AppGraph, IrisService   ViewModel žije na úrovni Application (IrisApp je
                       ViewModelStoreOwner), sdílí ho aktivita i foreground služba → ťuknutí funguje
                       i se zhasnutou obrazovkou; otisk na pozadí přes full-screen oznámení
   flow/MainViewModel  wiring, Settings (ukládané), onTap()/onDoubleTap()/onTripleTap(), askBank(),
@@ -188,7 +190,7 @@ Peníze vždy `Long` v haléřích. `:core` nesmí záviset na Androidu ani sít
 ./gradlew :core:test                    # JVM testy
 ./gradlew assembleDebug                 # APK: app/build/outputs/apk/debug/app-debug.apk
 adb -s <serial> install -r app-debug.apk
-adb -s <serial> logcat -s DruheOci      # logy (LATENCE …, rozpoznávání …, zvuk: …, ťuknutí …)
+adb -s <serial> logcat -s Iris          # logy (LATENCE …, rozpoznávání …, zvuk: …, ťuknutí …)
 adb -s <serial> logcat -d -b crash | tail -40
 python3 tools/make_print_qr.py && node tools/render_karticky.js && node tools/render_print.js
 node pitch/render.js                    # slidy → pitch/slides.pdf

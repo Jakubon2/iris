@@ -101,7 +101,7 @@ Přečti CLAUDE.md a docs/GAMEPLAN.md (hlavně Kontrakt v2 a vlastnictví soubor
 1. (do 15:30) Kontrakt v2 z GAMEPLAN.md do core: nové typy a rozhraní, RiskLevel.NAME_MISMATCH,
    RiskAssessment.nameCheck, FlowState.ScamText, BankQuestion.OffTopic/Faq, výchozí ScamTextScorer vracející 0.0.
    Jen typy a prázdné výchozí implementace, ať se build nerozbije. Commit "core: kontrakt v2".
-2. tools/release.sh: ./gradlew :core:test assembleDebug → kopie APK jako druhe-oci-vNN.apk + sha256 →
+2. tools/release.sh: ./gradlew :core:test assembleDebug → kopie APK jako iris-vNN.apk + sha256 →
    adb install -r na všechna připojená zařízení → řádek do docs/PROGRESS.md.
 3. PayeeNameMatcher v :core: normalizace (bez diakritiky, malá písmena, bez právních forem s.r.o./a.s./z.s./spol.,
    bez titulů Ing./Mgr., bez interpunkce, seřazené tokeny), podobnost Jaro-Winkler, prahy MATCH/CLOSE_MATCH.
@@ -162,12 +162,9 @@ Přečti CLAUDE.md a docs/GAMEPLAN.md (Produkt a vizuál Iris, Kontrakt v2 – n
 a vlastnictví souborů).
 
 Úkoly v tomto pořadí:
-1. (do 19:00) Přejmenování na „Iris“ ve všech zobrazovaných textech (název aplikace, onboarding, oznámení,
-   titulky na projektoru „Iris: …“). Dnes UI říká „Druhé oči“, soubory: grep -rl "Druhé oči" app core print pitch
-   (res/values/strings.xml, ui/* včetně DemoScreen a DemoControls, print/*.html, pitch/slides.html).
-   Texty v cizích souborech (core/PaymentFlow.kt, glasses/DatGlasses.kt, service/DruheOciService.kt – oznámení)
-   jen po ohlášení v chatu týmu. Balíček cz.druheoci se NEMĚNÍ. Nová adaptivní ikona a paleta v ui/theme
-   (logo dodám jako SVG/PNG).
+1. (do 19:00) Název „Iris“ už je ve všech textech (název aplikace, onboarding, oznámení, hlas, titulky na projektoru
+   „Iris: …“, print/*.html, pitch/slides.html) i v kódu (IrisApp, service/IrisService.kt, IrisTheme, log tag Iris).
+   Zbývá nová adaptivní ikona a paleta v ui/theme (logo dodám jako SVG/PNG). Balíček cz.druheoci se NEMĚNÍ.
 2. Design systém Iris podle mockupů (paleta, písmo, logo; viz Produkt a vizuál Iris) a obrazovky:
    Domů (stavová karta Iris + poslední aktivita), Aktivita (vyjdi z ui/HistoryScreen.kt, HistoryEvent a MonthSummary
    v history/History.kt), detail události s „Proč“, zastavená platba, Nastavení (blízká osoba, brýle, hlas,

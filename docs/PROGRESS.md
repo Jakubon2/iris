@@ -2,6 +2,10 @@
 
 Záznam toho, co se dělalo, zatímco byl tým pryč. Nejnovější nahoře.
 
+## Pá 27. 11. – noc
+
+- **Přejmenování na Iris** – název aplikace, onboarding, oznámení, hlas a titulky („Iris: …“), README, BRIEF, DEMO, pitch a rekvizity; třídy `IrisApp`, `IrisService`, `IrisTheme`, log tag `Iris` (`logcat -s Iris`, ne `DruheOci`). Balíček a applicationId `cz.druheoci`, schéma `druheoci://` a ID kanálů oznámení beze změny: aplikace se nainstaluje přes starou a brýle se neregistrují znovu. Nové APK se mají jmenovat `iris-vNN.apk`.
+
 ## Čt 26. 11. – noc
 
 - **APK v23** (`druhe-oci-v23.apk`, sha256 začíná `6e770bc8133fa0a9`) – dvojí ťuknutí: brýle pošlou nejdřív pauzu (= 1× ťuknutí), pak NEXT; NEXT do 2 s po startu přepne interakci na dotaz na banku. Zůstatek ze sandboxu ČS už funguje (ověřeno na hardwaru).

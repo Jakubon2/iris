@@ -491,7 +491,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   /** Zapnout/vypnout službu na pozadí (UI: čip Brýle, průvodce, nastavení). Spouštět jen z popředí. */
   fun setBackgroundService(on: Boolean) {
     val ctx = getApplication<Application>()
-    if (!on) return cz.druheoci.service.DruheOciService.stop(ctx)
+    if (!on) return cz.druheoci.service.IrisService.stop(ctx)
     // Služba typu connectedDevice vyžaduje udělené BLUETOOTH_CONNECT; bez něj by startForeground selhal
     // a služba spuštěná přes startForegroundService bez startForeground = pád aplikace.
     val bt =
@@ -501,7 +501,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       Log.i(TAG, "služba na pozadí: chybí oprávnění Bluetooth, nespouštím")
       return
     }
-    cz.druheoci.service.DruheOciService.start(ctx)
+    cz.druheoci.service.IrisService.start(ctx)
   }
 
   /** „Zeptat se banky“: zůstatek a výdaje (ČS sandbox nebo demo data), odpověď hlasem. */
@@ -779,7 +779,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   }
 
   companion object {
-    private const val TAG = "DruheOci"
+    private const val TAG = "Iris"
     private const val ROUTE_SETTLE_MS = 2_500L
     private const val DOUBLE_TAP_WINDOW_MS = 2_000L
   }

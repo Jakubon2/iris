@@ -14,7 +14,7 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "druhe-oci"
+rootProject.name = "iris"
 
 include(":core")
 include(":app")

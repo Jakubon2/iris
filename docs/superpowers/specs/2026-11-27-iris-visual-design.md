@@ -47,7 +47,7 @@ Hyperlegible Next) vybrán **Geist**, ale lehčí (nadpisy 500).
 ## 4. Tokeny
 
 Zdroj pravdy pro mockupy je `docs/design/iris/iris.css`. V kódu `ui/theme/Theme.kt` (stejné API
-`DruheOciTheme(largeText, highContrast, dark)`, obrazovky nemusí měnit volání).
+`IrisTheme(largeText, highContrast, dark)`, obrazovky nemusí měnit volání).
 
 ### 4.1 Barvy → Material 3 `ColorScheme`
 
@@ -230,7 +230,7 @@ Záložka „Přehled“ se přejmenuje na **Aktivita**.
 ## 8. Texty v UI
 
 - Mluví „Iris:“ v ženském rodě („zastavila jsem“). Marii oslovuje „zaplatila jste“, blízká osoba Lenka / „Lence“.
-- V UI nikdy „Strážce“ ani „Druhé oči“. Účet vždy jen „… 4821“.
+- V UI nikdy „Strážce“ ani dřívější pracovní názvy. Účet vždy jen „… 4821“.
 - Nikdy „je to bezpečné“, nikdy kdo účet vlastní (výjimka: ověřený transparentní účet).
 - Částky s pevnou mezerou („1 249 Kč“), záporné s pravým minus „−“.
 - Data v mockupech jen z demo scénářů (O2 1 249 Kč, Parkování Praha 7 200 Kč, Energie Plus 3 200 Kč …).

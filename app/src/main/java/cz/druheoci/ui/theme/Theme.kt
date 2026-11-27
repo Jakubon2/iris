@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.sp
 import cz.druheoci.R
 
 /**
- * Design systém „Druhé oči“ – vlastní značka (ne vizuální identita banky).
+ * Design systém Iris – vlastní značka (ne vizuální identita banky).
  * Klidná petrolejová, teplé neutrální pozadí, sémantické barvy s kontrastem ≥ 4.5:1 (WCAG AA),
  * písmo Atkinson Hyperlegible (Braille Institute, OFL) navržené pro slabozraké.
  */
@@ -183,7 +183,7 @@ private val AppShapes =
     )
 
 @Composable
-fun DruheOciTheme(
+fun IrisTheme(
     largeText: Boolean = false,
     highContrast: Boolean = false,
     dark: Boolean = isSystemInDarkTheme(),

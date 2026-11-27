@@ -530,7 +530,7 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
   }
 
   companion object {
-    private const val TAG = "DruheOci"
+    private const val TAG = "Iris"
     private const val WARMUP_MS = 400L
     private const val GOOGLE_APP = "com.google.android.googlequicksearchbox"
     private val CZECH = Locale.forLanguageTag("cs-CZ")

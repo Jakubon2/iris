@@ -1,4 +1,4 @@
-# Druhé oči
+# Iris by Česká spořitelna
 
 Hlasový bankovní strážce pro Meta Ray-Ban brýle. Ťukneš na brýle a podíváš se na QR Platbu nebo fakturu
 (nebo se zeptáš banky). Aplikace ověří příjemce podle historie plateb a česky to řekne do ucha.
@@ -13,18 +13,18 @@ Produkt a pitch: [BRIEF.md](BRIEF.md) · pódium: [docs/DEMO.md](docs/DEMO.md) �
 
 1. **Telefon:** Android 10+, aspoň **2 GB volného místa**, v Možnostech pro vývojáře zapnuté **Ladění USB**.
    Kabel, který přenáší data.
-2. **Instalace APK** (nejnovější `druhe-oci-vNN.apk` z chatu):
+2. **Instalace APK** (nejnovější `iris-vNN.apk` z chatu, do v23 se jmenovala `druhe-oci-vNN.apk`):
    ```bash
    adb devices -l
    ```
    ```bash
-   adb -s <SERIAL> install -r ~/Downloads/druhe-oci-vNN.apk
+   adb -s <SERIAL> install -r ~/Downloads/iris-vNN.apk
    ```
    `<SERIAL>` je první sloupec u telefonu (ne `emulator-…`). Nebo z Android Studia: `./gradlew installDebug`.
 3. **První spuštění = průvodce:** vítání, soukromí, oprávnění (povolit vše), brýle, test hlasu
    („Řekněte ano“), jméno a blízká osoba, účet Spořitelny. Každý krok jde přeskočit.
 4. **Brýle (jednou):** aplikace Meta AI → spárovat brýle → Nastavení → Informace o aplikaci → 5× klepnout
-   na verzi → **Developer Mode** (potřebuje internet). Pak v Druhých očích **Propojit v Meta AI** → povolit
+   na verzi → **Developer Mode** (potřebuje internet). Pak v Iris **Propojit v Meta AI** → povolit
    → **Připojit brýle** → povolit kameru. Čip nahoře ukáže „Brýle připojené“.
 5. **Spořitelna (sandbox, volitelné):** čip **Připojit Spořitelnu** → Confirm. Testovací klient je
    Jiří Spokojený. V demu se nepoužívá.
@@ -64,16 +64,16 @@ Produkt a pitch: [BRIEF.md](BRIEF.md) · pódium: [docs/DEMO.md](docs/DEMO.md) �
 | `adb: device unauthorized` | Odemknout telefon, potvrdit „Povolit ladění USB?“. Když dialog nevyskočí: Pro vývojáře → Zrušit autorizace ladění USB, vypnout/zapnout Ladění USB, znovu kabel, `adb kill-server && adb devices`. |
 | `adb: more than one device/emulator` | Vždy `adb -s <SERIAL> …` (sériové číslo z `adb devices -l`). |
 | „Aplikaci nelze nainstalovat“ / `INSTALL_FAILED_INSUFFICIENT_STORAGE` | Málo místa – uvolnit aspoň 2 GB (`adb -s <SERIAL> shell df -h /data`). |
-| `failed to stat …apk` | Soubor se stáhl pod jiným jménem – `mdfind -name druhe-oci \| grep apk`. |
+| `failed to stat …apk` | Soubor se stáhl pod jiným jménem – `mdfind -name .apk \| grep -e iris -e druhe-oci`. |
 | Aplikace po otevření spadne | `adb -s <SERIAL> logcat -d -b crash \| tail -40` a poslat výstup. |
 | „Your glasses need an update…“ / karta „Brýle potřebují aktualizovat aplikaci pro připojení“ | Tlačítko **Aktualizovat** (otevře Meta AI → připojení aplikací). Firmware je jiná věc. Typicky po přeinstalaci aplikace. |
 | Stav brýlí „připojuji…“ | Developer Mode v Meta AI (po aktualizaci se může vypnout), Propojit v Meta AI, Připojit brýle. |
 | Hned „nic jsem neslyšela“, v logu `chyba 12 LANGUAGE_NOT_SUPPORTED` | Nastavení telefonu → Systém → Jazyky → Rozpoznávání řeči → stáhnout češtinu; potřeba internet. |
-| Ťuknutí na brýle pustí Spotify | Druhé oči musí být otevřené nebo běžet služba na pozadí; Spotify ukončit. |
+| Ťuknutí na brýle pustí Spotify | Iris musí být otevřená nebo musí běžet služba na pozadí; Spotify ukončit. |
 | Divný zvuk a tišší hlas při startu | To je přepnutí Bluetooth na mikrofon brýlí – na pódiu mikrofon telefonu (Pro vývojáře, nebo „Připravit demo“). |
 | Brýle čtou „jiný“ QR kód | Zdroj fotky je „Vzorový obrázek“ – přepnout na brýle (červený pruh na domovské obrazovce). |
 
-Logy: `adb -s <SERIAL> logcat -s DruheOci` (řádky `LATENCE …`, `rozpoznávání …`, `zvuk: …`, `ťuknutí …`).
+Logy: `adb -s <SERIAL> logcat -s Iris` (řádky `LATENCE …`, `rozpoznávání …`, `zvuk: …`, `ťuknutí …`).
 
 ## Vývoj
 

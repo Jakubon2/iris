@@ -59,7 +59,7 @@ class AppActions(
   }
 
   companion object {
-    private const val TAG = "DruheOci"
+    private const val TAG = "Iris"
     private const val SIMULATED_CALL_MS = 3_000L
   }
 }

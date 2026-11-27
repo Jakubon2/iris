@@ -1,4 +1,4 @@
-# Demo na pódiu – Druhé oči
+# Demo na pódiu – Iris
 
 Scénář na 3 minuty podle `BRIEF.md`, příprava techniky a co dělat, když něco selže.
 **Pravidlo:** porota brýle neslyší. Telefon zrcadlíme na projektor (titulky + karta platby) a zvuk pouštíme do sálu.
@@ -59,10 +59,10 @@ adb devices -l
 ```
 
 ```bash
-scrcpy -s 56101FDCR00156 --stay-awake --turn-screen-off=false --window-title "Druhé oči" --audio-source=output
+scrcpy -s 56101FDCR00156 --stay-awake --turn-screen-off=false --window-title "Iris" --audio-source=output
 ```
 
-- `--audio-source=output` pošle zvuk telefonu (hlas Druhých očí) do Macu → reproduktory v sále. Když zvuk nechcete z Macu, vynechte.
+- `--audio-source=output` pošle zvuk telefonu (hlas Iris) do Macu → reproduktory v sále. Když zvuk nechcete z Macu, vynechte.
 - Okno scrcpy dejte na projektor přes celou obrazovku. V aplikaci zapněte **Demo režim** (Nastavení → Demo režim): tmavé pozadí, velké titulky, karta platby, pruhy ZAPLACENO / PLATBA ZASTAVENA.
 
 ## 5. Skrytý ovladač (pojistka, když selže hlas)
@@ -73,7 +73,7 @@ Funguje v demo režimu i na domovské obrazovce. Porota ho nevidí.
 |---|---|
 | dlouhý stisk **levého horního rohu** obrazovky | **Ano** |
 | dlouhý stisk **pravého horního rohu** | **Ne** |
-| dvojklik na nápis **„Druhé oči“** | spustit (jako ťuknutí) |
+| dvojklik na nápis **„Iris“** | spustit (jako ťuknutí) |
 | tlačítko **hlasitost nahoru** (demo režim) | **Ano** |
 | tlačítko **hlasitost dolů** (demo režim) | **Ne** |
 

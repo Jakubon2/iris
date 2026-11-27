@@ -223,7 +223,7 @@ class CsasBank(
   }
 
   companion object {
-    private const val TAG = "DruheOci"
+    private const val TAG = "Iris"
     const val SANDBOX_URL = "https://webapi.developers.erstegroup.com/api/csas/public/sandbox/v1/payments"
     const val PRODUCTION_URL = "https://www.csas.cz/webapi/api/v1/payments"
     private const val TIMEOUT_MS = 10_000

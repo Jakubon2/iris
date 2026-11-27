@@ -54,6 +54,6 @@ class MockGlasses(private val context: Context) {
   }
 
   companion object {
-    private const val TAG = "DruheOci"
+    private const val TAG = "Iris"
   }
 }

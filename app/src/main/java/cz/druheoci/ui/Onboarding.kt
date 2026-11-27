@@ -133,7 +133,7 @@ private fun Bullet(icon: ImageVector, text: String) {
 
 @Composable
 private fun Welcome() {
-  Hero(null, "Vítejte v Druhých očích", "Strážce vašich plateb, který vidí, co vidíte vy, a řekne vám to do ucha.")
+  Hero(null, "Vítejte v Iris", "Strážce vašich plateb, který vidí, co vidíte vy, a řekne vám to do ucha.")
   Bullet(Icons.Filled.Face, "Podíváte se na složenku nebo fakturu a ťuknete na brýle. Nic nepřepisujete.")
   Bullet(Icons.Filled.CheckCircle, "Strážce zkontroluje příjemce podle vaší historie plateb a řekne, jestli je vše v pořádku.")
   Bullet(Icons.Filled.Warning, "Podvodný QR kód nebo podezřelý účet zastaví dřív, než cokoli zaplatíte.")
@@ -142,7 +142,7 @@ private fun Welcome() {
 
 @Composable
 private fun Privacy() {
-  Hero(Icons.Filled.Lock, "Vaše soukromí", "Druhé oči nic nesledují na pozadí.")
+  Hero(Icons.Filled.Lock, "Vaše soukromí", "Iris nic nesleduje na pozadí.")
   Bullet(Icons.Filled.Face, "Kamera a mikrofon se zapnou jen po ťuknutí nebo stisknutí tlačítka.")
   Bullet(Icons.Filled.Lock, "Fotky se neukládají. QR kód i kontrola příjemce běží přímo v telefonu.")
   Bullet(Icons.Filled.AccountBox, "Údaje o účtu nikam neposíláme – ani k umělé inteligenci.")
@@ -152,7 +152,7 @@ private fun Privacy() {
 @Composable
 private fun Permissions(callbacks: AppCallbacks) {
   val granted by callbacks.grantedPermissions.collectAsState()
-  Hero(Icons.Filled.CheckCircle, "Oprávnění", "Aby Druhé oči fungovaly, potřebují tyto přístupy. Telefon se na každý zeptá zvlášť.")
+  Hero(Icons.Filled.CheckCircle, "Oprávnění", "Aby Iris fungovala, potřebuje tyto přístupy. Telefon se na každý zeptá zvlášť.")
   val items =
       listOf(
           Manifest.permission.BLUETOOTH_CONNECT to "Zařízení v okolí – spojení s brýlemi",
@@ -212,7 +212,7 @@ private fun VoiceStep(vm: MainViewModel, callbacks: AppCallbacks) {
   val error by vm.voiceError.collectAsState()
   val result by vm.voiceTest.collectAsState()
   val running by vm.running.collectAsState()
-  Hero(null, "Vyzkoušíme hlas", "Druhé oči se zeptají a vy odpovíte. Po krátkém tónu řekněte nahlas „ano“.")
+  Hero(null, "Vyzkoušíme hlas", "Iris se zeptá a vy odpovíte. Po krátkém tónu řekněte nahlas „ano“.")
   ListenIndicator(
       listening = listen == ListenState.LISTENING,
       preparing = listen == ListenState.PREPARING,

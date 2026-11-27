@@ -59,7 +59,7 @@ import cz.druheoci.flow.CameraMode
 import cz.druheoci.flow.MainViewModel
 import cz.druheoci.glasses.DatGlasses
 import cz.druheoci.glasses.GlassesIssue
-import cz.druheoci.ui.theme.DruheOciTheme
+import cz.druheoci.ui.theme.IrisTheme
 import cz.druheoci.ui.theme.LocalSemantic
 import cz.druheoci.voice.ListenState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -95,7 +95,7 @@ fun MainScreen(vm: MainViewModel, callbacks: AppCallbacks) {
   var csasLogin by remember { mutableStateOf(false) }
   var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
 
-  DruheOciTheme(largeText = profile.largeText, highContrast = profile.highContrast) {
+  IrisTheme(largeText = profile.largeText, highContrast = profile.highContrast) {
     val session = vm.csas
     val pendingSign = signUrl
     when {
@@ -240,7 +240,7 @@ private fun Header(userName: String, titleModifier: Modifier = Modifier) {
       EyesMark(MaterialTheme.colorScheme.onPrimary)
     }
     Column {
-      Text("Druhé oči", style = MaterialTheme.typography.headlineLarge, modifier = titleModifier.semantics { heading() })
+      Text("Iris", style = MaterialTheme.typography.headlineLarge, modifier = titleModifier.semantics { heading() })
       Text("Dobrý den, ${userName.ifBlank { "vítejte" }}", style = MaterialTheme.typography.bodyLarge, color = LocalSemantic.current.muted)
     }
   }

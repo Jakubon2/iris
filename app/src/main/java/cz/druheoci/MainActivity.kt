@@ -175,6 +175,6 @@ class MainActivity : FragmentActivity() {
   }
 
   companion object {
-    private const val TAG = "DruheOci"
+    private const val TAG = "Iris"
   }
 }

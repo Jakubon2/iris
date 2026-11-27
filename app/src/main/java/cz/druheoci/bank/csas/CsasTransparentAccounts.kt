@@ -67,7 +67,7 @@ class CsasTransparentAccounts(
   internal data class Page(val pageCount: Int, val accounts: List<Pair<String, String>>)
 
   companion object {
-    private const val TAG = "DruheOci"
+    private const val TAG = "Iris"
     private const val MAX_PAGES = 20
     private const val RETRY_MS = 60_000L
 

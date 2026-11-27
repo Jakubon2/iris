@@ -18,10 +18,10 @@ import cz.druheoci.MainActivity
 
 /**
  * Služba na popředí: aplikace drží brýle, MediaSession (ťuknutí) a hlas i se zhasnutým telefonem.
- * Trvalá notifikace „Druhé oči jsou připravené – ťukněte na brýle“ s akcí Zastavit.
+ * Trvalá notifikace „Iris je připravená – ťukněte na brýle“ s akcí Zastavit.
  * Android 14+: typ microphone jde spustit jen z popředí – spouští se z aktivity (onResume / průvodce / čip Brýle).
  */
-class DruheOciService : Service() {
+class IrisService : Service() {
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -67,25 +67,25 @@ class DruheOciService : Service() {
   }
 
   companion object {
-    private const val TAG = "DruheOci"
+    private const val TAG = "Iris"
     const val CHANNEL = "druheoci_ready"
     private const val NOTIFICATION_ID = 41
     private const val ACTION_STOP = "cz.druheoci.STOP_SERVICE"
 
     fun start(context: Context) {
-      runCatching { ContextCompat.startForegroundService(context, Intent(context, DruheOciService::class.java)) }
+      runCatching { ContextCompat.startForegroundService(context, Intent(context, IrisService::class.java)) }
           .onFailure { Log.w(TAG, "start služby: ${it.javaClass.simpleName}") }
     }
 
     fun stop(context: Context) {
-      runCatching { context.startService(Intent(context, DruheOciService::class.java).setAction(ACTION_STOP)) }
+      runCatching { context.startService(Intent(context, IrisService::class.java).setAction(ACTION_STOP)) }
     }
 
     fun ensureChannel(context: Context) {
       val nm = context.getSystemService(NotificationManager::class.java)
       if (nm.getNotificationChannel(CHANNEL) == null) {
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Připravenost Druhých očí", NotificationManager.IMPORTANCE_LOW).apply {
+            NotificationChannel(CHANNEL, "Připravenost Iris", NotificationManager.IMPORTANCE_LOW).apply {
               description = "Trvalé oznámení, že ťuknutí na brýle funguje i se zhasnutým telefonem."
               setShowBadge(false)
             })
@@ -99,11 +99,11 @@ class DruheOciService : Service() {
               PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
       val stop =
           PendingIntent.getService(
-              context, 1, Intent(context, DruheOciService::class.java).setAction(ACTION_STOP),
+              context, 1, Intent(context, IrisService::class.java).setAction(ACTION_STOP),
               PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
       return NotificationCompat.Builder(context, CHANNEL)
           .setSmallIcon(android.R.drawable.ic_menu_view)
-          .setContentTitle("Druhé oči jsou připravené")
+          .setContentTitle("Iris je připravená")
           .setContentText("Ťukněte na brýle: platba, dotaz na banku, dopis.")
           .setOngoing(true)
           .setContentIntent(open)
