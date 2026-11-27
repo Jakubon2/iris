@@ -124,6 +124,16 @@ fun SettingsScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -
       }
     }
 
+    GroupLabel("Výuka")
+    ListCard {
+      SetRow(
+          "Co Iris umí",
+          "5 krátkých lekcí s hlasem a cvičením. Projít znovu kdykoli.",
+          Glyph.Res(R.drawable.ic_act_glasses),
+          onClick = { TutorialNav.open = true },
+      ) { Chevron() }
+    }
+
     GroupLabel("Blízká osoba a rodinný dohled")
     ListCard {
       val name = p.contactName.ifBlank { "Blízká osoba" }

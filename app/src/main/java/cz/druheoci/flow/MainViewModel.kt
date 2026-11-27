@@ -339,10 +339,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       }
       if (new.scenario != old.scenario) mock.setScenario(new.scenario)
     }
+    _practiceOn.value = false
     _flow.value = buildFlow(new)
   }
 
-  private fun buildFlow(s: Settings): PaymentFlow {
+  private fun buildFlow(s: Settings, practice: Boolean = false): PaymentFlow {
+    // Cvičení (Co Iris umí): vždy jen vzorový obrázek, demo banka a demo data, oddělená historie.
+    if (practice) return buildPracticeFlow(s)
     val photos: PhotoSource =
         when (s.camera) {
           CameraMode.PHONE_SAMPLE -> FakePhotoSource { sampleBytes(_settings.value.scenario) }
@@ -392,6 +395,113 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   }
 
 
+  /**
+   * Tok pro cvičení v „Co Iris umí“. Záměrně bez [csasBank] a bez účtu Spořitelny: platí jen [FakeBank],
+   * zůstatek a výdaje jsou demo data, historie plateb a nahlášené účty jsou vlastní (cvičná platba O2
+   * se tak nepočítá jako dvojí platba), hovor blízké osobě se jen předvede (nic se nevytáčí).
+   */
+  private fun buildPracticeFlow(s: Settings): PaymentFlow {
+    val practiceHistory = FakePaymentHistory(today())
+    val practiceGuardian =
+        Guardian(
+            practiceHistory,
+            cz.druheoci.core.fake.FakeReportedAccounts(),
+            today,
+            FakeVerifiedAccounts(),
+            cz.druheoci.core.fake.FakePayeeRegistry(),
+        )
+    val voice: VoiceIO = SlowableVoice(androidVoice) { profile.value.slowSpeech }
+    val authorizer: Authorizer = if (s.biometric) backgroundAwareAuthorizer else FakeAuthorizer(true)
+    val practiceActions =
+        object : cz.druheoci.core.Actions {
+          override suspend fun callTrustedContact() = kotlinx.coroutines.delay(3_000)
+
+          override suspend fun reportFraud(request: PaymentRequest) = Unit
+        }
+    val reader: PaymentQrReader =
+        if (s.realQrReader) MlKitPaymentQrReader(readInvoiceText = s.readInvoices) else FakePaymentQrReader(s.scenario, today)
+    return PaymentFlow(
+        photos = FakePhotoSource { sampleBytes(s.scenario) },
+        reader = reader,
+        guardian = practiceGuardian,
+        voice = voice,
+        authorizer = authorizer,
+        bank = bank, // vždy FakeBank, nikdy ČS Payments API
+        phrases = phrases(),
+        fundsCheck =
+            object : cz.druheoci.core.FundsCheck {
+              override suspend fun hasFunds(request: PaymentRequest): Boolean? =
+                  request.amountMinor?.let { a -> runCatching { fakeAccounts.balance().availableMinor >= a }.getOrNull() }
+            },
+        rates = cz.druheoci.core.fake.FakeExchangeRates(),
+        fallbackPhotos = null,
+        actions = practiceActions,
+        accountData = fakeAccounts,
+        history = practiceHistory,
+        location = { DEMO_LOCATION },
+        atmFinder = FakeAtmFinder(),
+        textReader = reader as? cz.druheoci.core.TextReader,
+        confirmPolicy = cz.druheoci.core.ConfirmPolicy(0), // v cvičení vždy otisk
+        phoneAway = { !_foreground.value },
+        onError = { where, e -> Log.w(TAG, "cvičení – chyba ($where): ${e.javaClass.simpleName}: ${e.message}") },
+    )
+  }
+
+  // ---------- Co Iris umí (výuka a cvičení) ----------
+
+  private val _practiceOn = MutableStateFlow(false)
+  /** Běží cvičení (vzorový obrázek + demo banka). Uložené nastavení se nemění, po konci se obnoví původní tok. */
+  val practiceActive: StateFlow<Boolean> = _practiceOn.asStateFlow()
+
+  private val inPractice: Boolean get() = _practiceOn.value
+
+  /**
+   * Cvičení k lekci: [scenario] = vzorová platba (O2, PARKING_SCAM), null = dotaz na banku.
+   * Tok se dočasně sestaví nad vzorovým obrázkem a demo bankou; uložený zdroj fotky a scénář zůstávají.
+   */
+  fun startPractice(scenario: DemoData.Scenario?) {
+    stop()
+    stopSpeaking()
+    _practiceOn.value = true
+    _flow.value =
+        buildFlow(_settings.value.copy(camera = CameraMode.PHONE_SAMPLE, scenario = scenario ?: DemoData.Scenario.O2), practice = true)
+    Log.i(TAG, "cvičení: ${scenario?.name ?: "dotaz na banku"}")
+    if (scenario == null) launchInteraction { it.askBank() } else launchInteraction { it.smart() }
+  }
+
+  /** Konec cvičení: zastaví tok a sestaví tok znovu podle uloženého nastavení (brýle, banka). */
+  fun endPractice() {
+    if (!_practiceOn.value) return
+    stop()
+    _practiceOn.value = false
+    _flow.value = buildFlow(_settings.value)
+    Log.i(TAG, "cvičení skončilo, tok obnoven (${_settings.value.camera.label})")
+  }
+
+  private var speakJob: Job? = null
+
+  /** Iris přečte text lekce nahlas (stejný hlas jako v toku). Během interakce nic. */
+  fun speakTutorial(text: String) {
+    if (job?.isActive == true) return
+    stopSpeaking()
+    speakJob =
+        safeScope.launch {
+          androidVoice.beginInteraction()
+          try {
+            androidVoice.speak(text, profile.value.slowSpeech)
+          } finally {
+            androidVoice.endInteraction()
+          }
+        }
+  }
+
+  fun stopSpeaking() {
+    val j = speakJob ?: return
+    speakJob = null
+    j.cancel()
+    androidVoice.stop()
+  }
+
   private fun sampleBytes(s: DemoData.Scenario): ByteArray =
       getApplication<Application>().assets.open("samples/${s.name}.png").use { it.readBytes() }
 
@@ -411,7 +521,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       return
     }
     val cam = _settings.value.camera
-    if (cam == CameraMode.GLASSES || cam == CameraMode.MOCK_GLASSES) glasses.prewarm()
+    if (!inPractice && (cam == CameraMode.GLASSES || cam == CameraMode.MOCK_GLASSES)) glasses.prewarm()
     launchInteraction { it.smart() }
   }
 
@@ -532,8 +642,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   @Volatile private var interactionStartedAt = 0L
 
   private fun launchInteraction(block: suspend (PaymentFlow) -> Unit) {
+    stopSpeaking()
     val f = _flow.value
-    val useVoice = _settings.value.voice
+    val practice = inPractice
+    val useVoice = _settings.value.voice || practice
     interactionStartedAt = System.currentTimeMillis()
     job =
         safeScope.launch {
@@ -546,7 +658,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
           } finally {
             if (useVoice) androidVoice.endInteraction()
             _running.value = false
-            runCatching { recordAttempt(f) }.onFailure { Log.w(TAG, "statistika: ${it.javaClass.simpleName}") }
+            if (!practice) runCatching { recordAttempt(f) }.onFailure { Log.w(TAG, "statistika: ${it.javaClass.simpleName}") }
           }
         }
   }
@@ -557,6 +669,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
    */
   fun prepareDemo() {
     stop()
+    endPractice()
     ledger.clear()
     historyStore.clear()
     history.reset(today())
@@ -644,6 +757,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       answer(VoiceIntent.YES)
       return
     }
+    if (inPractice) {
+      // Cvičení: hovor se jen předvede, nic se nevytáčí.
+      safeScope.launch {
+        _calling.value = true
+        try {
+          kotlinx.coroutines.delay(3_000)
+        } finally {
+          _calling.value = false
+        }
+      }
+      return
+    }
     safeScope.launch {
       _calling.value = true
       try {
@@ -678,7 +803,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // Jméno, rod nebo blízká osoba jsou ve větách → sestavit tok znovu.
     if (old.toUserProfile() != profile.value.toUserProfile()) {
       stop()
-      _flow.value = buildFlow(_settings.value)
+      _flow.value = buildFlow(_settings.value, practice = inPractice)
     }
   }
 
@@ -762,6 +887,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       _flow.value.captions.value.lastOrNull { it.speaker == cz.druheoci.core.Speaker.USER }?.text?.trim()?.takeIf { it.isNotEmpty() }
 
   private fun onFlowState(st: FlowState) {
+    // Cvičení nic nezapisuje: zůstatek, Aktivita ani upozornění blízké osobě.
+    if (inPractice) return
     val p = profile.value
     when (st) {
       is FlowState.Assessed -> {
