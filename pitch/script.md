@@ -36,7 +36,7 @@ Porotce ťukne. Varovný tón. Brýle pomalu: „Pozor. Tomuto účtu jste nikdy
 
 ## 2:30–3:00 · Pilot a závěr (slide 5)
 **Řečník:**
-„Navrhujeme pilot: tři měsíce, třicet až padesát slabozrakých klientů, se Sjednocenou organizací nevidomých a slabozrakých. Měříme zastavené rizikové platby, falešné poplachy a platby bez pomoci druhé osoby. Od Spořitelny potřebujeme tři věci: API historie plateb, sdílený seznam nahlášených účtů a podpis přes George Klíč.
+„Navrhujeme pilot: tři měsíce, třicet až padesát slabozrakých klientů, se Sjednocenou organizací nevidomých a slabozrakých. Měříme zastavené rizikové platby, falešné poplachy a platby bez pomoci druhé osoby. Do provozu s vámi: data z banky – rizikové účty, ověření jména příjemce a historie plateb –, podpis přes George Klíč, upozornění do telefonu blízké osoby a provoz podle pravidel banky.
 Za hranicemi obrazovek a formulářů: banka, která se dívá s vámi.“
 *(Konec. Po vrcholu už žádné další slidy.)*
 

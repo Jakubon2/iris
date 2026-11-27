@@ -225,6 +225,8 @@ body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialia
 .s-dcard li { position:relative; font-size:32px; line-height:1.35; letter-spacing:-.012em; padding:15px 0 15px 40px; }
 .s-dcard li + li { border-top:1px solid rgba(255,255,255,.08); }
 .s-dcard li::before { content:''; position:absolute; left:0; top:28px; width:14px; height:14px; border-radius:50%; border:2px solid var(--lime); }
+.s-dense li { font-size:28px; padding:12px 0 12px 38px; }
+.s-dense li::before { top:24px; }
 .s-closing { font-size:52px; line-height:1.18; font-weight:500; letter-spacing:-.035em; margin:56px 0 0; }
 
 /* ---------- Šablona: tvrzení ---------- */
@@ -310,10 +312,10 @@ body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialia
   <div class="s-body">
     <h2 class="s-h2 m">Pilot: <span class="s-lime">3&nbsp;měsíce</span>, <span class="s-lime">30–50</span> slabozrakých klientů, se <span class="s-lime">SONS</span></h2>
     <div class="s-cols2">
-      <div class="s-dcard"><h3>Měříme</h3>
+      <div class="s-dcard s-dense"><h3>Měříme</h3>
         <ul><li>zastavené rizikové platby</li><li>falešné poplachy</li><li>platby bez pomoci druhé osoby</li><li>NPS</li></ul></div>
-      <div class="s-dcard"><h3>Potřebujeme od ČS</h3>
-        <ul><li>API historie plateb</li><li>sdílený seznam nahlášených účtů</li><li>podpis přes George Klíč</li></ul></div>
+      <div class="s-dcard s-dense"><h3>S&nbsp;Českou spořitelnou do provozu</h3>
+        <ul><li>data z&nbsp;banky: rizikové účty, ověření jména příjemce, historie plateb</li><li>podpis přes George Klíč</li><li>upozornění do telefonu blízké osoby</li><li>provoz podle pravidel banky: GDPR, DORA, EAA</li></ul></div>
     </div>
     <p class="s-closing">Za hranicemi obrazovek a&nbsp;formulářů:<br><span class="s-lime">banka, která se dívá s&nbsp;vámi.</span></p>
   </div>
