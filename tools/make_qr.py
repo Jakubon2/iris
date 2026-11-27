@@ -15,6 +15,7 @@ labels = {
     "HANDYMAN": "Instalatér Novák · 3 500,00 Kč",
     "ENERGY_UNUSUAL": "Energie Praha · 12 000,00 Kč",
     "CHARITY": "Sbírka – Nadační fond Evy Matějkové · 500,00 Kč",
+    "FAKE_ENERGY": "Energie Plus · 3 200,00 Kč",
 }
 for line in (root / "core/build/payloads.txt").read_text(encoding="utf-8").splitlines():
     name, payload = line.split("\t", 1)

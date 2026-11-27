@@ -7,8 +7,8 @@
   Rekvizita E pro scénář FAKE_ENERGY („jméno nesedí“). BEZ značky Iris – stejně jako print/rekvizity.html.
   Fiktivní dodavatel „Energie Plus s.r.o.“; QR na faktuře tvrdí tohoto dodavatele, banka ale k účtu eviduje jiné jméno
   (PayeeRegistry). Účet není nahlášený. Strážce řekne, že jméno nesedí, a NEŘEKNE, komu účet patří.
-  ZÁSTUPNÉ ÚDAJE – sladit s DemoData.FAKE_ENERGY (JayJay): účet 2400184821/2010 (smyšlený, platný kontrolní součet),
-  IBAN CZ62 2010 0000 0024 0018 4821, 3 200 Kč, VS 2611202601. QR vygeneruje tools/make_print_qr.py → vložit místo rámečku.
+  Údaje sladěné s DemoData.FAKE_ENERGY: účet 2400184821/2010 (smyšlený, platný kontrolní součet),
+  IBAN CZ62 2010 0000 0024 0018 4821, 3 200 Kč, VS 2611202601. QR = print/qr/FAKE_ENERGY.png (tools/make_print_qr.py).
   Tisk: A4, měřítko 100 %, bez okrajů, QR 80 mm.
 -->
 <style>
@@ -82,7 +82,8 @@
 
   <div class="paybox">
     <div>
-      <div class="qr-ph"><b>QR FAKE_ENERGY</b>vygeneruje tools/make_print_qr.py<br>(80 × 80 mm, vložit místo rámečku)</div>
+      <!-- print/qr/FAKE_ENERGY.png z tools/make_print_qr.py (SPAYD = DemoData.FAKE_ENERGY) -->
+      <img class="qr" src="../../../../print/qr/FAKE_ENERGY.png" alt="QR Platba 3 200 Kč" style="width:80mm;height:80mm;display:block">
       <div class="qr-cap">QR Platba</div>
     </div>
     <dl>
@@ -99,8 +100,8 @@
   <div class="demo-foot"><span>Rekvizita E · DEMO</span><span>Dodavatel i číslo účtu jsou smyšlené.</span></div>
 </section>
 
-<div class="screen-only"><b>Před tiskem (na papíře se nezobrazí):</b> účet, IBAN, částku a VS sladit s <code>DemoData.FAKE_ENERGY</code> (JayJay)
-  a rámeček nahradit QR z <code>tools/make_print_qr.py</code> (stejná verze QR jako ostatní). Věta Strážce v poznámce podle <code>Phrases</code>.</div>
+<div class="screen-only"><b>Před tiskem (na papíře se nezobrazí):</b> účet, IBAN, částka, VS a splatnost odpovídají <code>DemoData.FAKE_ENERGY</code>;
+  QR je <code>print/qr/FAKE_ENERGY.png</code> z <code>tools/make_print_qr.py</code> (stejná verze QR jako ostatní). Věta Strážce v poznámce podle <code>Phrases</code>.</div>
 
 </body>
 </html>
