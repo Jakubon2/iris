@@ -274,7 +274,7 @@ fun cardModel(state: FlowState, contactDative: String, feminine: Boolean): CardM
             body = "Tomuto účtu jste nikdy ne$platila a jiní klienti ho nahlásili jako podvodný. Nic se nezaplatilo.",
         )
     is FlowState.Reported ->
-        CardModel("Podvod nahlášen", state.request, tone = Tone.OK, body = "Děkujeme. Tento účet Strážce příště zastaví hned.")
+        CardModel("Podvod nahlášen", state.request, tone = Tone.OK, body = "Děkujeme. Tento účet Iris příště zastaví hned.")
     is FlowState.CallingContact -> CardModel("Volám ${state.name.ifBlank { contactDative }}…", tone = Tone.OK)
     is FlowState.BankAnswer -> CardModel(state.text, body = "Zdroj: ${state.sourceLabel}")
     FlowState.Cancelled -> CardModel("Zrušeno", body = "Nic se nezaplatilo.")
@@ -373,7 +373,7 @@ fun RiskPill(risk: RiskAssessment, big: Boolean = false) {
         RiskLevel.REPORTED -> "Nahlášený účet · neplatit" to Tone.DANGER
         RiskLevel.NAME_MISMATCH -> "Jméno nesedí s účtem · neplatit" to Tone.DANGER // kontrakt v2
       }
-  Pill("Strážce: $label", tone, big, if (tone == Tone.OK) Icons.Filled.CheckCircle else Icons.Filled.Warning)
+  Pill(label, tone, big, if (tone == Tone.OK) Icons.Filled.CheckCircle else Icons.Filled.Warning)
 }
 
 private fun whenPaid(p: PastPayment?): String {

@@ -11,7 +11,7 @@ import org.json.JSONObject
 
 enum class EventType(val title: String) {
   PAID("Zaplaceno"),
-  STOPPED("Strážce zastavil platbu"),
+  STOPPED("Iris zastavila platbu"),
   REPORTED("Podvod nahlášen bance"),
   DUPLICATE("Odhalena dvojí platba"),
   UNUSUAL("Upozornění na neobvyklou částku"),

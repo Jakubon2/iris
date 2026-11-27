@@ -224,7 +224,7 @@ object Briefing {
     if (stoppedThisWeek > 0) {
       val plateb = Czech.form(stoppedThisWeek.toLong(), "podezřelou platbu", "podezřelé platby", "podezřelých plateb")
       val count = if (stoppedThisWeek == 1) "jednu" else Czech.number(stoppedThisWeek.toLong(), Czech.Gender.FEMININE)
-      parts += "Strážce tento týden zastavil $count $plateb."
+      parts += "Iris tento týden zastavila $count $plateb."
     }
     return parts.joinToString(" ")
   }

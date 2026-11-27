@@ -154,7 +154,7 @@ class SmartFeaturesTest {
   fun `ranni prehled`() = runTest {
     val text = Briefing.build(UserProfile(), now, FakeAccountData { today }, stoppedThisWeek = 2)
     assertTrue(text.startsWith("Dobré ráno, Marie."), text)
-    assertTrue(text.contains("Strážce tento týden zastavil dvě podezřelé platby."), text)
+    assertTrue(text.contains("Iris tento týden zastavila dvě podezřelé platby."), text)
     assertTrue(text.contains("Na účtu máte"), text)
   }
 

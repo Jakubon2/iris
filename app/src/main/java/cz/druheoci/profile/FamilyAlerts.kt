@@ -26,7 +26,7 @@ class FamilyAlerts(private val context: Context) {
       val nm = context.getSystemService(NotificationManager::class.java)
       nm.createNotificationChannel(
           NotificationChannel(CHANNEL, "Rodinný dohled", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Upozornění pro blízkou osobu, když Strážce zastaví podezřelou platbu"
+            description = "Upozornění pro blízkou osobu, když Iris zastaví podezřelou platbu"
           })
     }
   }
@@ -39,7 +39,7 @@ class FamilyAlerts(private val context: Context) {
     val n =
         NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
-            .setContentTitle("Upozornění pro ${profile.contactName.ifBlank { "blízkou osobu" }}")
+            .setContentTitle("${profile.userName.ifBlank { "Iris" }}: Iris zastavila platbu")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setPriority(NotificationCompat.PRIORITY_HIGH)

@@ -787,7 +787,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val who = req.recipientName?.let { " („$it“)" } ?: ""
     val name = profile.value.userName.ifBlank { "Uživatel" }
     val account = if (nameMismatch) "účet s nesedícím jménem" else "nahlášený účet"
-    return "Strážce zastavil platbu $amount na $account končící ${Iban.last4(req.iban)}$who. $name nic nezaplatila."
+    return "Iris zastavila platbu $amount na $account končící ${Iban.last4(req.iban)}$who. $name nic nezaplatila."
   }
 
   /** Připravená SMS blízké osobě s posledním upozorněním (null = chybí číslo). */
