@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8">
+<title>Iris · Pitch</title>
+<!--
+  Iris by Česká spořitelna – pitch v Iris stylu (NÁVRH vedle pitch/slides.html).
+  Obsah slidů 1:1 podle pitch/slides.html (text je Krabův), mění se jen vzhled a název produktu.
+  Slidy 1–5 hlavní pitch, 6–13 záloha na Q&A. Každý slide = section.slide 1920×1080.
+  Render: node docs/design/iris/slidy/render.js → shots/NN.png + slides.pdf (kontrola přetečení).
+  Písmo Geist (SIL OFL 1.1) leží lokálně ve fonts/ → render i promítání bez internetu.
+  Šablony (s-…): titulní · scéna · tvrzení+seznam · tvrzení · tři sloupce/kroky · citát · čísla · obrázek+text · závěr.
+-->
+<style>
+@font-face { font-family:'Geist'; src:url('fonts/geist-400.ttf') format('truetype'); font-weight:400; font-style:normal; }
+@font-face { font-family:'Geist'; src:url('fonts/geist-500.ttf') format('truetype'); font-weight:500; font-style:normal; }
+@font-face { font-family:'Geist'; src:url('fonts/geist-600.ttf') format('truetype'); font-weight:600; font-style:normal; }
+@page { size:1920px 1080px; margin:0; }
+
+:root {
+  --ink:#0F1113; --bg:#F5F6F8; --surface:#FFFFFF; --mut:#5C6370; --line:#E6E8EB; --stroke:#D5D9DE; --fill:#F1F2F4;
+  --lime:#C6FF1A; --lime-text:#4D7A00; --red:#C8241A; --red-tint:#FBE9E7; --amber:#B54708; --amber-tint:#FEF0E1;
+  --mut-dark:#A9AFB8; --line-dark:rgba(255,255,255,.10);
+  --roh-body:#0F1113; --roh-corner:#C6FF1A;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; padding:0; background:#0F1113; }
+body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialiased; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+
+/* ---------- Plátno ---------- */
+.slide { position:relative; width:1920px; height:1080px; overflow:hidden; background:var(--bg); color:var(--ink);
+  break-after:page; page-break-after:always; }
+.slide:last-child { break-after:auto; page-break-after:auto; }
+.slide.dk { background:#0F1113; color:#fff; --roh-body:#C6FF1A; --roh-corner:#0F1113; }
+
+/* Motiv kruhů – soustředné linky á 30–34 px, záře z rohu nebo z pravého okraje */
+.s-rings { position:absolute; inset:0; z-index:0; pointer-events:none; }
+.s-rings.corner { background:
+    radial-gradient(circle at 100% 0%, rgba(198,255,26,.50) 0, rgba(198,255,26,.16) 210px, rgba(198,255,26,0) 430px),
+    repeating-radial-gradient(circle at 100% 0%, rgba(15,17,19,.075) 0 1.5px, transparent 1.5px 30px);
+  -webkit-mask:radial-gradient(circle at 100% 0%, #000 0 260px, transparent 780px);
+          mask:radial-gradient(circle at 100% 0%, #000 0 260px, transparent 780px); }
+.s-rings.edge { background:
+    radial-gradient(circle at 100% 54%, rgba(198,255,26,.62) 0, rgba(198,255,26,.22) 240px, rgba(198,255,26,0) 540px),
+    repeating-radial-gradient(circle at 100% 54%, rgba(15,17,19,.085) 0 1.5px, transparent 1.5px 32px);
+  -webkit-mask:radial-gradient(circle at 100% 54%, #000 0 440px, transparent 1060px);
+          mask:radial-gradient(circle at 100% 54%, #000 0 440px, transparent 1060px); }
+.s-rings.dark { background:
+    radial-gradient(circle at 100% 0%, rgba(198,255,26,.30) 0, rgba(198,255,26,.08) 400px, rgba(198,255,26,0) 780px),
+    repeating-radial-gradient(circle at 100% 0%, rgba(255,255,255,.055) 0 1.5px, transparent 1.5px 34px);
+  -webkit-mask:radial-gradient(circle at 100% 0%, #000 0 700px, transparent 1560px);
+          mask:radial-gradient(circle at 100% 0%, #000 0 700px, transparent 1560px); }
+.s-rings.dark.red { background:
+    radial-gradient(circle at 100% 0%, rgba(200,36,26,.52) 0, rgba(200,36,26,.15) 400px, rgba(200,36,26,0) 780px),
+    repeating-radial-gradient(circle at 100% 0%, rgba(255,255,255,.055) 0 1.5px, transparent 1.5px 34px); }
+
+/* Hlavička, patička, tělo */
+.s-top { position:absolute; z-index:2; top:60px; left:128px; right:128px; height:52px; display:flex; align-items:center; justify-content:space-between; }
+.s-logo { height:38px; width:auto; display:block; }
+.s-tag { height:52px; padding:0 22px; border-radius:8px; background:#fff; border:1px solid var(--line); display:inline-flex; align-items:center; gap:12px;
+  font-size:22px; font-weight:500; letter-spacing:-.005em; white-space:nowrap; margin-left:auto; }
+.s-tag .d { width:10px; height:10px; border-radius:50%; background:var(--ink); flex-shrink:0; }
+.dk .s-tag { background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.14); color:#fff; }
+.dk .s-tag .d { background:var(--lime); box-shadow:0 0 0 5px rgba(198,255,26,.18); }
+.dk .s-tag .d.red { background:#FF5A4D; box-shadow:0 0 0 5px rgba(255,90,77,.22); }
+.s-foot { position:absolute; z-index:2; bottom:50px; left:128px; right:128px; display:flex; justify-content:space-between; font-size:20px; color:var(--mut);
+  font-feature-settings:'tnum'; letter-spacing:0; }
+.dk .s-foot { color:var(--mut-dark); }
+.s-body { position:absolute; z-index:1; top:168px; bottom:132px; left:128px; right:128px; display:flex; flex-direction:column; justify-content:center; }
+
+/* Písmo */
+.s-h1 { font-size:100px; line-height:1.04; font-weight:500; letter-spacing:-.045em; margin:0; }
+.s-h2 { font-size:72px; line-height:1.08; font-weight:500; letter-spacing:-.037em; margin:0; }
+.s-h2.m { font-size:64px; }
+.s-kick { font-size:26px; font-weight:500; color:var(--mut); margin:0 0 24px; letter-spacing:-.005em; }
+.dk .s-kick { color:var(--mut-dark); }
+.s-big { font-size:48px; line-height:1.28; letter-spacing:-.025em; margin:0; }
+.s-p { font-size:32px; line-height:1.42; letter-spacing:-.012em; margin:0; }
+.s-p b { font-weight:500; }
+.s-mut { color:var(--mut); }
+.dk .s-mut { color:var(--mut-dark); }
+.s-lime { color:var(--lime); }
+/* Místo k doplnění (Krab) – jantar, přerušovaný rámeček; v pitchi nesmí zůstat */
+.todo { background:var(--amber-tint); color:var(--amber); outline:2px dashed rgba(181,71,8,.55); outline-offset:-2px; border-radius:8px;
+  padding:.06em .42em; font-size:.8em; font-weight:500; letter-spacing:0; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+
+/* ---------- Šablona: titulní ---------- */
+.s-title-logo { position:absolute; z-index:2; top:84px; left:128px; width:250px; height:auto; display:block; }
+.s-title { position:absolute; z-index:1; left:128px; right:420px; bottom:150px; }
+.s-title .s-h1 { font-size:92px; }
+.s-quote { margin:56px 0 0; padding-left:32px; border-left:3px solid var(--ink); font-size:36px; line-height:1.4; letter-spacing:-.015em; }
+.s-title .s-meta { margin-top:30px; display:flex; flex-direction:column; gap:18px; font-size:34px; line-height:1.35; letter-spacing:-.012em; }
+
+/* ---------- Šablona: scéna (živé demo) ---------- */
+.s-live { display:flex; align-items:center; }
+.s-ldot { width:30px; height:30px; border-radius:50%; background:var(--lime); flex-shrink:0; margin:0 52px 0 28px;
+  box-shadow:0 0 0 13px rgba(198,255,26,.20), 0 0 0 28px rgba(198,255,26,.08); }
+.red .s-ldot { background:#FF5A4D; box-shadow:0 0 0 13px rgba(255,90,77,.24), 0 0 0 28px rgba(255,90,77,.10); }
+.s-steps { display:flex; align-items:center; gap:20px; margin-top:80px; flex-wrap:wrap; }
+.s-steps span { height:80px; padding:0 30px; border-radius:8px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.13);
+  display:inline-flex; align-items:center; font-size:34px; letter-spacing:-.015em; color:#E3E6EA; white-space:nowrap; }
+.s-steps i { font-style:normal; font-size:34px; color:var(--lime); }
+.red .s-steps i { color:#FF8A7E; }
+.s-punch { font-size:60px; line-height:1.15; font-weight:500; letter-spacing:-.035em; margin:72px 0 0; }
+.s-punch.red { color:#FFB4AA; }
+
+/* ---------- Šablona: obrázek + text (schéma toku) ---------- */
+.s-flow { display:flex; align-items:stretch; margin-top:60px; }
+.s-st { flex:1; min-width:0; background:#fff; border-radius:12px; padding:26px 24px 30px; display:flex; flex-direction:column; position:relative; overflow:hidden; }
+.s-st .n { font-size:20px; font-weight:500; color:var(--mut); font-feature-settings:'tnum'; }
+.s-st b { display:block; font-size:30px; font-weight:500; letter-spacing:-.025em; margin-top:56px; white-space:nowrap; }
+.s-st span { display:block; font-size:22px; line-height:1.4; color:var(--mut); margin-top:10px; }
+.s-st.key { color:#fff; background:
+    radial-gradient(circle at 110% -10%, rgba(198,255,26,.45) 0, rgba(198,255,26,.12) 90px, rgba(198,255,26,0) 190px),
+    repeating-radial-gradient(circle at 110% -10%, rgba(255,255,255,.07) 0 1px, transparent 1px 16px), #0F1113; }
+.s-st.key .n { color:var(--lime); }
+.s-st.key span { color:var(--mut-dark); }
+.s-ar { width:34px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:24px; color:var(--mut); }
+.s-badges { display:flex; gap:14px; flex-wrap:wrap; margin-top:36px; }
+.s-b { height:52px; padding:0 20px; border-radius:8px; display:inline-flex; align-items:center; gap:12px; font-size:24px; font-weight:500; letter-spacing:-.01em; white-space:nowrap; }
+.s-b::before { content:''; width:10px; height:10px; border-radius:50%; background:currentColor; flex-shrink:0; }
+.s-b.ok { background:#0F1113; color:var(--lime); }
+.s-b.warn { background:var(--amber-tint); color:var(--amber); }
+.s-b.bad { background:var(--red-tint); color:var(--red); }
+
+/* ---------- Šablona: tvrzení + seznam ---------- */
+.s-split { display:grid; grid-template-columns:600px 1fr; gap:96px; align-items:start; }
+.s-list { list-style:none; margin:0; padding:0; counter-reset:i; }
+.s-list li { counter-increment:i; position:relative; padding:26px 0 26px 68px; border-top:1px solid var(--stroke);
+  font-size:32px; line-height:1.42; letter-spacing:-.012em; }
+.s-list li:last-child { border-bottom:1px solid var(--stroke); }
+.s-list li::before { content:counter(i, decimal-leading-zero); position:absolute; left:0; top:35px; font-size:22px; font-weight:500; color:var(--mut);
+  line-height:1.2; font-feature-settings:'tnum'; }
+.s-list.dot li { padding-left:52px; }
+.s-list.dot li::before { content:''; top:42px; width:14px; height:14px; border-radius:50%; border:2px solid var(--ink); box-sizing:border-box; }
+
+/* ---------- Šablona: tři sloupce / kroky ---------- */
+.s-cols { display:grid; grid-template-columns:repeat(3, 1fr); gap:28px; margin-top:64px; }
+.s-card { background:#fff; border-radius:12px; padding:40px 40px 48px; }
+.s-card p { font-size:32px; line-height:1.42; letter-spacing:-.012em; margin:0; }
+.s-emb { width:60px; height:60px; border-radius:50%; background:var(--ink); color:var(--lime); display:flex; align-items:center;
+  justify-content:center; font-size:22px; font-weight:500; margin:26px 0 64px 26px; font-feature-settings:'tnum';
+  box-shadow:0 0 0 12px #fff, 0 0 0 13.5px rgba(15,17,19,.18), 0 0 0 25px #fff, 0 0 0 26.5px rgba(15,17,19,.08); }
+.s-road { display:grid; grid-template-columns:repeat(4, 1fr); gap:40px; margin-top:84px; position:relative; }
+.s-road::before { content:''; position:absolute; left:30px; right:0; top:29px; height:2px; background:var(--stroke); }
+.s-road .m { position:relative; width:60px; height:60px; border-radius:50%; background:var(--bg); border:2px solid var(--stroke); display:flex;
+  align-items:center; justify-content:center; font-size:22px; font-weight:500; color:var(--mut); font-feature-settings:'tnum'; }
+.s-road > div:first-child .m { background:var(--lime); border-color:var(--lime); color:var(--ink);
+  box-shadow:0 0 0 14px rgba(198,255,26,.30), 0 0 0 28px rgba(198,255,26,.12); }
+.s-road p { font-size:32px; line-height:1.42; letter-spacing:-.012em; margin:48px 0 0; }
+
+/* ---------- Šablona: citát (hlas Iris) ---------- */
+.s-qgrid { display:grid; grid-template-columns:760px 1fr; gap:88px; margin-top:60px; align-items:start; }
+.s-quotes { display:flex; flex-direction:column; gap:16px; }
+.s-q { display:flex; align-items:center; gap:24px; background:#0F1113; color:#fff; border-radius:12px; padding:24px 30px;
+  font-size:34px; line-height:1.3; letter-spacing:-.018em; }
+.s-wv { width:56px; height:56px; border-radius:8px; background:var(--lime); display:flex; align-items:center; justify-content:center; gap:4px; flex-shrink:0; }
+.s-wv i { width:4px; border-radius:2px; background:var(--ink); display:block; }
+.s-wv i:nth-child(1){height:10px} .s-wv i:nth-child(2){height:22px} .s-wv i:nth-child(3){height:30px}
+.s-wv i:nth-child(4){height:16px} .s-wv i:nth-child(5){height:24px} .s-wv i:nth-child(6){height:10px}
+
+/* ---------- Šablona: čísla ---------- */
+.s-ngrid { display:grid; grid-template-columns:720px 1fr; gap:88px; margin-top:60px; align-items:start; }
+.s-stat { border-radius:12px; padding:44px 48px 48px; color:#fff; min-height:400px; display:flex; flex-direction:column; justify-content:space-between; background:
+    radial-gradient(circle at 104% -8%, rgba(198,255,26,.42) 0, rgba(198,255,26,.11) 150px, rgba(198,255,26,0) 320px),
+    repeating-radial-gradient(circle at 104% -8%, rgba(255,255,255,.065) 0 1.5px, transparent 1.5px 24px), #0F1113; }
+.s-stat .v { font-size:120px; line-height:1; font-weight:500; letter-spacing:-.05em; color:var(--lime); }
+.s-stat .v .todo { font-size:34px; line-height:1.5; letter-spacing:0; }
+.s-stat .l { font-size:32px; line-height:1.42; letter-spacing:-.012em; margin-top:40px; }
+
+/* ---------- Šablona: obrázek + text (telefon) ---------- */
+.s-img { display:grid; grid-template-columns:1fr 340px; gap:120px; align-items:center; height:100%; }
+.s-img .s-list { margin-top:48px; }
+.s-img .s-list li { padding-top:22px; padding-bottom:22px; }
+.s-img .s-list li::before { top:31px; }
+
+/* Telefon (zjednodušený mockup Iris, bez ikonového fontu → funguje offline) */
+.s-ph { width:340px; height:700px; border-radius:50px; background:#0F1113; padding:8px; box-shadow:0 34px 60px -26px rgba(15,17,19,.5); }
+.s-ph-scr { position:relative; width:100%; height:100%; border-radius:42px; overflow:hidden; background:var(--bg); color:var(--ink); padding:0 18px;
+  font-size:14px; line-height:1.4; font-feature-settings:'tnum'; }
+.s-ph-sb { display:flex; justify-content:space-between; align-items:center; height:40px; padding:10px 8px 0; font-size:13px; font-weight:500; }
+.s-ph-sb svg { width:46px; height:12px; display:block; }
+.s-ph-hd { display:flex; align-items:center; justify-content:space-between; height:46px; }
+.s-ph-br { display:flex; align-items:center; gap:7px; font-size:22px; font-weight:500; letter-spacing:-.045em; line-height:1; }
+.s-ph-br svg { width:20px; height:20px; display:block; }
+.s-ph-av { width:30px; height:30px; border-radius:50%; background:var(--line); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:500; }
+.s-ph-gr { font-size:26px; font-weight:500; letter-spacing:-.03em; line-height:1.15; margin:18px 0 18px; }
+.s-ph-ic { border-radius:12px; padding:18px; color:#fff; background:
+    radial-gradient(circle at 108% -14%, rgba(198,255,26,.42) 0, rgba(198,255,26,.12) 32%, rgba(198,255,26,0) 58%),
+    repeating-radial-gradient(circle at 108% -14%, rgba(255,255,255,.055) 0 1px, transparent 1px 13px), #0F1113; }
+.s-ph-top { display:flex; justify-content:space-between; align-items:center; font-size:12px; }
+.s-ph-top b { display:inline-flex; align-items:center; gap:7px; font-weight:500; }
+.s-ph-top b i { width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 0 3px rgba(198,255,26,.22), 0 0 0 6px rgba(198,255,26,.10); }
+.s-ph-top span { color:var(--mut-dark); }
+.s-ph-t { font-size:18px; font-weight:500; letter-spacing:-.015em; line-height:1.3; margin-top:16px; }
+.s-ph-fd { position:relative; height:104px; border-radius:8px; margin-top:16px;
+  background:repeating-radial-gradient(circle at 50% 50%, rgba(255,255,255,.06) 0 1px, transparent 1px 12px), rgba(255,255,255,.03); }
+.s-ph-fd::before { content:''; position:absolute; inset:16px 64px; border:2px solid var(--lime); border-radius:4px;
+  -webkit-mask:linear-gradient(#000 0 0) top left/20px 20px no-repeat, linear-gradient(#000 0 0) top right/20px 20px no-repeat,
+               linear-gradient(#000 0 0) bottom left/20px 20px no-repeat, linear-gradient(#000 0 0) bottom right/20px 20px no-repeat;
+          mask:linear-gradient(#000 0 0) top left/20px 20px no-repeat, linear-gradient(#000 0 0) top right/20px 20px no-repeat,
+               linear-gradient(#000 0 0) bottom left/20px 20px no-repeat, linear-gradient(#000 0 0) bottom right/20px 20px no-repeat; }
+.s-ph-sec { font-size:13px; font-weight:500; color:var(--mut); margin:26px 0 10px; }
+.s-ph-list { background:#fff; border-radius:12px; }
+.s-ph-it { display:flex; align-items:center; gap:12px; padding:14px; }
+.s-ph-it + .s-ph-it { border-top:1px solid var(--line); }
+.s-ph-ico { width:36px; height:36px; border-radius:8px; background:var(--fill); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; flex-shrink:0; }
+.s-ph-ico.red { background:var(--red-tint); color:var(--red); }
+.s-ph-tt { flex:1; min-width:0; }
+.s-ph-tt b { display:block; font-size:14px; font-weight:500; }
+.s-ph-tt span { display:block; font-size:11.5px; font-weight:500; margin-top:2px; }
+.s-ph-tt span.ok { color:var(--lime-text); } .s-ph-tt span.bad { color:var(--red); }
+.s-ph-am { font-size:14px; font-weight:500; white-space:nowrap; }
+.s-ph-nav { position:absolute; left:0; right:0; bottom:0; height:66px; background:#fff; border-top:1px solid var(--line); display:flex;
+  justify-content:space-around; align-items:flex-start; padding-top:9px; }
+.s-ph-nav div { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:11px; color:var(--mut); }
+.s-ph-nav .ni { width:52px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; }
+.s-ph-nav .on { color:var(--ink); font-weight:500; }
+.s-ph-nav .on .ni { background:var(--lime); }
+.s-ph-nav svg { width:20px; height:20px; display:block; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+
+/* ---------- Šablona: závěr ---------- */
+.s-cols2 { display:grid; grid-template-columns:1fr 1fr; gap:28px; margin-top:56px; }
+.s-dcard { background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.10); border-radius:12px; padding:34px 44px 18px; }
+.s-dcard h3 { font-size:24px; font-weight:500; color:var(--mut-dark); margin:0 0 6px; letter-spacing:-.005em; }
+.s-dcard ul { list-style:none; margin:0; padding:0; }
+.s-dcard li { position:relative; font-size:32px; line-height:1.35; letter-spacing:-.012em; padding:15px 0 15px 40px; }
+.s-dcard li + li { border-top:1px solid rgba(255,255,255,.08); }
+.s-dcard li::before { content:''; position:absolute; left:0; top:28px; width:14px; height:14px; border-radius:50%; border:2px solid var(--lime); }
+.s-closing { font-size:52px; line-height:1.18; font-weight:500; letter-spacing:-.035em; margin:56px 0 0; }
+
+/* ---------- Šablona: tvrzení ---------- */
+.s-claim { font-size:56px; line-height:1.24; letter-spacing:-.03em; margin:56px 0 0; max-width:1480px; }
+</style></head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="roh" viewBox="0 0 40 40"><clipPath id="roh-c"><path d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0Z"/></clipPath><g clip-path="url(#roh-c)"><path fill-rule="evenodd" style="fill:var(--roh-body,#0F1113)" d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0ZM27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0ZM21.95 0A18.05 18.05 0 1 0 58.05 0A18.05 18.05 0 1 0 21.95 0ZM20.05 0A19.95 19.95 0 1 0 59.95 0A19.95 19.95 0 1 0 20.05 0ZM15.45 0A24.55 24.55 0 1 0 64.55 0A24.55 24.55 0 1 0 15.45 0ZM13.55 0A26.45 26.45 0 1 0 66.45 0A26.45 26.45 0 1 0 13.55 0ZM8.95 0A31.05 31.05 0 1 0 71.05 0A31.05 31.05 0 1 0 8.95 0ZM7.05 0A32.95 32.95 0 1 0 72.95 0A32.95 32.95 0 1 0 7.05 0Z"/><path style="fill:var(--roh-corner,#C6FF1A)" d="M27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0Z"/></g></symbol></svg>
+
+<!-- 1 · titulní -->
+<section class="slide">
+  <div class="s-rings edge"></div>
+  <img class="s-title-logo" src="../assets/iris-logo-cs.svg" alt="Iris by Česká spořitelna">
+  <div class="s-top"><div class="s-tag">Hackathon · Za hranicemi bankovní aplikace</div></div>
+  <div class="s-title">
+    <h1 class="s-h1">Banka vidí, co vidíte vy.<br>A&nbsp;řekne, když něco nesedí.</h1>
+    <p class="s-quote">Paní Marie, 66 let, slabozraká, stojí u&nbsp;parkovacího automatu.<br>Neví, že přes pravý QR kód někdo nalepil svůj.</p>
+    <div class="s-meta">
+      <div><span class="todo">[DOPLNIT ověřené číslo + zdroj ČNB/ČBA/Policie ČR]</span></div>
+      <div class="s-mut">Aplikace vás chrání jen uvnitř aplikace.</div>
+    </div>
+  </div>
+  <div class="s-foot"><span></span><span>01 / 13</span></div>
+</section>
+
+<!-- 2 · scéna A -->
+<section class="slide dk">
+  <div class="s-rings dark"></div>
+  <div class="s-top"><img class="s-logo" src="../assets/iris-logo-inverse.svg" alt="Iris"><div class="s-tag"><span class="d"></span>Živé demo · scéna A</div></div>
+  <div class="s-body">
+    <h1 class="s-h1 s-live"><span class="s-ldot"></span>Živě: Marie platí složenku</h1>
+    <p class="s-steps s-mut"><span>Ťuknutí na brýle</span><i>→</i><span>pohled na složenku</span><i>→</i><span>„Ano.“</span><i>→</i><span>otisk prstu</span></p>
+    <p class="s-punch">Žádný formulář. Žádný IBAN. Žádná obrazovka.</p>
+  </div>
+  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>02 / 13</span></div>
+</section>
+
+<!-- 3 · jak to funguje (schéma) -->
+<section class="slide">
+  <div class="s-rings corner"></div>
+  <div class="s-top"><img class="s-logo" src="../assets/iris-logo.svg" alt="Iris"><div class="s-tag">Jak to funguje</div></div>
+  <div class="s-body">
+    <h2 class="s-h2">Jedno ťuknutí. Banka se podívá s&nbsp;vámi.</h2>
+    <div class="s-flow">
+      <div class="s-st"><span class="n">01</span><b>Ťuknutí</b><span>na brýle, telefon v&nbsp;kapse</span></div>
+      <div class="s-ar">→</div>
+      <div class="s-st"><span class="n">02</span><b>Fotka</b><span>jen na pokyn, nic se neukládá</span></div>
+      <div class="s-ar">→</div>
+      <div class="s-st"><span class="n">03</span><b>QR / faktura</b><span>čte se offline v&nbsp;telefonu</span></div>
+      <div class="s-ar">→</div>
+      <div class="s-st key"><span class="n">04</span><b>Strážce</b><span>vaše historie plateb + nahlášené účty</span></div>
+      <div class="s-ar">→</div>
+      <div class="s-st"><span class="n">05</span><b>Hlas</b><span>česky, částka slovy</span></div>
+      <div class="s-ar">→</div>
+      <div class="s-st"><span class="n">06</span><b>Otisk</b><span>podpis, částka na displeji</span></div>
+    </div>
+    <div class="s-badges">
+      <span class="s-b ok">Známý příjemce</span><span class="s-b warn">Nový příjemce</span>
+      <span class="s-b warn">Neobvyklá částka</span><span class="s-b warn">Už zaplaceno</span><span class="s-b bad">Nahlášený účet</span>
+    </div>
+    <p class="s-p" style="margin-top:48px">Data zůstávají v&nbsp;telefonu. Banka je v&nbsp;demu falešná – <b>brýle i&nbsp;Strážce jsou skutečné.</b></p>
+    <p class="s-p s-mut" style="margin-top:14px;font-size:28px">Od ťuknutí k&nbsp;otázce: <span class="todo">[DOPLNIT ze Statistiky zkoušek]</span></p>
+  </div>
+  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>03 / 13</span></div>
+</section>
+
+<!-- 4 · scéna B -->
+<section class="slide dk red">
+  <div class="s-rings dark red"></div>
+  <div class="s-top"><img class="s-logo" src="../assets/iris-logo-inverse.svg" alt="Iris"><div class="s-tag"><span class="d red"></span>Živé demo · scéna B</div></div>
+  <div class="s-body">
+    <h1 class="s-h1 s-live"><span class="s-ldot"></span>Živě: vy a&nbsp;parkovací automat</h1>
+    <p class="s-steps"><span>Nasaďte si brýle.</span><i>→</i><span>Podívejte se na automat.</span><i>→</i><span>Ťukněte.</span></p>
+    <p class="s-punch red">Nemusíte nic říkat.</p>
+  </div>
+  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>04 / 13</span></div>
+</section>
+
+<!-- 5 · pilot (závěr) -->
+<section class="slide dk">
+  <div class="s-rings dark"></div>
+  <div class="s-top"><img class="s-logo" src="../assets/iris-logo-inverse.svg" alt="Iris"><div class="s-tag"><span class="d"></span>Pilot</div></div>
+  <div class="s-body">
+    <h2 class="s-h2 m">Pilot: <span class="s-lime">3&nbsp;měsíce</span>, <span class="s-lime">30–50</span> slabozrakých klientů, se <span class="s-lime">SONS</span></h2>
+    <div class="s-cols2">
+      <div class="s-dcard"><h3>Měříme</h3>
+        <ul><li>zastavené rizikové platby</li><li>falešné poplachy</li><li>platby bez pomoci druhé osoby</li><li>NPS</li></ul></div>
+      <div class="s-dcard"><h3>Potřebujeme od ČS</h3>
+        <ul><li>API historie plateb</li><li>sdílený seznam nahlášených účtů</li><li>podpis přes George Klíč</li></ul></div>
+    </div>
+    <p class="s-closing">Za hranicemi obrazovek a&nbsp;formulářů:<br><span class="s-lime">banka, která se dívá s&nbsp;vámi.</span></p>
+  </div>
+  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>05 / 13</span></div>
+</section>
+
+<!-- ZÁLOHA · Q&A -->
+
+<!-- 6 · tvrzení + seznam -->
+<section class="slide">
+  <div class="s-rings corner"></div>
+  <div class="s-top"><img class="s-logo" src="../assets/iris-logo.svg" alt="Iris"><div class="s-tag">Záloha · Q&amp;A</div></div>
+  <div class="s-body">
+    <div class="s-split">
+      <div><p class="s-kick">Soukromí a&nbsp;data</p><h2 class="s-h2">Nic neopouští telefon</h2></div>
+      <ol class="s-list">
+        <li>Kamera i&nbsp;mikrofon jen po ťuknutí, fotky se neukládají.</li>
+        <li>QR, Strážce, hlasové šablony i&nbsp;otázky na banku běží lokálně – žádné LLM.</li>
+        <li>Meta dostane jen fotku papíru na pokyn, žádná data o&nbsp;účtu; analytika SDK vypnutá.</li>
+        <li>V&nbsp;logu jen poslední 4&nbsp;číslice účtu.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>06 / 13</span></div>
+</section>
+
+<!-- 7 · tři sloupce -->
+<section class="slide">
+  <div class="s-rings corner"></div>
+  <div class="s-top"><img class="s-logo" src="../assets/iris-logo.svg" alt="Iris"><div class="s-tag">Záloha · Q&amp;A</div></div>
+  <div class="s-body">
+    <p class="s-kick">„Kdo má brýle?“</p>
+    <h2 class="s-h2 m">Strážce je služba banky, brýle jsou jeden kanál</h2>
+    <div class="s-cols">
+      <div class="s-card"><div class="s-emb">01</div><p>Stejný tok běží se sluchátky a&nbsp;kamerou telefonu (ukážeme za 10&nbsp;s).</p></div>
+      <div class="s-card"><div class="s-emb">02</div><p>Brýle Meta už reálně používají nevidomí a&nbsp;slabozrací s&nbsp;asistenčními aplikacemi.</p></div>
+      <div class="s-card"><div class="s-emb">03</div><p>Banka nestaví na Metě – Strážce patří do bankovní aplikace.</p></div>
+    </div>
+  </div>
+  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>07 / 13</span></div>
+</section>
+
+<!-- 8 · tvrzení + seznam -->
+<section class="slide">
+  <div class="s-rings corner"></div>
+  <div class="s-top"><img class="s-logo" src="../assets/iris-logo.svg" alt="Iris"><div class="s-tag">Záloha · Q&amp;A</div></div>
+  <div class="s-body">
+    <div class="s-split">
+      <div><p class="s-kick">Bezpečnost a&nbsp;PSD2</p><h2 class="s-h2">Hlas je záměr, otisk je podpis</h2></div>
+      <ol class="s-list">
+        <li>Každou platbu podepisuje otisk prstu (BIOMETRIC_STRONG) – druhý faktor SCA.</li>
+        <li>Částka a&nbsp;příjemce přímo na obrazovce otisku – dynamic linking.</li>
+        <li>V&nbsp;produkci podpis přes George Klíč.</li>
+        <li>Jméno příjemce z&nbsp;QR banka neověřuje – a&nbsp;Strážce to tak i&nbsp;říká.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>08 / 13</span></div>
+</section>
+
+<!-- 9 · citát (hlas) -->
+<section class="slide">
+  <div class="s-rings corner"></div>
+  <div class="s-top"><img class="s-logo" src="../assets/iris-logo.svg" alt="Iris"><div class="s-tag">Záloha · Q&amp;A</div></div>
+  <div class="s-body">
+    <p class="s-kick">Falešné poplachy</p>
+    <h2 class="s-h2">Strážce neblokuje, říká fakta</h2>
+    <div class="s-qgrid">
+      <div class="s-quotes">
+        <div class="s-q"><span class="s-wv"><i></i><i></i><i></i><i></i><i></i><i></i></span>„Tomuto účtu platíte každý měsíc.“</div>
+        <div class="s-q"><span class="s-wv"><i></i><i></i><i></i><i></i><i></i><i></i></span>„…ještě jste neplatila.“</div>
+        <div class="s-q"><span class="s-wv"><i></i><i></i><i></i><i></i><i></i><i></i></span>„Obvykle kolem 1&nbsp;200&nbsp;Kč.“</div>
+      </div>
+      <ul class="s-list dot">
+        <li>Nikdy netvrdí, komu účet patří – jen co banka opravdu ví.</li>
+        <li>Platbu nenabídne jen u&nbsp;účtu nahlášeného jinými klienty. Rozhoduje klient.</li>
+        <li>Pilot měří míru falešných poplachů jako hlavní KPI.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>09 / 13</span></div>
+</section>
+
+<!-- 10 · čísla -->
+<section class="slide">
+  <div class="s-rings corner"></div>
+  <div class="s-top"><img class="s-logo" src="../assets/iris-logo.svg" alt="Iris"><div class="s-tag">Záloha · Q&amp;A</div></div>
+  <div class="s-body">
+    <p class="s-kick">Hodnota pro banku</p>
+    <h2 class="s-h2 m" style="max-width:1300px">Méně podvodů, splněná přístupnost, banka u&nbsp;rozhodnutí</h2>
+    <div class="s-ngrid">
+      <div class="s-stat">
+        <div class="v"><span class="todo">[DOPLNIT ověřené číslo + zdroj]</span></div>
+        <div class="l">Méně ztrát a&nbsp;reklamací z&nbsp;podvodů s&nbsp;QR a&nbsp;sociálním inženýrstvím</div>
+      </div>
+      <ul class="s-list dot">
+        <li>European Accessibility Act – přístupnost jako povinnost i&nbsp;značka.</li>
+        <li>Pravidla nad daty, která banka už má (historie, nahlášené účty).</li>
+        <li>Vztah místo transakce: banka je u&nbsp;rozhodnutí, ne až u&nbsp;výpisu.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>10 / 13</span></div>
+</section>
+
+<!-- 11 · obrázek + text -->
+<section class="slide">
+  <div class="s-rings corner"></div>
+  <div class="s-top"><img class="s-logo" src="../assets/iris-logo.svg" alt="Iris"><div class="s-tag">Záloha · Q&amp;A</div></div>
+  <div class="s-body">
+    <div class="s-img">
+      <div>
+        <p class="s-kick">Technika</p>
+        <h2 class="s-h2">Postavené na skutečném hardwaru</h2>
+        <ol class="s-list">
+          <li>Ray-Ban Meta + Android, Meta Wearables Device Access Toolkit.</li>
+          <li>QR (SPAYD) a&nbsp;text faktur offline přes ML Kit, česká řeč, otisk.</li>
+          <li>Napojeno na sandbox API České spořitelny (účty, bankomaty, transparentní účty, kurzy).</li>
+          <li>Úspěšnost a&nbsp;latence: <span class="todo">[DOPLNIT ze Statistiky zkoušek]</span></li>
+        </ol>
+      </div>
+      <div class="s-ph" role="img" aria-label="Aplikace Iris v telefonu, brýle připojené"><div class="s-ph-scr">
+        <div class="s-ph-sb"><span>9:41</span><svg viewBox="0 0 46 12"><rect x="0" y="6" width="3" height="6" rx="1" fill="#0F1113"/><rect x="5" y="4" width="3" height="8" rx="1" fill="#0F1113"/><rect x="10" y="2" width="3" height="10" rx="1" fill="#0F1113"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#0F1113"/><rect x="24" y="1" width="19" height="10" rx="3" fill="none" stroke="#0F1113" stroke-width="1.2"/><rect x="26" y="3" width="13" height="6" rx="1.5" fill="#0F1113"/><rect x="44" y="4" width="1.6" height="4" rx=".8" fill="#0F1113"/></svg></div>
+        <div class="s-ph-hd"><div class="s-ph-br"><svg><use href="#roh"/></svg>iris</div><div class="s-ph-av">M</div></div>
+        <div class="s-ph-gr">Dobrý den, Marie</div>
+        <div class="s-ph-ic">
+          <div class="s-ph-top"><b><i></i>Připravená</b><span>Ray-Ban Meta</span></div>
+          <div class="s-ph-t">Ťukněte na brýle a&nbsp;podívejte se na platbu.</div>
+          <div class="s-ph-fd"></div>
+        </div>
+        <div class="s-ph-sec">Poslední</div>
+        <div class="s-ph-list">
+          <div class="s-ph-it"><div class="s-ph-ico">O2</div><div class="s-ph-tt"><b>O2</b><span class="ok">Známý příjemce</span></div><div class="s-ph-am">1 249&nbsp;Kč</div></div>
+          <div class="s-ph-it"><div class="s-ph-ico red">P</div><div class="s-ph-tt"><b>Parkování</b><span class="bad">Zastaveno · nahlášený účet</span></div><div class="s-ph-am">80&nbsp;Kč</div></div>
+        </div>
+        <div class="s-ph-nav">
+          <div class="on"><span class="ni"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z"/></svg></span>Domů</div>
+          <div><span class="ni"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></span>Aktivita</div>
+          <div><span class="ni"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></span>Nastavení</div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>11 / 13</span></div>
+</section>
+
+<!-- 12 · tvrzení -->
+<section class="slide">
+  <div class="s-rings corner"></div>
+  <div class="s-top"><img class="s-logo" src="../assets/iris-logo.svg" alt="Iris"><div class="s-tag">Záloha · Q&amp;A</div></div>
+  <div class="s-body">
+    <p class="s-kick">Integrace</p>
+    <h2 class="s-h2">V&nbsp;produkci to není nová aplikace</h2>
+    <p class="s-claim">Je to funkce bankovní aplikace, která se zapne, když si klient připojí brýle nebo sluchátka.</p>
+    <p class="s-p" style="margin-top:56px">Koncept obrazovek ukážeme přímo v&nbsp;telefonu (Nastavení → Koncept). <span class="s-mut">Koncept, není aplikace České spořitelny.</span></p>
+  </div>
+  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>12 / 13</span></div>
+</section>
+
+<!-- 13 · kroky -->
+<section class="slide">
+  <div class="s-rings corner"></div>
+  <div class="s-top"><img class="s-logo" src="../assets/iris-logo.svg" alt="Iris"><div class="s-tag">Záloha · Q&amp;A</div></div>
+  <div class="s-body">
+    <p class="s-kick">Roadmapa</p>
+    <h2 class="s-h2">Co dál</h2>
+    <div class="s-road">
+      <div><div class="m">01</div><p>Pilot se SONS (3&nbsp;měsíce) a&nbsp;měření KPI.</p></div>
+      <div><div class="m">02</div><p>Strážce nad skutečnou historií a&nbsp;seznamem nahlášených účtů banky.</p></div>
+      <div><div class="m">03</div><p>Hlídání karty hlasem: „Byla jste to vy?“</p></div>
+      <div><div class="m">04</div><p>Přečti mi dopis, ranní přehled, sluchátka bez brýlí.</p></div>
+    </div>
+  </div>
+  <div class="s-foot"><span>Iris by Česká spořitelna</span><span>13 / 13</span></div>
+</section>
+
+</body>
+</html>

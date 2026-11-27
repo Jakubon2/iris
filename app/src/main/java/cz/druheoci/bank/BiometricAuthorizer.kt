@@ -55,7 +55,7 @@ class BiometricAuthorizer(private val activity: () -> FragmentActivity?) : Autho
           try {
             prompt.authenticate(info)
           } catch (e: Exception) {
-            android.util.Log.w("DruheOci", "BiometricPrompt: ${e.javaClass.simpleName}")
+            android.util.Log.w("Iris", "BiometricPrompt: ${e.javaClass.simpleName}")
             if (cont.isActive) cont.resume(false)
           }
         }

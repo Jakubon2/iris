@@ -182,7 +182,7 @@ fun SettingsScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -
     DeveloperSection(vm, callbacks)
 
     Text(
-        "Druhé oči – prototyp z hackathonu. Peníze se neposílají naostro, platby jsou demo nebo sandbox banky.",
+        "Iris – prototyp z hackathonu. Peníze se neposílají naostro, platby jsou demo nebo sandbox banky.",
         style = MaterialTheme.typography.bodySmall,
         color = LocalSemantic.current.muted,
     )

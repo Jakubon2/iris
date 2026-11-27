@@ -1,7 +1,9 @@
-# Georgův pohled – hlasový bankovní strážce přes Meta brýle
+# Iris by Česká spořitelna – hlasový bankovní strážce přes Meta brýle
 
-*(Produkt se jmenuje **Georgův pohled**. Původní pracovní název Druhé oči zůstává v repu `druhe-oci`
-a v balíčku `cz.druheoci`, ten se nepřejmenovává.)*
+*(Produkt se jmenuje **Iris by Česká spořitelna**, je to samostatná aplikace. Všude v textech, třídách
+(`IrisApp`, `IrisService`, `IrisTheme`) a logu (tag `Iris`) je Iris. Repo `druhe-oci`, balíček a applicationId
+`cz.druheoci`, schéma `druheoci://` a ID kanálů oznámení zůstávají ze starého pracovního názvu a **nepřejmenovávají se**:
+jinak by se aplikace na telefonu instalovala jako nová a brýle by se musely znovu registrovat v Meta AI.)*
 
 Android aplikace pro hackathon České spořitelny. Uživatel ťukne na brýle a podívá se na QR Platbu,
 fakturu nebo dopis – nebo se zeptá banky. Aplikace ověří příjemce podle historie plateb (Strážce)
@@ -11,6 +13,10 @@ a česky to řekne do ucha. Platbu potvrdí „ano“ a otiskem prstu v telefonu
 - Jak spustit a připojit: `README.md`. Pódium: `docs/DEMO.md`. Pitch: `pitch/`. Průběh: `docs/PROGRESS.md`.
 - **Hackathon: `docs/GAMEPLAN.md`** (kontrakt v2, kdo vlastní které soubory, úkoly a startovací prompty).
   Lidská verze `docs/GAMEPLAN.pdf`. Při rozhodování o hackathonové práci platí GAMEPLAN.
+- **Vizuál Iris: `docs/design/iris/index.html`** (značka, design systém, všechny obrazovky, projektor, slidy, tisk)
+  a spec `docs/superpowers/specs/2026-11-27-iris-visual-design.md` (tokeny pro `Theme.kt`, komponenty, pravidla).
+  **Platí pro aplikaci, pitch i tiskoviny.** Nová obrazovka se kreslí podle těchto návrhů; logo a ikona jen
+  z `docs/design/iris/assets/`. Export PNG: `node docs/design/iris/render.js`.
 
 **Hackathonový prototyp. Nikdy se neplatí skutečné peníze. V demu platí vždy demo banka (FakeBank).**
 
@@ -32,7 +38,7 @@ Latence na hardwaru: ťuknutí → první slovo ~1,3 s, ťuknutí → otázka 3,
 
 ## Hackathon (pá 15:00 → so 12:00)
 
-Tým: JayJay (data, ML, release), Poppy (AI asistent, falešné odkazy, hlas), design (George UI, značka, slidy,
+Tým: JayJay (data, ML, release), Poppy (AI asistent, falešné odkazy, hlas), design (Iris UI, značka, slidy,
 rekvizity), Krab (pitch). Stavíme na tomto repu:
 
 1. **Ověření jména příjemce** (`PayeeRegistry`, `PayeeNameMatcher`, `RiskLevel.NAME_MISMATCH`, scénář FAKE_ENERGY).
@@ -40,7 +46,8 @@ rekvizity), Krab (pitch). Stavíme na tomto repu:
 2. **Falešný odkaz v SMS/dopisu** (`LinkGuard`, `ScamTextScorer`, `FlowState.ScamText`). Nikdy neříká „je to bezpečné“.
 3. **Asistent jen na peníze** (`QuestionRouter` → `BankQuestion`, `OffTopic`, `Faq`). LLM jen převede otázku na záměr,
    čísla počítá telefon. Pravidla (`BankQuestionParser`) první, LLM jen při `Unknown`, timeout 2,5 s.
-4. **Vzhled George** z `ui/concept/BankConcept.kt`. `DemoScreen` (projektor) musí dál fungovat.
+4. **Vzhled Iris** (světlý, grafit + limetkový akcent, design spec od designu). Aplikace není nový George:
+   bez přehledu účtu a ručních plateb. `DemoScreen` (projektor) musí dál fungovat.
 
 Kontrakt v2 a tabulka vlastnictví souborů jsou v `docs/GAMEPLAN.md`. Scény A a B musí projít na každém checkpointu
 (19:00, 23:00, 01:30, 08:00).
@@ -75,7 +82,7 @@ Kontrakt v2 a tabulka vlastnictví souborů jsou v `docs/GAMEPLAN.md`. Scény A 
                       (FakeBank, FakeAccountData 3 měsíce, FakePaymentHistory.reset(), FakeExchangeRates…)
 
 :app    Android, cz.druheoci
-  service/AppGraph, DruheOciService   ViewModel žije na úrovni Application (DruheOciApp je
+  service/AppGraph, IrisService   ViewModel žije na úrovni Application (IrisApp je
                       ViewModelStoreOwner), sdílí ho aktivita i foreground služba → ťuknutí funguje
                       i se zhasnutou obrazovkou; otisk na pozadí přes full-screen oznámení
   flow/MainViewModel  wiring, Settings (ukládané), onTap()/onDoubleTap()/onTripleTap(), askBank(),
@@ -187,7 +194,7 @@ Peníze vždy `Long` v haléřích. `:core` nesmí záviset na Androidu ani sít
 ./gradlew :core:test                    # JVM testy
 ./gradlew assembleDebug                 # APK: app/build/outputs/apk/debug/app-debug.apk
 adb -s <serial> install -r app-debug.apk
-adb -s <serial> logcat -s DruheOci      # logy (LATENCE …, rozpoznávání …, zvuk: …, ťuknutí …)
+adb -s <serial> logcat -s Iris          # logy (LATENCE …, rozpoznávání …, zvuk: …, ťuknutí …)
 adb -s <serial> logcat -d -b crash | tail -40
 python3 tools/make_print_qr.py && node tools/render_karticky.js && node tools/render_print.js
 node pitch/render.js                    # slidy → pitch/slides.pdf

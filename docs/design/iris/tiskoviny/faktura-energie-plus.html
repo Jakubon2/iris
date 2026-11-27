@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Rekvizita E – faktura Energie Plus (DEMO)</title>
+<!--
+  Rekvizita E pro scénář FAKE_ENERGY („jméno nesedí“). BEZ značky Iris – stejně jako print/rekvizity.html.
+  Fiktivní dodavatel „Energie Plus s.r.o.“; QR na faktuře tvrdí tohoto dodavatele, banka ale k účtu eviduje jiné jméno
+  (PayeeRegistry). Účet není nahlášený. Strážce řekne, že jméno nesedí, a NEŘEKNE, komu účet patří.
+  ZÁSTUPNÉ ÚDAJE – sladit s DemoData.FAKE_ENERGY (JayJay): účet 2400184821/2010 (smyšlený, platný kontrolní součet),
+  IBAN CZ62 2010 0000 0024 0018 4821, 3 200 Kč, VS 2611202601. QR vygeneruje tools/make_print_qr.py → vložit místo rámečku.
+  Tisk: A4, měřítko 100 %, bez okrajů, QR 80 mm.
+-->
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #e9ecec; color: #111; font-family: "DejaVu Sans", "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.4;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 210mm; height: 297mm; padding: 16mm 16mm 14mm; margin: 8mm auto; background: #fff; position: relative; overflow: hidden; }
+  @media print { html, body { background: #fff; } .page { margin: 0; } .screen-only { display: none; } }
+  .demo-band { position: absolute; top: 0; left: 0; right: 0; background: #111; color: #fff; text-align: center; font-weight: 700; letter-spacing: .08em; font-size: 9pt; padding: 2.2mm 0; }
+  .demo-foot { position: absolute; bottom: 7mm; left: 16mm; right: 16mm; border-top: 0.3mm solid #999; padding-top: 2mm; font-size: 8pt; color: #555; display: flex; justify-content: space-between; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10mm; margin-top: 8mm; }
+  .supplier-mark { font-weight: 700; font-size: 15pt; letter-spacing: -.01em; border: 0.4mm solid #111; padding: 1.5mm 3mm; white-space: nowrap; }
+  .supplier-mark span { font-weight: 400; }
+  h1 { font-size: 18pt; margin: 6mm 0 1mm; }
+  h2 { font-size: 12pt; margin: 6mm 0 2mm; }
+  .muted { color: #555; }
+  .row { display: flex; gap: 10mm; align-items: flex-start; }
+  .grow { flex: 1; min-width: 0; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border-bottom: 0.25mm solid #bbb; padding: 1.8mm 1.5mm; text-align: left; vertical-align: top; }
+  th { font-size: 8.5pt; text-transform: uppercase; letter-spacing: .04em; color: #444; border-bottom: 0.4mm solid #333; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .total td { font-weight: 700; font-size: 12pt; border-bottom: 0.5mm solid #111; }
+  .paybox { border: 0.5mm solid #111; padding: 5mm; display: flex; gap: 7mm; align-items: center; margin-top: 7mm; }
+  .paybox dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 1.2mm 4mm; }
+  .paybox dt { color: #555; }
+  .paybox dd { margin: 0; font-weight: 600; }
+  .qr-ph { width: 80mm; height: 80mm; border: 0.5mm dashed #111; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2mm;
+    text-align: center; padding: 6mm; font-size: 9pt; color: #333;
+    background: repeating-linear-gradient(45deg, #fff 0 3mm, #f1f1f1 3mm 6mm); }
+  .qr-ph b { font-size: 12pt; letter-spacing: .02em; color: #111; }
+  .qr-cap { font-size: 8pt; text-align: center; margin-top: 1.5mm; color: #333; }
+  .note { background: #f2f2f2; padding: 3mm 4mm; font-size: 9pt; margin-top: 5mm; }
+  .screen-only { width: 210mm; margin: 0 auto 8mm; background: #FEF0E1; color: #B54708; border: 0.5mm dashed rgba(181,71,8,.55); border-radius: 2mm;
+    padding: 3mm 4mm; font-size: 9pt; line-height: 1.45; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <div class="demo-band">DEMO – FIKTIVNÍ DOKLAD, HACKATHON · NEJDE O SKUTEČNÝ DOKLAD ŽÁDNÉ SPOLEČNOSTI</div>
+  <div class="head">
+    <div>
+      <h1 style="margin-top:0">Faktura – vyúčtování elektřiny</h1>
+      <div class="muted">Číslo faktury 2611202601 · Datum vystavení 26. 11. 2026 · Datum splatnosti 10. 12. 2026</div>
+    </div>
+    <div class="supplier-mark">Energie Plus <span>(fiktivní)</span></div>
+  </div>
+
+  <div class="row" style="margin-top:8mm">
+    <div class="grow">
+      <h2>Dodavatel</h2>
+      Energie Plus s.r.o. (fiktivní)<br>Nádražní 1<br>110 00 Praha 1<br><span class="muted">IČO 00000000 · DIČ CZ00000000</span>
+    </div>
+    <div class="grow">
+      <h2>Odběratel</h2>
+      Marie Dvořáková<br>Lipová 12<br>120 00 Praha 2<br><span class="muted">Zákaznické číslo 30 441 207 · EAN 000000000000000000 (demo)</span>
+    </div>
+  </div>
+
+  <h2 style="margin-top:9mm">Rozpis</h2>
+  <table>
+    <thead><tr><th>Položka</th><th class="num">Období</th><th class="num">Částka</th></tr></thead>
+    <tbody>
+      <tr><td>Spotřeba elektřiny (silová část a distribuce)</td><td class="num">11/2025 – 10/2026</td><td class="num">18 600,00 Kč</td></tr>
+      <tr><td>Uhrazené zálohy</td><td class="num">11/2025 – 10/2026</td><td class="num">−15 400,00 Kč</td></tr>
+      <tr class="total"><td>Doplatek k úhradě</td><td></td><td class="num">3 200,00 Kč</td></tr>
+    </tbody>
+  </table>
+
+  <div class="paybox">
+    <div>
+      <div class="qr-ph"><b>QR FAKE_ENERGY</b>vygeneruje tools/make_print_qr.py<br>(80 × 80 mm, vložit místo rámečku)</div>
+      <div class="qr-cap">QR Platba</div>
+    </div>
+    <dl>
+      <dt>Příjemce</dt><dd>Energie Plus s.r.o.</dd>
+      <dt>Částka</dt><dd>3 200,00 Kč</dd>
+      <dt>Účet</dt><dd>2400184821/2010</dd>
+      <dt>IBAN</dt><dd>CZ62 2010 0000 0024 0018 4821</dd>
+      <dt>Var. symbol</dt><dd>2611202601</dd>
+      <dt>Splatnost</dt><dd>10. 12. 2026</dd>
+      <dt>Zpráva</dt><dd>Vyúčtování elektřiny 2026</dd>
+    </dl>
+  </div>
+  <div class="note">Strážce: jméno nesedí → „Jméno na faktuře nesedí s údaji banky k tomuto účtu.“ Neříká, komu účet patří.</div>
+  <div class="demo-foot"><span>Rekvizita E · DEMO</span><span>Dodavatel i číslo účtu jsou smyšlené.</span></div>
+</section>
+
+<div class="screen-only"><b>Před tiskem (na papíře se nezobrazí):</b> účet, IBAN, částku a VS sladit s <code>DemoData.FAKE_ENERGY</code> (JayJay)
+  a rámeček nahradit QR z <code>tools/make_print_qr.py</code> (stejná verze QR jako ostatní). Věta Strážce v poznámce podle <code>Phrases</code>.</div>
+
+</body>
+</html>

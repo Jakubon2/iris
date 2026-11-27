@@ -13,7 +13,7 @@ import kotlinx.coroutines.withContext
 internal object CsasPublicApi {
   const val SANDBOX = "https://webapi.developers.erstegroup.com/api/csas/public/sandbox"
   const val PRODUCTION = "https://www.csas.cz/webapi/api"
-  private const val TAG = "DruheOci"
+  private const val TAG = "Iris"
 
   fun base(sandbox: Boolean) = if (sandbox) SANDBOX else PRODUCTION
 

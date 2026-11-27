@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Iris · Drobnosti</title>
+<link rel="stylesheet" href="iris.css">
+<style>
+  /* splash */
+  .p11-splash { background:#0F1113; }
+  .p11-splash .sym { width:84px; height:84px; position:absolute; left:50%; top:50%; margin:-42px 0 0 -42px; }
+  .p11-brandimg { position:absolute; bottom:52px; left:0; right:0; text-align:center; font-size:12.5px; color:#A9AFB8; }
+  .p11-spec { width:374px; }
+  .p11-spec .card { padding:8px 20px; }
+  .p11-spec .r { display:flex; flex-direction:column; align-items:flex-start; gap:4px; padding:11px 0; font-size:12.5px; border-top:1px solid #E6E8EB; }
+  .p11-spec .r:first-child { border-top:0; }
+  .p11-spec .r span { color:#5C6370; }
+  .p11-spec .r code { background:#F1F2F4 !important; }
+  .p11-icons { display:flex; gap:22px; align-items:flex-end; background:#fff; border-radius:12px; padding:22px 20px; margin-bottom:14px; }
+  .p11-icons div { display:flex; flex-direction:column; align-items:center; gap:8px; font-size:12px; color:#5C6370; }
+  .p11-icons img { display:block; }
+  /* hlavička s WebView */
+  .p11-wvhead { background:var(--surface); border-bottom:1px solid var(--line); padding:0 16px 12px; position:relative; z-index:2; }
+  .p11-wvhead .topbar { height:52px; }
+  .p11-wvhead .topbar .tt b { font-size:var(--f15); }
+  .p11-wvhead .topbar .tt span { font-size:var(--f12); }
+  .p11-wvhead .p11-close { font-size:var(--f14); font-weight:500; }
+  .p11-sum { display:flex; align-items:center; gap:10px; background:var(--bg); border-radius:var(--rs); padding:10px 12px; font-size:var(--f13); }
+  .p11-sum b { font-weight:500; }
+  .p11-sum span { color:var(--mut); }
+  .p11-sum .ms { font-size:18px; color:var(--mut); }
+  .p11-wv { background:#fff; padding:28px 24px; height:100%; }
+  .p11-wv .lbl { display:inline-flex; align-items:center; gap:6px; font-size:11px; color:#8A9099; border:1px dashed #C4C9D0; border-radius:6px; padding:3px 8px; margin-bottom:26px; }
+  .p11-wv .lbl .ms { font-size:14px; }
+  .p11-sk { background:#EEF0F2; border-radius:6px; height:12px; margin-top:10px; }
+  .p11-sk.h { height:22px; width:60%; margin-top:0; }
+  .p11-sk.in { height:46px; border-radius:8px; margin-top:16px; background:#fff; border:1px solid #DDE1E6; }
+  .p11-sk.bt { height:46px; border-radius:8px; margin-top:22px; background:#DDE1E6; }
+  .p11-signfoot { position:absolute; left:0; right:0; bottom:0; background:var(--surface); border-top:1px solid var(--line); padding:16px 20px 22px; z-index:3; }
+  .p11-wait { display:flex; gap:10px; align-items:center; font-size:var(--f14); line-height:1.4; }
+  .p11-wait .ms { font-size:20px; }
+  .p11-snack { position:absolute; left:12px; right:12px; bottom:80px; background:var(--dark); color:#fff; border-radius:var(--rs); padding:13px 14px; display:flex; gap:10px; align-items:center; font-size:var(--f14); z-index:6; }
+  .p11-snack .ms { color:var(--lime); }
+  /* skrytý ovladač */
+  .p11-demo { display:flex; gap:44px; align-items:flex-start; }
+  .p11-hz { position:absolute; z-index:8; border:1.5px dashed rgba(15,17,19,.6); background:rgba(15,17,19,.05); border-radius:4px; }
+  .p11-mk { position:absolute; z-index:9; width:22px; height:22px; border-radius:50%; background:#C6FF1A; color:#0F1113; font:600 11.5px/22px 'Geist',system-ui,sans-serif; text-align:center; box-shadow:0 0 0 2px #0F1113; }
+  .p11-vol { position:absolute; right:-4px; width:4px; border-radius:0 3px 3px 0; background:#2A2E33; }
+  .p11-legend { width:300px; }
+  .p11-legend .card { padding:6px 20px; }
+  .p11-legend .r { display:flex; gap:14px; padding:14px 0; border-top:1px solid #E6E8EB; font-size:13.5px; line-height:1.45; }
+  .p11-legend .r:first-child { border-top:0; }
+  .p11-legend .p11-mk { position:static; flex-shrink:0; }
+  .p11-legend .r b { display:block; font-weight:500; }
+  .p11-legend .r span { color:#5C6370; }
+  /* koncept v bankovní aplikaci */
+  .p11-chead { background:var(--dark); color:#fff; position:relative; z-index:2; }
+  .p11-kon { background:var(--amber-tint); color:var(--amber); font-size:var(--f12); font-weight:500; padding:7px 20px; letter-spacing:.01em; }
+  .p11-crow { display:flex; align-items:center; gap:8px; padding:12px 16px 14px; font-size:var(--f14); }
+  .p11-crow .ms { font-size:20px; }
+  .p11-crow .sp { flex:1; }
+  .p11-crow small { font-size:var(--f11); color:var(--mut-dark); }
+  .p11-ch { font-size:var(--f22); font-weight:var(--w-head); letter-spacing:-.02em; margin:22px 0 14px; }
+  .p11-acct { background:var(--surface); border-radius:var(--r); padding:18px 20px; }
+  .p11-acct span { font-size:var(--f13); color:var(--mut); }
+  .p11-acct b { display:block; font-size:var(--f34); font-weight:var(--w-head); letter-spacing:-.035em; margin:6px 0 4px; }
+  .p11-guard { display:flex; align-items:center; gap:14px; background:var(--amber-tint); border-radius:var(--r); padding:16px; margin-top:12px; }
+  .p11-guard .ico { background:var(--surface); color:var(--amber); }
+  .p11-guard .tt span { white-space:normal; color:var(--ink); opacity:.75; }
+  .p11-tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:12px; }
+  .p11-tiles div { background:var(--surface); border-radius:var(--r); padding:14px 8px 12px; display:flex; flex-direction:column; align-items:center; gap:8px; font-size:var(--f12); font-weight:500; text-align:center; line-height:1.3; }
+  .p11-desc { font-size:var(--f14); color:var(--mut); line-height:1.5; margin:-6px 0 18px; }
+  .p11-crumb { font-size:var(--f12); color:var(--mut); margin-top:22px; }
+  .p11-crumb + .p11-ch { margin-top:4px; }
+  .p11-card { background:var(--surface); border-radius:var(--r); padding:16px; }
+  .p11-card + .p11-card { margin-top:10px; }
+  .p11-card > b { display:block; font-size:var(--f14); font-weight:500; margin-bottom:10px; }
+  .p11-step { display:flex; gap:12px; font-size:var(--f13); line-height:1.45; }
+  .p11-step + .p11-step { margin-top:10px; }
+  .p11-step i { font-style:normal; width:22px; height:22px; border-radius:6px; background:var(--fill); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:500; flex-shrink:0; }
+  .p11-row { display:flex; align-items:center; gap:12px; }
+  .p11-row .tt span { white-space:normal; }
+  /* statistika */
+  .p11-sum2 .n.ok { color:var(--lime); } .p11-sum2 .n.mid { color:#FFB067; }
+  .p11-lat { padding:4px 16px; }
+  .p11-lat .r { padding:13px 0; }
+  .p11-lat .r + .r { border-top:1px solid var(--line); }
+  .p11-lat .lb { display:flex; flex-direction:column; gap:2px; font-size:var(--f12); }
+  .p11-lat .lb span { color:var(--mut); }
+  .p11-lat .lb b { font-weight:500; font-size:var(--f14); white-space:nowrap; }
+  .p11-lat .lb.inl { flex-direction:row; justify-content:space-between; align-items:baseline; }
+  .p11-bar { position:relative; height:6px; border-radius:3px; background:var(--fill); margin-top:9px; }
+  .p11-bar .rng { position:absolute; top:0; bottom:0; left:0; border-radius:3px; background:#C9CED6; }
+  .p11-bar .med { position:absolute; top:-3px; width:3px; height:12px; border-radius:2px; background:var(--ink); }
+  .p11-bar .tgt { position:absolute; top:-5px; bottom:-5px; width:0; border-left:1.5px dashed var(--mut); }
+  .p11-axis { display:flex; justify-content:space-between; font-size:10.5px; color:var(--mut); margin-top:4px; }
+  .p11-amb { color:var(--amber) !important; }
+  .p11-att .it { align-items:flex-start; }
+  .p11-att .badge { margin-top:1px; }
+  .p11-att .tt b { font-size:var(--f13); white-space:normal; }
+  .p11-att .tt span { white-space:normal; }
+  .p11-att .badge.out { background:transparent; box-shadow:inset 0 0 0 1px var(--stroke); color:var(--mut); }
+</style>
+</head>
+<body class="doc">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="roh" viewBox="0 0 40 40"><clipPath id="roh-c"><path d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0Z"/></clipPath><g clip-path="url(#roh-c)"><path fill-rule="evenodd" style="fill:var(--roh-body,#0F1113)" d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0ZM27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0ZM21.95 0A18.05 18.05 0 1 0 58.05 0A18.05 18.05 0 1 0 21.95 0ZM20.05 0A19.95 19.95 0 1 0 59.95 0A19.95 19.95 0 1 0 20.05 0ZM15.45 0A24.55 24.55 0 1 0 64.55 0A24.55 24.55 0 1 0 15.45 0ZM13.55 0A26.45 26.45 0 1 0 66.45 0A26.45 26.45 0 1 0 13.55 0ZM8.95 0A31.05 31.05 0 1 0 71.05 0A31.05 31.05 0 1 0 8.95 0ZM7.05 0A32.95 32.95 0 1 0 72.95 0A32.95 32.95 0 1 0 7.05 0Z"/><path style="fill:var(--roh-corner,#C6FF1A)" d="M27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0Z"/></g></symbol></svg>
+<header class="doc-top"><a href="index.html" class="brand"><svg class="sym" style="width:22px;height:22px"><use href="#roh"/></svg><span class="bw">iris</span><span style="font-size:12px;color:#5C6370;margin-left:8px;letter-spacing:0">design</span></a><nav><a href="index.html">Přehled</a><a href="01-znacka.html">Značka</a><a href="02-tok-platby.html">Tok platby</a><a href="03-projektor.html">Projektor</a><a href="04-slidy.html">Slidy</a><a href="05-aktivita.html">Aktivita</a><a href="06-nastaveni.html">Nastavení</a><a href="07-nove-stavy.html">Nové stavy</a><a href="08-pruvodce.html">Průvodce</a><a href="09-pristupnost.html">Přístupnost</a><a href="10-tiskoviny.html">Tiskoviny</a><a href="11-drobnosti.html" class="on">Drobnosti</a></nav></header>
+
+<div class="doc-hero"><h1>Drobnosti</h1><p>Obrazovky, které se na pódiu mihnou jen na chvíli nebo je porota nevidí vůbec: úvodní obrazovka Androidu, přihlášení k účtu Spořitelny, potvrzení platby v Georgi (sandbox), skrytý ovladač dema, koncept „Iris v bankovní aplikaci“ a Statistika zkoušek. Texty jsou z kódu, přejmenované na Iris.</p></div>
+
+<!-- ============ 1. SPLASH ============ -->
+<section>
+<h2>Úvodní obrazovka (Android 12+)</h2>
+<p class="desc">Systémová splash obrazovka: grafitové pozadí, uprostřed inverzní symbol Roh (limetkové tělo, grafitový roh), dole „by Česká spořitelna“ jako branding image. Bez animace a bez kruhů, trvá jen do prvního snímku aplikace.</p>
+<div class="grid">
+  <div class="shot"><div class="phone"><div class="scr p11-splash inv">
+    <div class="sb w"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <svg class="sym"><use href="#roh"/></svg>
+    <div class="p11-brandimg">by Česká spořitelna</div>
+  </div></div><div class="cap"><b>Splash</b>Symbol 84&nbsp;px na obrazovce 360&nbsp;dp odpovídá ikoně 240&nbsp;dp s ochrannou zónou podle Androidu.</div></div>
+
+  <div class="shot p11-spec">
+    <div class="p11-icons">
+      <div><img src="assets/ic_launcher_full.svg" width="72" height="72" style="border-radius:50%" alt="">kruhová</div>
+      <div><img src="assets/ic_launcher_full.svg" width="72" height="72" style="border-radius:18px" alt="">zaoblená</div>
+      <div><span style="width:72px;height:72px;border-radius:50%;background:#E3E6EA;display:flex;align-items:center;justify-content:center"><img src="assets/ic_launcher_monochrome.svg" width="72" height="72" alt="" style="opacity:.8"></span>tematická</div>
+    </div>
+    <div class="card">
+      <div class="r"><span>windowSplashScreenBackground</span><code>#0F1113</code></div>
+      <div class="r"><span>windowSplashScreenAnimatedIcon</span><code>ic_launcher_foreground</code></div>
+      <div class="r"><span>windowSplashScreenBrandingImage</span><code>by Česká spořitelna</code></div>
+      <div class="r"><span>postSplashScreenTheme</span><code>Theme.Iris</code></div>
+    </div>
+    <div class="cap"><b>Ikona aplikace a nastavení splash</b>Ikony jsou z <code>assets/android/</code>. Splash používá stejné popředí jako ikona, takže přechod z plochy do aplikace je plynulý.</div>
+  </div>
+</div>
+</section>
+
+<!-- ============ 2. PŘIHLÁŠENÍ ČS ============ -->
+<section>
+<h2>Připojení účtu Spořitelny (sandbox)</h2>
+<p class="desc">Přihlášení běží ve WebView na stránce banky. Iris kreslí jen hlavičku nad ní: co se děje, že jde o sandbox a jak odejít. Obsah WebView je zde jen naznačený šedě, aby design nepředstíral cizí stránku.</p>
+<div class="grid">
+  <div class="shot"><div class="phone"><div class="scr" style="display:flex;flex-direction:column">
+    <div class="sb" style="background:var(--surface)"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="p11-wvhead">
+      <div class="topbar"><div class="tt"><b>Připojit účet Spořitelny</b><span>sandbox</span></div><span class="p11-close">Zavřít</span></div>
+      <div class="p11-sum"><span class="ms">lock</span><span>Přihlašujete se přímo u banky. Iris heslo nevidí.</span></div>
+    </div>
+    <div class="p11-wv" style="flex:1">
+      <div class="lbl"><span class="ms">web</span>stránka banky (WebView)</div>
+      <div class="p11-sk h"></div>
+      <div class="p11-sk" style="width:85%"></div>
+      <div class="p11-sk in"></div>
+      <div class="p11-sk in"></div>
+      <div class="p11-sk bt"></div>
+      <div class="p11-sk" style="width:40%;margin:18px auto 0"></div>
+    </div>
+  </div></div><div class="cap"><b>Přihlášení</b>Titulek z kódu „Připojit účet Spořitelny (sandbox)“, slovo sandbox je na druhém řádku. Vpravo „Zavřít“. Pruh se zámkem je nový text.</div></div>
+
+  <div class="shot"><div class="phone"><div class="scr">
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="h1">Nastavení</div>
+      <div class="grp">Účet České spořitelny</div>
+      <div class="list">
+        <div class="set"><span class="ms">account_balance</span><div class="tt"><b>Připojeno (sandbox)</b><span>Zůstatek, výdaje a platby jdou přes API Spořitelny.</span></div><span class="v">…&nbsp;4821</span></div>
+        <div class="set"><span class="ms">link_off</span><div class="tt"><b>Odpojit účet</b></div></div>
+      </div>
+      <div class="grp">Brýle</div>
+      <div class="list">
+        <div class="set"><span class="ms">eyeglasses</span><div class="tt"><b>Ray-Ban Meta</b><span>Připojeno · kamera povolena</span></div></div>
+      </div>
+    </div>
+    <div class="p11-snack"><span class="ms">check_circle</span>Účet Spořitelny připojen (sandbox)</div>
+    <div class="nav">
+      <div><span class="ni"><span class="ms">home</span></span>Domů</div>
+      <div><span class="ni"><span class="ms">history</span></span>Aktivita</div>
+      <div class="on"><span class="ni"><span class="ms">settings</span></span>Nastavení</div>
+    </div>
+  </div></div><div class="cap"><b>Připojeno</b>Po přihlášení se WebView zavře a dole se na 4&nbsp;s ukáže potvrzení. Ve skupině účtu je jen „…&nbsp;4821“, žádný zůstatek.</div></div>
+</div>
+</section>
+
+<!-- ============ 3. GEORGE ============ -->
+<section>
+<h2>Potvrďte platbu v Georgi (sandbox)</h2>
+<p class="desc">Stav <code>AwaitingBankSignature</code>: platí-li se přes API Spořitelny, banka chce podpis v Georgi. Iris řekne „Potvrďte prosím platbu v Georgi.“ a ukáže podpisovou stránku banky. V demu je platba přes API vypnutá, tato obrazovka je pro sandbox.</p>
+<div class="grid">
+  <div class="shot"><div class="phone"><div class="scr">
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="hdr"><div class="brand"><svg class="sym"><use href="#roh"/></svg><span class="bw">iris</span></div><div class="av">M</div></div>
+      <div class="greet">Dobrý den, Marie</div>
+      <div class="gsub">Tento měsíc Iris zastavila <b>3&nbsp;platby</b>.</div>
+      <div class="ic glow">
+        <div class="ic-top"><span class="stt"><i class="dot amber"></i>Čekám na banku</span><span class="dev"><span class="ms">eyeglasses</span>Ray-Ban Meta</span></div>
+        <div class="ic-title">Potvrďte platbu v Georgi</div>
+        <div class="ic-amt">1&nbsp;249&nbsp;Kč</div>
+        <div class="ic-to"><span class="ico dk"><span class="ms">smartphone</span></span><div class="tt"><b>O2</b><span>účet …&nbsp;7890</span></div></div>
+        <div class="ic-heard">„Potvrďte prosím platbu v Georgi.“</div>
+      </div>
+    </div>
+    <div class="nav">
+      <div class="on"><span class="ni"><span class="ms">home</span></span>Domů</div>
+      <div><span class="ni"><span class="ms">history</span></span>Aktivita</div>
+      <div><span class="ni"><span class="ms">settings</span></span>Nastavení</div>
+    </div>
+  </div></div><div class="cap"><b>Karta Iris · čekám na banku</b>Jantarová tečka (čeká se, nic se nestalo). Pod kartou se otevře podpisová stránka banky.</div></div>
+
+  <div class="shot"><div class="phone"><div class="scr" style="display:flex;flex-direction:column">
+    <div class="sb" style="background:var(--surface)"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="p11-wvhead">
+      <div class="topbar"><div class="tt"><b>Potvrďte platbu v Georgi</b><span>sandbox</span></div></div>
+      <div class="p11-sum"><b>1&nbsp;249&nbsp;Kč</b><span>O2 · účet …&nbsp;7890</span></div>
+    </div>
+    <div class="p11-wv" style="flex:1">
+      <div class="lbl"><span class="ms">web</span>podpis platby u banky (WebView)</div>
+      <div class="p11-sk h" style="width:50%"></div>
+      <div class="p11-sk" style="width:90%"></div>
+      <div class="p11-sk" style="width:70%"></div>
+      <div class="p11-sk bt"></div>
+    </div>
+    <div class="p11-signfoot">
+      <div class="p11-wait"><span class="ms">hourglass_top</span>Až platbu potvrdíte, aplikace to pozná sama.</div>
+      <div class="btns" style="margin-top:14px"><div class="btn sec2 sm">Zrušit platbu</div></div>
+    </div>
+  </div></div><div class="cap"><b>Podpis v Georgi</b>Nahoře co se podepisuje (částka, příjemce, jen poslední čtyři číslice), dole jediná akce „Zrušit platbu“. Po podpisu Iris řekne „Zaplaceno. Najdete to v Georgi.“</div></div>
+</div>
+</section>
+
+<!-- ============ 4. SKRYTÝ OVLADAČ ============ -->
+<section>
+<h2>Skrytý ovladač dema</h2>
+<p class="desc">Pojistka pro pódium, když nerozumí rozpoznávání řeči. <code>DemoControls</code> nemá žádné viditelné UI a tak to zůstane. Obrázek ukazuje, kde jsou neviditelné zóny.</p>
+<div class="grid">
+  <div class="shot wide" style="width:720px"><div class="p11-demo">
+    <div class="phone"><div class="scr">
+      <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+      <div class="body">
+        <div class="hdr"><div class="brand"><svg class="sym"><use href="#roh"/></svg><span class="bw">iris</span></div><div class="av">M</div></div>
+        <div class="greet">Dobrý den, Marie</div>
+        <div class="gsub">Tento měsíc Iris zastavila <b>3&nbsp;platby</b>.</div>
+        <div class="ic glow">
+          <div class="ic-top"><span class="stt"><i class="dot"></i>Připravená</span><span class="dev"><span class="ms">eyeglasses</span>Ray-Ban Meta</span></div>
+          <div class="ic-title">Ťukněte na brýle a podívejte se na platbu.</div>
+          <div class="b1"><span class="ms">photo_camera</span>Podívat se</div>
+        </div>
+        <div class="sec">Poslední aktivita<span class="all">Vše</span></div>
+        <div class="list">
+          <div class="it"><span class="ico"><span class="ms">smartphone</span></span><div class="tt"><b>O2</b><span>Ověřeno podle historie</span></div><div class="am"><b>−1&nbsp;249&nbsp;Kč</b><span class="st ok">Zaplaceno</span></div></div>
+        </div>
+      </div>
+      <div class="nav">
+        <div class="on"><span class="ni"><span class="ms">home</span></span>Domů</div>
+        <div><span class="ni"><span class="ms">history</span></span>Aktivita</div>
+        <div><span class="ni"><span class="ms">settings</span></span>Nastavení</div>
+      </div>
+      <!-- zóny -->
+      <div class="p11-hz" style="left:0;top:0;width:88px;height:88px;border-radius:42px 4px 4px 4px"></div><span class="p11-mk" style="left:96px;top:10px">1</span>
+      <div class="p11-hz" style="right:0;top:0;width:88px;height:88px;border-radius:4px 42px 4px 4px"></div><span class="p11-mk" style="right:96px;top:10px">2</span>
+      <div class="p11-hz" style="left:14px;top:96px;width:240px;height:48px"></div><span class="p11-mk" style="left:262px;top:109px">3</span>
+    </div>
+    <span class="p11-vol" style="top:168px;height:46px"></span><span class="p11-vol" style="top:222px;height:46px"></span>
+    <span class="p11-mk" style="right:-34px;top:180px">4</span><span class="p11-mk" style="right:-34px;top:234px">5</span>
+    </div>
+    <div class="p11-legend"><div class="card">
+      <div class="r"><span class="p11-mk">1</span><div><b>Levý horní roh, 88&nbsp;dp</b><span>Dlouhý stisk = Ano</span></div></div>
+      <div class="r"><span class="p11-mk">2</span><div><b>Pravý horní roh, 88&nbsp;dp</b><span>Dlouhý stisk = Ne</span></div></div>
+      <div class="r"><span class="p11-mk">3</span><div><b>Pozdrav „Dobrý den, Marie“</b><span>Dvojité ťuknutí = spustit, jako ťuknutí na brýle. Dnes je na titulku „Druhé oči“; nápis „iris“ leží uvnitř zóny 1, proto navrhujeme přesun na pozdrav.</span></div></div>
+      <div class="r"><span class="p11-mk">4</span><div><b>Hlasitost +</b><span>Ano, jen v demo režimu</span></div></div>
+      <div class="r"><span class="p11-mk">5</span><div><b>Hlasitost −</b><span>Ne, jen v demo režimu</span></div></div>
+    </div></div>
+  </div></div>
+</div>
+<div class="note" style="margin-top:24px">Žádný indikátor demo režimu na telefonu nepřidáváme: telefon může být vidět na kameře a porota má vidět skutečnou aplikaci. Demo režim je poznat jen podle titulků na projektoru (<code>DemoScreen</code>).</div>
+</section>
+
+<!-- ============ 5. KONCEPT ============ -->
+<section>
+<h2>Koncept: Iris v bankovní aplikaci</h2>
+<p class="desc"><code>BankConcept</code> jen přebarvený do Iris: grafitová hlavička místo modré, štítek KONCEPT zůstává vždy nahoře (jantarový, protože varuje), žádné logo, barvy ani písmo banky. „Strážce plateb“ se v konceptu jmenuje Iris. Zůstatek tu je, protože ukazujeme bankovní aplikaci, ne Iris.</p>
+<div class="grid">
+  <!-- Přehled -->
+  <div class="shot"><div class="phone"><div class="scr">
+    <div class="p11-chead">
+      <div class="sb w"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+      <div class="p11-kon">KONCEPT – není aplikace České spořitelny</div>
+      <div class="p11-crow"><span class="ms">arrow_back</span>Iris<span class="sp"></span><small>Koncept integrace (např. do George)</small></div>
+    </div>
+    <div class="body">
+      <div class="p11-ch">Dobrý den, Marie</div>
+      <div class="p11-acct"><span>Osobní účet</span><b>48&nbsp;210&nbsp;Kč</b><span>demo data</span></div>
+      <div class="p11-guard"><span class="ico"><span class="ms">shield</span></span><div class="tt"><b>Iris</b><span>Tento měsíc zastavila 2 podezřelé platby.</span></div><span class="ms chev">chevron_right</span></div>
+      <div class="p11-tiles">
+        <div><span class="ico"><span class="ms">payments</span></span>Platba</div>
+        <div><span class="ico"><span class="ms">shield</span></span>Iris</div>
+        <div><span class="ico"><span class="ms">eyeglasses</span></span>Brýle a sluchátka</div>
+      </div>
+      <div class="sec" style="margin-top:24px">Poslední pohyby</div>
+      <div class="list">
+        <div class="it"><div class="tt"><b>O2</b><span>26. 11. · Telefon</span></div><div class="am"><b>−1&nbsp;249&nbsp;Kč</b></div></div>
+        <div class="it"><div class="tt"><b>Potraviny U Lípy</b><span>25. 11. · Jídlo</span></div><div class="am"><b>−612&nbsp;Kč</b></div></div>
+      </div>
+    </div>
+    <div class="nav">
+      <div class="on"><span class="ni"><span class="ms">home</span></span>Přehled</div>
+      <div><span class="ni"><span class="ms">shield</span></span>Iris</div>
+      <div><span class="ni"><span class="ms">settings</span></span>Nastavení</div>
+    </div>
+  </div></div><div class="cap"><b>Koncept · Přehled</b>Karta účtu je bílá, karta Iris jantarová, když tento měsíc něco zastavila (jinak bílá s textem „Tento měsíc nebylo třeba nic zastavit.“).</div></div>
+
+  <!-- Iris -->
+  <div class="shot"><div class="phone"><div class="scr">
+    <div class="p11-chead">
+      <div class="sb w"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+      <div class="p11-kon">KONCEPT – není aplikace České spořitelny</div>
+      <div class="p11-crow"><span class="ms">arrow_back</span>Iris<span class="sp"></span><small>Koncept integrace (např. do George)</small></div>
+    </div>
+    <div class="body">
+      <div class="p11-ch">Aktivita Iris</div>
+      <p class="p11-desc">Platby, které Iris zastavila nebo u kterých upozornila. Rozhodnutí je vždy na vás.</p>
+      <div class="list">
+        <div class="it"><span class="ico red"><span class="ms">block</span></span><div class="tt"><b>Parkování Praha</b><span>27. 11. 9:12 · účet …&nbsp;2233</span></div><div class="am"><b>80&nbsp;Kč</b><span class="st bad">Zastaveno</span></div></div>
+        <div class="why" style="border-top:1px solid var(--line)"><div class="r"><span class="ms">info</span><span>Proč: Účet nahlásili jiní klienti a vy jste mu nikdy neplatila.</span></div></div>
+        <div class="btns row" style="margin:0;padding:2px 16px 16px"><div class="btn danger sm">Nahlásit podvod</div><div class="btn sec2 sm">Zavřít</div></div>
+      </div>
+      <div class="list" style="margin-top:10px">
+        <div class="it"><span class="ico amber"><span class="ms">trending_up</span></span><div class="tt"><b>Energie Praha</b><span>24. 11. 18:03</span></div><div class="am"><b>12&nbsp;000&nbsp;Kč</b><span class="st warn">Neobvyklá částka</span></div></div>
+      </div>
+    </div>
+    <div class="nav">
+      <div><span class="ni"><span class="ms">home</span></span>Přehled</div>
+      <div class="on"><span class="ni"><span class="ms">shield</span></span>Iris</div>
+      <div><span class="ni"><span class="ms">settings</span></span>Nastavení</div>
+    </div>
+  </div></div><div class="cap"><b>Koncept · Aktivita Iris</b>Seznam jako v Aktivitě Iris. Detail (v kódu dialog) je tu rozbalený přímo v řádku: důvod a „Nahlásit podvod“ (červené, protože jde o podvod). Po nahlášení „Účet je nahlášený bance. Děkujeme.“</div></div>
+
+  <!-- Nastavení -->
+  <div class="shot"><div class="phone long"><div class="scr">
+    <div class="p11-chead">
+      <div class="sb w"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+      <div class="p11-kon">KONCEPT – není aplikace České spořitelny</div>
+      <div class="p11-crow"><span class="ms">arrow_back</span>Iris<span class="sp"></span><small>Koncept integrace (např. do George)</small></div>
+    </div>
+    <div class="body">
+      <div class="p11-crumb">Nastavení › Brýle a sluchátka</div>
+      <div class="p11-ch">Iris</div>
+      <div class="p11-card"><div class="p11-row"><span class="ico dk"><svg class="sym inv" style="width:18px;height:18px"><use href="#roh"/></svg></span><div class="tt"><b>Iris</b><span>Ověří příjemce dřív, než zaplatíte, a řekne vám to do ucha.</span></div><span class="tg on"></span></div></div>
+      <div class="p11-card"><b>Připojené zařízení</b><div class="p11-row"><span class="ico"><span class="ms">eyeglasses</span></span><div class="tt"><b>Ray-Ban Meta</b><span>Připojeno</span></div></div></div>
+      <div class="p11-card"><b>Platby hlasem bez otisku</b><div class="seg"><span class="on">Vždy otisk</span><span>200&nbsp;Kč</span><span>500&nbsp;Kč</span><span>1&nbsp;000&nbsp;Kč</span></div><div style="font-size:var(--f12);color:var(--mut);margin-top:10px;line-height:1.45">Jen známým příjemcům. Nahlášené, nové a neobvyklé platby vždy s otiskem prstu.</div></div>
+      <div class="p11-card"><b>Blízká osoba</b><div class="p11-row"><div class="tt"><b style="font-weight:400">Lenka · +420 603 412 908</b><span>Rodinný dohled – upozornit, když Iris zastaví platbu</span></div><span class="tg on"></span></div></div>
+      <div class="p11-card"><b>Jak to funguje</b>
+        <div class="p11-step"><i>1</i>Ťukněte na brýle a podívejte se na QR kód, fakturu nebo dopis – nebo se zeptejte.</div>
+        <div class="p11-step"><i>2</i>Iris ověří příjemce podle vaší historie a seznamu nahlášených účtů.</div>
+        <div class="p11-step"><i>3</i>Platbu potvrdíte hlasem a otiskem prstu v telefonu.</div>
+      </div>
+    </div>
+    <div class="nav">
+      <div><span class="ni"><span class="ms">home</span></span>Přehled</div>
+      <div><span class="ni"><span class="ms">shield</span></span>Iris</div>
+      <div class="on"><span class="ni"><span class="ms">settings</span></span>Nastavení</div>
+    </div>
+  </div></div><div class="cap"><b>Koncept · Nastavení › Brýle a sluchátka</b>Iris jako jedna položka bankovního nastavení: hlavní přepínač, zařízení, limit hlasem, rodinný dohled a tři kroky „Jak to funguje“.</div></div>
+</div>
+</section>
+
+<!-- ============ 6. STATISTIKA ============ -->
+<section>
+<h2>Statistika zkoušek</h2>
+<p class="desc">Nástroj týmu pro zkoušky (Nastavení → Pro vývojáře). Čísla jsou z měření na Pixelu 10 s Ray-Ban Meta. Barvy: ≥&nbsp;90&nbsp;% limetka, 70–89&nbsp;% jantar, pod 70&nbsp;% jantar se slovem „pod cílem“. Červená tu není, nejde o podvod.</p>
+<div class="grid">
+  <div class="shot"><div class="phone long"><div class="scr">
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="topbar"><span class="ms">arrow_back</span><span class="sp"></span><span class="ms">ios_share</span></div>
+      <div class="h1" style="margin-top:6px">Statistika zkoušek</div>
+      <div class="sum glow p11-sum2">
+        <div class="lbl">Dnes · 20 pokusů</div>
+        <div class="row">
+          <div><div class="n ok">90&nbsp;%</div><div class="d">Úspěšnost · 18/20</div></div>
+          <div><div class="n mid">75&nbsp;%</div><div class="d">Bez zásahu · 15/20</div></div>
+        </div>
+        <div class="foot">Bez zásahu = hlasem, bez „nerozuměla jsem“ a bez tlačítek.</div>
+      </div>
+
+      <div class="grp">Latence</div>
+      <div class="list p11-lat">
+        <div class="r"><div class="lb"><span>Ťuknutí → otázka / odpověď</span><b>medián 4,6 s · 90 % do 6,9 s</b></div>
+          <div class="p11-bar"><span class="rng" style="width:86%"></span><span class="med" style="left:57.5%"></span><span class="tgt" style="left:62.5%"></span></div></div>
+        <div class="r"><div class="lb"><span>Fotka z brýlí</span><b>medián 1,4 s · 90 % do 4,1 s</b></div>
+          <div class="p11-bar"><span class="rng" style="width:51%"></span><span class="med" style="left:17.5%"></span></div></div>
+        <div class="r"><div class="lb"><span>Ťuknutí → první slovo</span><b>medián 1,3 s · 90 % do 1,6 s</b></div>
+          <div class="p11-bar"><span class="rng" style="width:20%"></span><span class="med" style="left:16%"></span></div>
+          <div class="p11-axis"><span>0 s</span><span>2</span><span>4</span><span>6</span><span>8 s</span></div></div>
+        <div class="r"><div class="lb inl"><span>Nejhorší ticho</span><b class="p11-amb">3,2 s</b></div></div>
+      </div>
+
+      <div class="grp">Podle scénáře</div>
+      <div class="list kv">
+        <div class="r"><span>Platba</span><b>9/10</b></div>
+        <div class="r"><span>Varování</span><b>5/5</b></div>
+        <div class="r"><span>Otázka na banku</span><b>4/5</b></div>
+        <div class="r"><span>Jiné</span><b>–</b></div>
+      </div>
+      <div class="btns"><div class="btn sec2 sm"><span class="ms">ios_share</span>Sdílet souhrn</div></div>
+
+      <div class="grp">Posledních 20 pokusů</div>
+      <div class="list p11-att">
+        <div class="it"><div class="tt"><b>Platba · 27.&nbsp;11.&nbsp;18:42</b><span>otázka 3,9 s · fotka 1,2 s</span></div><span class="badge ok">Úspěch</span></div>
+        <div class="it"><div class="tt"><b>Varování · 27.&nbsp;11.&nbsp;18:40</b><span>otázka 4,4 s · fotka 1,6 s</span></div><span class="badge ok">Úspěch</span></div>
+        <div class="it"><div class="tt"><b>Otázka na banku · 27.&nbsp;11.&nbsp;18:37</b><span>otázka 3,1 s · nerozuměla 1×</span></div><span class="badge neutral">Úspěch se zásahem</span></div>
+        <div class="it"><div class="tt"><b>Platba · 27.&nbsp;11.&nbsp;18:31</b><span>fotka 4,5 s · nerozuměla 2×</span></div><span class="badge amber">Neúspěch</span></div>
+        <div class="it"><div class="tt"><b>Platba · 27.&nbsp;11.&nbsp;18:30</b><span>–</span></div><span class="badge out">Přerušeno</span></div>
+      </div>
+      <div class="btn link" style="color:var(--mut)">Vynulovat statistiku</div>
+    </div>
+  </div></div><div class="cap"><b>Statistika · po zkouškách</b>Nahoře tmavé shrnutí s kruhy (jako v Aktivitě), latence s mediánem (svislá čárka), rozsahem do 90.&nbsp;percentilu a čárkovaným cílem 5&nbsp;s pro otázku. Sdílet je i v hlavičce.</div></div>
+
+  <div class="shot"><div class="phone"><div class="scr">
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="topbar"><span class="ms">arrow_back</span><span class="sp"></span></div>
+      <div class="h1" style="margin-top:6px">Statistika zkoušek</div>
+      <div class="empty" style="padding-top:90px"><div class="emb neutral"><span class="ms">monitoring</span></div>Zatím žádné pokusy. Každá interakce (ťuknutí, otázka na banku) se započítá automaticky.</div>
+    </div>
+  </div></div><div class="cap"><b>Statistika · prázdná</b>Po „Vynulovat statistiku“ nebo před první zkouškou.</div></div>
+</div>
+</section>
+
+<div class="doc-foot">Iris by Česká spořitelna · design pro hackathon · 27. 11. 2026</div>
+</body></html>

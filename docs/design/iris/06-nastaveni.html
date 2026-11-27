@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Iris · Nastavení, oznámení a brýle</title>
+<link rel="stylesheet" href="iris.css">
+<style>
+  /* --- Nastavení --- */
+  .p06-blk { padding:14px 16px; }
+  .p06-blk + .set, .set + .p06-blk, .p06-blk + .p06-blk { border-top:1px solid var(--line); }
+  .p06-lbl { font-size:var(--f13); font-weight:500; margin-bottom:10px; }
+  .p06-hint { font-size:var(--f12); color:var(--mut); line-height:1.45; margin-top:10px; }
+  .p06-foot { font-size:var(--f12); color:var(--mut); line-height:1.5; text-align:center; margin:32px 8px 16px; }
+  .p06-top { margin-top:8px !important; }
+  .set .p06-radio { font-size:21px; color:var(--mut); }
+  .set .p06-radio.on { color:var(--ink); font-variation-settings:'FILL' 1,'wght' 300,'GRAD' 0,'opsz' 24; }
+  .set .tt b.p06-wrap { white-space:normal; }
+  .p06-slow { color:var(--amber); font-weight:500; }
+  .p06-btn2 { height:auto; padding:11px 18px; flex-direction:column; gap:1px; }
+  .p06-btn2 small { font-size:var(--f12); font-weight:400; opacity:.72; white-space:normal; text-align:center; }
+  .p06-field-on { border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
+  .p06-field-on div::after { content:''; display:inline-block; width:1.5px; height:17px; background:var(--ink); margin-left:1px; vertical-align:-3px; }
+  .p06-preview { display:flex; gap:12px; align-items:flex-start; }
+  .p06-preview .p06-n-ic { margin-top:1px; }
+  .p06-preview p { margin:0; font-size:calc(13.5px * var(--k,1)); line-height:1.45; }
+  .p06-preview p b { display:block; font-weight:500; margin-bottom:2px; }
+  .p06-intro { font-size:var(--f14); color:var(--mut); line-height:1.5; margin:8px 0 20px; }
+  /* --- Systémová oznámení (Android, ne Iris UI) --- */
+  .p06-n-ic { width:24px; height:24px; border-radius:50%; background:#0F1113; display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    --roh-body:#C6FF1A; --roh-corner:transparent; }
+  .p06-n-ic .sym { width:13px; height:13px; }
+  .p06-shade { background:linear-gradient(180deg,#2A2E34 0%,#1B1E22 100%); color:#fff; }
+  .p06-sh-head { padding:14px 24px 0; display:flex; align-items:baseline; gap:12px; }
+  .p06-clock { font-size:34px; font-weight:400; letter-spacing:-.02em; }
+  .p06-date { font-size:13px; color:#C9CED6; }
+  .p06-tiles { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:18px 16px 0; }
+  .p06-tile { height:60px; border-radius:20px; background:#3A3F46; display:flex; align-items:center; gap:10px; padding:0 14px; }
+  .p06-tile .ms { font-size:20px; }
+  .p06-tile b { display:block; font-size:13px; font-weight:500; }
+  .p06-tile span:not(.ms) { display:block; font-size:11.5px; color:#C9CED6; }
+  .p06-tile.on { background:#DCE1E8; color:#0F1113; }
+  .p06-tile.on span:not(.ms) { color:#4A515B; }
+  .p06-bright { margin:10px 16px 0; height:40px; border-radius:20px; background:#3A3F46; position:relative; overflow:hidden; }
+  .p06-bright::before { content:''; position:absolute; left:0; top:0; bottom:0; width:62%; background:#DCE1E8; border-radius:20px; }
+  .p06-bright .ms { position:absolute; left:14px; top:10px; color:#0F1113; font-size:20px; }
+  .p06-notif { margin:18px 12px 0; background:#fff; color:#0F1113; border-radius:24px; padding:14px 16px 12px; }
+  .p06-notif + .p06-notif { margin-top:3px; border-radius:8px 8px 24px 24px; }
+  .p06-n-h { display:flex; align-items:center; gap:8px; font-size:12px; color:#4A515B; }
+  .p06-n-h .sp { flex:1; }
+  .p06-n-h > .ms { font-size:18px; color:#4A515B; }
+  .p06-n-title { font-size:14.5px; font-weight:500; margin-top:8px; padding-left:32px; }
+  .p06-n-text { font-size:13.5px; color:#3A4049; line-height:1.42; margin-top:2px; padding-left:32px; }
+  .p06-n-acts { display:flex; gap:20px; margin-top:12px; padding-left:32px; font-size:13.5px; font-weight:500; }
+  .p06-sh-foot { display:flex; justify-content:space-between; padding:16px 24px; font-size:13px; font-weight:500; color:#DCE1E8; }
+  .p06-sh-low { margin:3px 12px 0; background:rgba(255,255,255,.9); color:#0F1113; border-radius:8px 8px 24px 24px; padding:12px 16px; display:flex; gap:8px; align-items:center; font-size:12.5px; }
+  .p06-sh-low b { font-weight:500; }
+  .p06-sh-low span { color:#4A515B; }
+  /* zamčený telefon – celá obrazovka + systémový otisk */
+  .p06-fs { height:100%; }
+  .p06-fs-lock { position:absolute; top:44px; left:0; right:0; text-align:center; }
+  .p06-fs-lock .ms { font-size:18px; color:#C9CED6; }
+  .p06-fs .emb .ms { font-size:32px; }
+  .p06-fs-amt { font-size:var(--f34); font-weight:var(--w-head); letter-spacing:-.035em; line-height:1; margin-top:4px; }
+  .p06-fs .sub { margin-top:10px; }
+  .p06-fs .badge.ok { background:rgba(255,255,255,.08); margin-top:14px; }
+  .p06-bio { position:absolute; left:8px; right:8px; bottom:8px; background:#F3F4F6; color:#1B1E22; border-radius:28px; padding:26px 24px 18px; text-align:center; z-index:3; }
+  .p06-bio-t { font-size:20px; font-weight:400; }
+  .p06-bio-s { font-size:13.5px; color:#3A4049; margin-top:6px; }
+  .p06-bio-d { font-size:12.5px; color:#5C6370; margin-top:10px; line-height:1.45; text-align:left; }
+  .p06-bio-fp { width:56px; height:56px; border-radius:50%; margin:22px auto 8px; display:flex; align-items:center; justify-content:center; border:1.5px solid #3A4049; }
+  .p06-bio-fp .ms { font-size:32px; }
+  .p06-bio-h { font-size:12.5px; color:#3A4049; }
+  .p06-bio-n { text-align:left; font-size:14px; font-weight:500; margin-top:18px; color:#1B1E22; }
+  /* zamčený telefon Lenky */
+  .p06-lock { background:
+      radial-gradient(circle at 20% 110%, rgba(120,140,170,.55) 0, rgba(120,140,170,0) 60%),
+      linear-gradient(165deg,#46525F 0%,#252B33 55%,#171A1F 100%); color:#fff; }
+  .p06-lk-clock { text-align:center; font-size:76px; font-weight:300; letter-spacing:-.03em; margin-top:40px; line-height:1; }
+  .p06-lk-date { text-align:center; font-size:14px; color:#DCE1E8; margin-top:10px; }
+  .p06-lnotif { margin:44px 12px 0; background:rgba(255,255,255,.94); color:#0F1113; border-radius:24px; padding:14px 16px 12px; }
+  .p06-lk-bottom { position:absolute; left:0; right:0; bottom:28px; display:flex; justify-content:space-between; align-items:center; padding:0 34px; }
+  .p06-lk-bottom > span { width:48px; height:48px; border-radius:50%; background:rgba(255,255,255,.14); display:flex; align-items:center; justify-content:center; }
+  .p06-lk-bottom .ms { font-size:22px; color:#fff; }
+  .p06-lk-fp { position:absolute; left:0; right:0; bottom:110px; text-align:center; }
+  .p06-lk-fp .ms { font-size:34px; color:rgba(255,255,255,.7); }
+  /* aplikace Zprávy (připravená SMS) */
+  .p06-sms { background:#fff; }
+  .p06-sms-top { display:flex; align-items:center; gap:12px; padding:6px 16px 12px; border-bottom:1px solid #E6E8EB; }
+  .p06-sms-top > .ms { font-size:22px; color:#3A4049; }
+  .p06-sms-av { width:36px; height:36px; border-radius:50%; background:#DCE1E8; display:flex; align-items:center; justify-content:center; font-weight:500; font-size:14px; }
+  .p06-sms-top .tt b { font-size:15px; } .p06-sms-top .tt span { font-size:12px; }
+  .p06-sms-mid { position:absolute; top:150px; left:0; right:0; text-align:center; font-size:12.5px; color:#5C6370; }
+  .p06-sms-mid .p06-sms-av { width:64px; height:64px; font-size:24px; margin:0 auto 12px; }
+  .p06-sms-mid b { display:block; font-size:17px; font-weight:500; color:#0F1113; }
+  .p06-sms-bar { position:absolute; left:12px; right:12px; bottom:22px; display:flex; gap:8px; align-items:flex-end; }
+  .p06-sms-field { flex:1; background:#F1F2F4; border-radius:22px; padding:12px 16px; font-size:14px; line-height:1.45; color:#0F1113; }
+  .p06-sms-send { width:44px; height:44px; border-radius:50%; background:#0F1113; color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .p06-sms-send .ms { font-size:20px; }
+  /* bannery brýlí */
+  .p06-bnr { background:var(--bg); border-radius:12px; padding:16px; font-family:'Geist',system-ui,sans-serif; font-size:14px; line-height:1.4; font-feature-settings:'tnum'; }
+  .p06-bnr .banner .tt > div:first-child { color:var(--ink); }
+  .p06-bnr .banner .tt > span, .scr .banner .tt > span { margin-top:6px; }
+  .p06-chan { width:100%; border-collapse:collapse; font-size:13.5px; margin-top:6px; }
+  .p06-chan td, .p06-chan th { text-align:left; padding:7px 14px 7px 0; border-top:1px solid #E6E8EB; vertical-align:top; }
+  .p06-chan th { font-weight:500; color:#5C6370; border-top:0; font-size:12.5px; }
+</style>
+</head>
+<body class="doc">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="roh" viewBox="0 0 40 40"><clipPath id="roh-c"><path d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0Z"/></clipPath><g clip-path="url(#roh-c)"><path fill-rule="evenodd" style="fill:var(--roh-body,#0F1113)" d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0ZM27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0ZM21.95 0A18.05 18.05 0 1 0 58.05 0A18.05 18.05 0 1 0 21.95 0ZM20.05 0A19.95 19.95 0 1 0 59.95 0A19.95 19.95 0 1 0 20.05 0ZM15.45 0A24.55 24.55 0 1 0 64.55 0A24.55 24.55 0 1 0 15.45 0ZM13.55 0A26.45 26.45 0 1 0 66.45 0A26.45 26.45 0 1 0 13.55 0ZM8.95 0A31.05 31.05 0 1 0 71.05 0A31.05 31.05 0 1 0 8.95 0ZM7.05 0A32.95 32.95 0 1 0 72.95 0A32.95 32.95 0 1 0 7.05 0Z"/><path style="fill:var(--roh-corner,#C6FF1A)" d="M27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0Z"/></g></symbol></svg>
+<header class="doc-top"><a href="index.html" class="brand"><svg class="sym" style="width:22px;height:22px"><use href="#roh"/></svg><span class="bw">iris</span><span style="font-size:12px;color:#5C6370;margin-left:8px;letter-spacing:0">design</span></a><nav><a href="index.html">Přehled</a><a href="01-znacka.html">Značka</a><a href="02-tok-platby.html">Tok platby</a><a href="03-projektor.html">Projektor</a><a href="04-slidy.html">Slidy</a><a href="05-aktivita.html">Aktivita</a><a href="06-nastaveni.html" class="on">Nastavení</a><a href="07-nove-stavy.html">Nové stavy</a><a href="08-pruvodce.html">Průvodce</a><a href="09-pristupnost.html">Přístupnost</a><a href="10-tiskoviny.html">Tiskoviny</a><a href="11-drobnosti.html">Drobnosti</a></nav></header>
+
+<div class="doc-hero"><h1>Nastavení, oznámení a brýle</h1><p>Celé Nastavení ze <code>SettingsScreen.kt</code> ve vzhledu Iris, systémová oznámení (trvalé „Iris je připravená“, otisk přes zamčenou obrazovku, upozornění pro blízkou osobu) a banner problému s brýlemi ve všech sedmi variantách <code>GlassesIssue</code>. Texty jsou z kódu, jen přejmenované na Iris. Uživatelka Marie, blízká osoba Lenka, účet vždy jen „…&nbsp;4821“.</p></div>
+
+<!-- ============ 1. NASTAVENÍ ============ -->
+<section>
+<h2>Nastavení</h2>
+<p class="desc">Skupiny jdou ve stejném pořadí jako v kódu. Každá skupina je jedna bílá karta, řádek má ikonu, název, případně jednu větu vysvětlení a vpravo přepínač, hodnotu nebo šipku. Limit plateb hlasem je segmentový přepínač <code>.seg</code>. „Pro vývojáře“ je až pod patičkou a ve výchozím stavu sbalené, aby se na pódiu nedalo omylem nic přepnout.</p>
+<div class="grid">
+
+  <!-- A: připojeno, Pro vývojáře sbalené -->
+  <div class="shot"><div class="phone long"><div class="scr">
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="h1">Nastavení</div>
+      <div class="list"><div class="prof"><div class="av">M</div><div class="tt"><b>Marie</b><span>Oslovení: „zaplatila jste“</span></div><span class="ms chev">chevron_right</span></div></div>
+
+      <div class="grp">Blízká osoba a rodinný dohled</div>
+      <div class="list">
+        <div class="set"><span class="ms">person</span><div class="tt"><b>Lenka</b><span>Volat: Lence · +420 603 412 908</span></div><span class="v"><span class="ms">chevron_right</span></span></div>
+        <div class="set"><span class="ms">notifications_active</span><div class="tt"><b>Upozornit blízkou osobu</b><span>Když Iris zastaví podezřelou platbu, Lenka dostane upozornění.</span></div><span class="tg on"></span></div>
+      </div>
+
+      <div class="grp">Platby hlasem</div>
+      <div class="list p06-blk">
+        <div class="p06-lbl">Platby hlasem bez otisku do:</div>
+        <div class="seg"><span class="on">Vždy otisk</span><span>200&nbsp;Kč</span><span>500&nbsp;Kč</span><span>1&nbsp;000&nbsp;Kč</span></div>
+        <div class="p06-hint">Jen známým příjemcům. Nahlášené, nové a neobvyklé platby vždy s otiskem prstu. (Funkce se zapne v příští verzi.)</div>
+      </div>
+
+      <div class="grp">Na pozadí</div>
+      <div class="list"><div class="set"><span class="ms">screen_lock_portrait</span><div class="tt"><b class="p06-wrap">Fungovat i se zhasnutým telefonem</b><span>Běží. Ťuknutí na brýle funguje i s telefonem v kapse.</span></div><span class="tg on"></span></div></div>
+
+      <div class="grp">Přístupnost</div>
+      <div class="list">
+        <div class="set"><span class="ms">record_voice_over</span><div class="tt"><b>Pomalejší řeč</b></div><span class="tg on"></span></div>
+        <div class="set"><span class="ms">text_increase</span><div class="tt"><b>Velké písmo</b></div><span class="tg"></span></div>
+        <div class="set"><span class="ms">contrast</span><div class="tt"><b>Vysoký kontrast</b></div><span class="tg"></span></div>
+        <div class="set"><span class="ms">vibration</span><div class="tt"><b>Vibrace při varování</b><span>Výrazné vibrace, když Iris zastaví platbu.</span></div><span class="tg on"></span></div>
+      </div>
+
+      <div class="grp">Koncept: Iris v bankovní aplikaci</div>
+      <div class="list"><div class="set"><span class="ms">dashboard</span><div class="tt"><b>Otevřít koncept</b><span>Ukázka, jak by Iris žila jako funkce bankovní aplikace (např. George). Jen koncept.</span></div><span class="badge neutral">KONCEPT</span></div></div>
+
+      <div class="grp">Účet České spořitelny</div>
+      <div class="list">
+        <div class="set"><span class="ms">account_balance</span><div class="tt"><b>Připojeno (sandbox)</b><span>Zůstatek, výdaje a platby jdou přes API Spořitelny.</span></div><span class="v">…&nbsp;4821</span></div>
+        <div class="set"><span class="ms">link_off</span><div class="tt"><b>Odpojit účet</b></div></div>
+      </div>
+
+      <div class="grp">Brýle</div>
+      <div class="list">
+        <div class="p06-blk"><div class="p06-lbl">Zdroj obrazu</div><div class="seg"><span class="on">Skutečné brýle</span><span>Kamera telefonu</span></div></div>
+        <div class="set"><span class="ms">eyeglasses</span><div class="tt"><b>Ray-Ban Meta</b><span>Připojeno · kamera povolena</span></div></div>
+        <div class="set"><span class="ms">link</span><div class="tt"><b>Propojit v Meta AI</b></div><span class="v"><span class="ms">open_in_new</span></span></div>
+        <div class="set"><span class="ms">bluetooth_searching</span><div class="tt"><b>Připojit brýle</b></div><span class="v"><span class="ms">chevron_right</span></span></div>
+      </div>
+
+      <div class="grp">Hlas</div>
+      <div class="list">
+        <div class="set"><span class="ms">graphic_eq</span><div class="tt"><b>Český hlas připraven</b><span>Zvuk: brýle/sluchátka, mikrofon: telefon.</span></div></div>
+        <div class="set"><span class="ms">settings_voice</span><div class="tt"><b>Nastavení rozpoznávání řeči</b></div><span class="v"><span class="ms">open_in_new</span></span></div>
+      </div>
+
+      <div class="p06-foot">Iris – prototyp z hackathonu. Peníze se neposílají naostro, platby jsou demo nebo sandbox banky.</div>
+      <div class="list"><div class="set"><span class="ms">code</span><div class="tt"><b>Pro vývojáře</b></div><span class="v"><span class="ms">expand_more</span></span></div></div>
+    </div>
+    <div class="nav">
+      <div><span class="ni"><span class="ms">home</span></span>Domů</div>
+      <div><span class="ni"><span class="ms">history</span></span>Aktivita</div>
+      <div class="on"><span class="ni"><span class="ms">settings</span></span>Nastavení</div>
+    </div>
+  </div></div><div class="cap"><b>Nastavení · účet připojený, brýle v pořádku</b>Celá obrazovka odshora dolů. Profil je jedna karta s avatarem, blízká osoba vede do podobrazovky. U účtu se ukazuje jen „…&nbsp;4821“, žádný zůstatek. Bez přístupu k API se místo skupiny účtu ukáže věta „V tomto buildu chybí přístup k API Spořitelny – platí demo banka.“</div></div>
+
+  <!-- B: nepřipojeno, brýle nepropojené, Pro vývojáře rozbalené -->
+  <div class="shot"><div class="phone long"><div class="scr">
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="grp p06-top">Účet České spořitelny</div>
+      <div class="list">
+        <div class="set"><span class="ms">add_link</span><div class="tt"><b>Připojit účet Spořitelny</b><span>Teď platí demo banka.</span></div><span class="v"><span class="ms">chevron_right</span></span></div>
+      </div>
+
+      <div class="grp">Brýle</div>
+      <div class="list">
+        <div class="p06-blk"><div class="p06-lbl">Zdroj obrazu</div><div class="seg"><span class="on">Skutečné brýle</span><span>Kamera telefonu</span></div></div>
+        <div class="p06-blk"><div class="banner warn" style="padding:12px 14px"><span class="ms">link_off</span><div class="tt"><div>Brýle zatím nejsou propojené s aplikací. Klepněte na Propojit v Meta AI.</div><span>Do té doby fotím kamerou telefonu.</span></div></div></div>
+        <div class="set"><span class="ms">link</span><div class="tt"><b>Propojit v Meta AI</b></div><span class="v"><span class="ms">open_in_new</span></span></div>
+        <div class="set"><span class="ms">bluetooth_searching</span><div class="tt"><b>Připojit brýle</b></div><span class="v"><span class="ms">chevron_right</span></span></div>
+      </div>
+
+      <div class="grp">Hlas</div>
+      <div class="list">
+        <div class="set"><span class="ms">graphic_eq</span><div class="tt"><b>Český hlas připraven</b><span>Zvuk: brýle/sluchátka, mikrofon: telefon.</span></div></div>
+        <div class="set"><span class="ms">settings_voice</span><div class="tt"><b>Nastavení rozpoznávání řeči</b></div><span class="v"><span class="ms">open_in_new</span></span></div>
+      </div>
+
+      <div class="p06-foot">Iris – prototyp z hackathonu. Peníze se neposílají naostro, platby jsou demo nebo sandbox banky.</div>
+      <div class="list"><div class="set"><span class="ms">code</span><div class="tt"><b>Pro vývojáře</b></div><span class="v"><span class="ms">expand_less</span></span></div></div>
+
+      <div class="list" style="margin-top:10px"><div class="set"><div class="tt"><b>Data účtu</b></div><span class="v">demo data</span></div></div>
+
+      <div class="grp">Zdroj obrazu (vše)</div>
+      <div class="list">
+        <div class="set"><span class="ms p06-radio">radio_button_unchecked</span><div class="tt"><b>Vzorový obrázek</b></div></div>
+        <div class="set"><span class="ms p06-radio">radio_button_unchecked</span><div class="tt"><b>Kamera telefonu</b></div></div>
+        <div class="set"><span class="ms p06-radio">radio_button_unchecked</span><div class="tt"><b>Simulované brýle</b></div></div>
+        <div class="set"><span class="ms p06-radio on">radio_button_checked</span><div class="tt"><b>Skutečné brýle</b></div></div>
+      </div>
+
+      <div class="grp">Scénář (vzorový obrázek a simulované brýle)</div>
+      <div class="list">
+        <div class="set"><span class="ms p06-radio on">radio_button_checked</span><div class="tt"><b>Složenka O2 (známý příjemce)</b></div></div>
+        <div class="set"><span class="ms p06-radio">radio_button_unchecked</span><div class="tt"><b>Parkovací automat s podvrženým QR</b></div></div>
+        <div class="set"><span class="ms p06-radio">radio_button_unchecked</span><div class="tt"><b>Faktura řemeslníka (nový příjemce)</b></div></div>
+        <div class="set"><span class="ms p06-radio">radio_button_unchecked</span><div class="tt"><b>Elektřina s neobvyklou částkou</b></div></div>
+        <div class="set"><span class="ms p06-radio">radio_button_unchecked</span><div class="tt"><b>Sbírka – ověřený transparentní účet</b></div></div>
+      </div>
+
+      <div class="grp">Části aplikace</div>
+      <div class="list">
+        <div class="set"><div class="tt"><b>Číst QR z fotky (ML Kit)</b></div><span class="tg on"></span></div>
+        <div class="set"><div class="tt"><b>Bez QR číst text faktury (OCR)</b></div><span class="tg on"></span></div>
+        <div class="set"><div class="tt"><b>Hlas (TTS a rozpoznávání)</b></div><span class="tg on"></span></div>
+        <div class="set"><div class="tt"><b>Mikrofon brýlí (experiment)</b><span>Vypnuto: zvuk do brýlí v plné kvalitě, poslouchá telefon. Zapnuto: telefonní Bluetooth, horší zvuk.</span></div><span class="tg"></span></div>
+        <div class="set"><div class="tt"><b>Otisk prstu</b></div><span class="tg on"></span></div>
+        <div class="set"><div class="tt"><b>Demo režim (titulky pro projektor)</b></div><span class="tg on"></span></div>
+        <div class="set"><div class="tt"><b class="p06-wrap">Demo poloha: Brandejsovo nám., Praha 6</b></div><span class="tg on"></span></div>
+        <div class="set"><div class="tt"><b class="p06-wrap">Platit přes API Spořitelny (sandbox)</b></div><span class="tg"></span></div>
+      </div>
+
+      <div class="grp">Latence poslední interakce</div>
+      <div class="list kv">
+        <div class="r"><span>ťuknutí → první slovo</span><b>1&nbsp;290&nbsp;ms</b></div>
+        <div class="r"><span>fotka</span><b class="p06-slow">1&nbsp;840&nbsp;ms</b></div>
+        <div class="r"><span>čtení QR</span><b>210&nbsp;ms</b></div>
+        <div class="r"><span>kontrola příjemce</span><b>40&nbsp;ms</b></div>
+        <div class="r"><span>kontrola zůstatku</span><b>310&nbsp;ms</b></div>
+        <div class="r"><span>ťuknutí → otázka</span><b class="p06-slow">3&nbsp;980&nbsp;ms</b></div>
+        <div class="r"><span>odpověď uživatele</span><b>1&nbsp;120&nbsp;ms</b></div>
+        <div class="r"><span>otisk</span><b class="p06-slow">2&nbsp;100&nbsp;ms</b></div>
+      </div>
+
+      <div class="btns">
+        <div class="btn pri p06-btn2">Připravit demo<small>vynulovat platby, vždy otisk, mikrofon telefonu</small></div>
+        <div class="btn sec2 sm">Znovu spustit průvodce</div>
+        <div class="btn sec2 sm">Statistika zkoušek</div>
+        <div class="btn sec2 sm">Smazat přehled</div>
+      </div>
+    </div>
+    <div class="nav">
+      <div><span class="ni"><span class="ms">home</span></span>Domů</div>
+      <div><span class="ni"><span class="ms">history</span></span>Aktivita</div>
+      <div class="on"><span class="ni"><span class="ms">settings</span></span>Nastavení</div>
+    </div>
+  </div></div><div class="cap"><b>Nastavení · nepřipojený účet, Pro vývojáře rozbalené</b>Spodní část téže obrazovky. Účet nepřipojený, brýle zatím nepropojené (banner přímo ve skupině Brýle). Pod „Pro vývojáře“ jsou výběry jako přepínače (radio), funkce jako přepínače a latence s hodnotami nad 1&nbsp;500&nbsp;ms jantarově. „Připravit demo“ je jediné primární tlačítko.</div></div>
+
+  <!-- C: blízká osoba -->
+  <div class="shot"><div class="phone"><div class="scr">
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="topbar"><span class="ms">arrow_back</span><b>Blízká osoba</b><span class="sp"></span></div>
+      <div class="p06-intro">Když Iris zastaví podezřelou platbu, nabídne vám zavolat blízké osobě a pošle jí upozornění.</div>
+      <div class="field"><label>Jméno (např. Lenka)</label><div>Lenka</div></div>
+      <div class="field p06-field-on"><label>Komu volat? (3. pád, např. Lence)</label><div>Lence</div></div>
+      <div class="field"><label>Telefon (prázdné = jen ukázka hovoru)</label><div>+420 603 412 908</div></div>
+      <div class="list" style="margin-top:16px"><div class="set"><span class="ms">notifications_active</span><div class="tt"><b>Upozornit blízkou osobu</b><span>Když Iris zastaví podezřelou platbu, Lenka dostane upozornění.</span></div><span class="tg on"></span></div></div>
+      <div class="grp">Co Lenka dostane</div>
+      <div class="list p06-blk"><div class="p06-preview"><span class="p06-n-ic"><svg class="sym"><use href="#roh"/></svg></span><p><b>Marie: Iris zastavila platbu</b>Iris zastavila platbu 80&nbsp;Kč na nahlášený účet končící 2233 („Parkování Praha“). Marie nic nezaplatila.</p></div></div>
+      <div class="btns"><div class="btn pri">Uložit</div></div>
+    </div>
+  </div></div><div class="cap"><b>Blízká osoba · úprava</b>Tři pole z kódu včetně nápovědy k 3. pádu (aktivní pole má grafitový rámeček a kurzor). Náhled ukazuje přesně text upozornění, aby Marie věděla, co Lenka uvidí.</div></div>
+
+  <!-- D: profil -->
+  <div class="shot"><div class="phone"><div class="scr">
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="topbar"><span class="ms">arrow_back</span><b>Profil</b><span class="sp"></span></div>
+      <div class="p06-intro">Jméno a oslovení používá Iris, když mluví do brýlí.</div>
+      <div class="field"><label>Vaše jméno</label><div>Marie</div></div>
+      <div class="grp">Jak vás má aplikace oslovovat</div>
+      <div class="chips" style="margin-top:0"><span class="chip on">„zaplatila jste“</span><span class="chip">„zaplatil jste“</span></div>
+      <div class="btns"><div class="btn pri">Uložit</div></div>
+    </div>
+  </div></div><div class="cap"><b>Profil · úprava</b>Jméno a ženský nebo mužský rod (<code>UserProfile.feminine</code>). Čipy jsou stejné jako filtry v Aktivitě.</div></div>
+
+</div>
+</section>
+
+<!-- ============ 2. OZNÁMENÍ ============ -->
+<section>
+<h2>Oznámení</h2>
+<p class="desc">Oznámení kreslí Android, ne Iris. Navrhujeme proto jen obsah, malou ikonu (symbol Roh jednobarevně, limetkový na grafitovém kolečku) a barvu oznámení <code>#0F1113</code>. Na zamčeném telefonu otevře full-screen oznámení přímo aplikaci (<code>setShowWhenLocked</code>) a systémový dialog otisku.</p>
+<div class="note"><table class="p06-chan">
+  <tr><th>Kanál</th><th>Důležitost</th><th>Titulek</th><th>Text</th></tr>
+  <tr><td>Připravenost Iris</td><td>nízká, trvalé</td><td>Iris je připravená</td><td>Ťukněte na brýle: platba, dotaz na banku, dopis. · akce Zastavit</td></tr>
+  <tr><td>Potvrzení platby</td><td>vysoká, full-screen, vibrace</td><td>Potvrďte platbu 1&nbsp;249&nbsp;Kč</td><td>Přiložte prst k telefonu.</td></tr>
+  <tr><td>Rodinný dohled</td><td>vysoká</td><td>Marie: Iris zastavila platbu</td><td>Iris zastavila platbu 80&nbsp;Kč na nahlášený účet končící 2233 („Parkování Praha“). Marie nic nezaplatila.</td></tr>
+</table></div>
+<div class="grid" style="margin-top:28px">
+
+  <!-- trvalé oznámení -->
+  <div class="shot"><div class="phone"><div class="scr p06-shade">
+    <div class="sb w"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="p06-sh-head"><div class="p06-clock">9:41</div><div class="p06-date">pá 27. listopadu</div></div>
+    <div class="p06-tiles">
+      <div class="p06-tile on"><span class="ms">wifi</span><div><b>Internet</b><span>Domácí Wi-Fi</span></div></div>
+      <div class="p06-tile on"><span class="ms">bluetooth</span><div><b>Bluetooth</b><span>Ray-Ban Meta</span></div></div>
+      <div class="p06-tile"><span class="ms">do_not_disturb_on</span><div><b>Nerušit</b><span>Vypnuto</span></div></div>
+      <div class="p06-tile"><span class="ms">flashlight_on</span><div><b>Svítilna</b><span>Vypnuto</span></div></div>
+    </div>
+    <div class="p06-bright"><span class="ms">light_mode</span></div>
+    <div class="p06-notif">
+      <div class="p06-n-h"><span class="p06-n-ic"><svg class="sym"><use href="#roh"/></svg></span><span>Iris</span><span>·</span><span>teď</span><span class="sp"></span><span class="ms">expand_more</span></div>
+      <div class="p06-n-title">Iris je připravená</div>
+      <div class="p06-n-text">Ťukněte na brýle: platba, dotaz na banku, dopis.</div>
+      <div class="p06-n-acts"><span>Zastavit</span></div>
+    </div>
+    <div class="p06-sh-low"><span class="ms" style="font-size:18px">alarm</span><b>Hodiny</b><span>· budík zítra 6:30</span></div>
+    <div class="p06-sh-foot"><span>Spravovat</span><span>Vymazat vše</span></div>
+  </div></div><div class="cap"><b>Trvalé oznámení · běh na pozadí</b>Kanál „Připravenost Iris“, nízká důležitost, nedá se smáhnout. Jediná akce Zastavit vypne službu. Ťuknutí na oznámení otevře Domů.</div></div>
+
+  <!-- zamčený telefon: otisk -->
+  <div class="shot"><div class="phone"><div class="scr" style="background:#0F1113">
+    <div class="hero lime p06-fs">
+      <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+      <div class="p06-fs-lock"><span class="ms">lock</span></div>
+      <div class="emb"><span class="ms">fingerprint</span></div>
+      <h4>Potvrďte platbu</h4>
+      <div class="p06-fs-amt">1&nbsp;249&nbsp;Kč</div>
+      <div class="sub">O2 · účet …&nbsp;7890</div>
+      <span class="badge ok"><span class="ms">verified</span>Platíte sem každý měsíc</span>
+    </div>
+    <div class="p06-bio">
+      <div class="p06-bio-t">Zaplatit 1&nbsp;249&nbsp;Kč</div>
+      <div class="p06-bio-s">O2 · účet končící 7890</div>
+      <div class="p06-bio-d">Jméno příjemce pochází z QR kódu, banka ho neověřuje.</div>
+      <div class="p06-bio-fp"><span class="ms">fingerprint</span></div>
+      <div class="p06-bio-h">Přiložte prst k telefonu.</div>
+      <div class="p06-bio-n">Nezaplatit</div>
+    </div>
+  </div></div><div class="cap"><b>Potvrďte platbu · zamčený telefon v kapse</b>Full-screen oznámení (kategorie hovor, vibrace) rozsvítí telefon a ukáže Iris nad zámkem. Dole je systémový dialog otisku s texty z <code>BiometricAuthorizer</code>. Když telefon používáte, stejné oznámení přijde nahoře jako heads-up.</div></div>
+
+  <!-- telefon Lenky -->
+  <div class="shot"><div class="phone"><div class="scr p06-lock">
+    <div class="sb w"><span>9:42</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="p06-lk-clock">9:42</div>
+    <div class="p06-lk-date">pátek 27. listopadu</div>
+    <div class="p06-lnotif">
+      <div class="p06-n-h"><span class="p06-n-ic"><svg class="sym"><use href="#roh"/></svg></span><span>Iris · Rodinný dohled</span><span class="sp"></span><span>teď</span></div>
+      <div class="p06-n-title">Marie: Iris zastavila platbu</div>
+      <div class="p06-n-text">Iris zastavila platbu 80&nbsp;Kč na nahlášený účet končící 2233 („Parkování Praha“). Marie nic nezaplatila.</div>
+      <div class="p06-n-acts"><span>Zavolat Marii</span><span>Zobrazit</span></div>
+    </div>
+    <div class="p06-lk-fp"><span class="ms">fingerprint</span></div>
+    <div class="p06-lk-bottom"><span><span class="ms">flashlight_on</span></span><span><span class="ms">photo_camera</span></span></div>
+  </div></div><div class="cap"><b>Upozornění na telefonu Lenky</b>Cílový stav (push do aplikace blízké osoby). Titulek nepotřebuje skloňovat jméno blízké osoby. Akce „Zavolat Marii“ vytočí číslo z profilu. Po nahlášení účtu: „Marie nahlásila bance podezřelý účet končící 2233.“</div></div>
+
+  <!-- připravená SMS -->
+  <div class="shot"><div class="phone"><div class="scr p06-sms">
+    <div class="sb"><span>9:42</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="p06-sms-top"><span class="ms">arrow_back</span><span class="p06-sms-av">L</span><div class="tt"><b>Lenka</b><span>+420 603 412 908</span></div><span class="ms">call</span><span class="ms">more_vert</span></div>
+    <div class="p06-sms-mid"><div class="p06-sms-av">L</div><b>Lenka</b>Nová konverzace</div>
+    <div class="p06-sms-bar">
+      <div class="p06-sms-field">Iris zastavila platbu 80&nbsp;Kč na nahlášený účet končící 2233 („Parkování Praha“). Marie nic nezaplatila.</div>
+      <div class="p06-sms-send"><span class="ms">send</span></div>
+    </div>
+  </div></div><div class="cap"><b>Prototyp · připravená SMS Lence</b>Tlačítko „Poslat SMS Lence“ v zastavené platbě otevře aplikaci Zprávy s hotovým textem. Nic se neodešle, dokud Marie neklepne na šipku. Zprávy jsou systémová aplikace, Iris do nich nic nekreslí.</div></div>
+
+</div>
+</section>
+
+<!-- ============ 3. BRÝLE ============ -->
+<section>
+<h2>Problém s brýlemi</h2>
+<p class="desc">Jeden banner pro všech sedm stavů <code>GlassesIssue</code>: jantarové pozadí, ikona podle problému, věta z <code>DatGlasses.messageFor</code> a akce, pokud nějaká je. Když je zdrojem obrazu brýle, přidá se druhý řádek „Do té doby fotím kamerou telefonu.“ Banner nikdy není červený, protože nejde o podvod ani zastavenou platbu.</p>
+<div class="grid">
+  <div class="shot"><div class="p06-bnr"><div class="banner warn"><span class="ms">link_off</span><div class="tt"><div>Brýle zatím nejsou propojené s aplikací. Klepněte na Propojit v Meta AI.</div><span>Do té doby fotím kamerou telefonu.</span><div class="act">Propojit v Meta AI<span class="ms" style="font-size:16px">open_in_new</span></div></div></div></div><div class="cap"><b><code>NOT_REGISTERED</code></b>Akce otevře registraci v Meta AI.</div></div>
+
+  <div class="shot"><div class="p06-bnr"><div class="banner warn"><span class="ms">no_photography</span><div class="tt"><div>Aplikace nemá povolený přístup ke kameře brýlí. Klepněte na Povolit kameru.</div><span>Do té doby fotím kamerou telefonu.</span><div class="act">Povolit kameru<span class="ms" style="font-size:16px">open_in_new</span></div></div></div></div><div class="cap"><b><code>NO_PERMISSION</code></b>Povolení kamery brýlí se potvrzuje v Meta AI.</div></div>
+
+  <div class="shot"><div class="p06-bnr"><div class="banner warn"><span class="ms">system_update</span><div class="tt"><div>Brýle potřebují aktualizovat aplikaci pro připojení. Klepněte na Aktualizovat – otevře se Meta AI.</div><span>Do té doby fotím kamerou telefonu.</span><div class="act">Aktualizovat<span class="ms" style="font-size:16px">open_in_new</span></div></div></div></div><div class="cap"><b><code>APP_UPDATE_REQUIRED</code></b>Typicky po přeinstalaci aplikace. <code>Wearables.openDATGlassesAppUpdate</code>.</div></div>
+
+  <div class="shot"><div class="p06-bnr"><div class="banner warn"><span class="ms">browser_updated</span><div class="tt"><div>Brýle potřebují aktualizovat software. Klepněte na Aktualizovat.</div><span>Do té doby fotím kamerou telefonu.</span><div class="act">Aktualizovat<span class="ms" style="font-size:16px">open_in_new</span></div></div></div></div><div class="cap"><b><code>FIRMWARE_UPDATE_REQUIRED</code></b>Software brýlí, aktualizace v Meta AI.</div></div>
+
+  <div class="shot"><div class="p06-bnr"><div class="banner warn"><span class="ms">bluetooth_disabled</span><div class="tt"><div>Brýle nejsou spojené s telefonem. Zapněte je, nasaďte a zkontrolujte Bluetooth. Zkouším se připojit.</div><span>Do té doby fotím kamerou telefonu.</span><div class="act">Zkusit znovu<span class="ms" style="font-size:16px">refresh</span></div></div></div></div><div class="cap"><b><code>NOT_CONNECTED</code></b>Aplikace se mezitím připojuje sama (backoff). Tlačítko zkusí hned.</div></div>
+
+  <div class="shot"><div class="p06-bnr"><div class="banner warn"><span class="ms">device_thermostat</span><div class="tt"><div>Brýle jsou přehřáté. Nechte je chvíli vychladnout.</div><span>Do té doby fotím kamerou telefonu.</span></div></div></div><div class="cap"><b><code>THERMAL</code></b>Bez akce, zmizí sám.</div></div>
+
+  <div class="shot"><div class="p06-bnr"><div class="banner warn"><span class="ms">battery_alert</span><div class="tt"><div>Brýle mají slabou baterii. Dejte je nabít do pouzdra.</div><span>Do té doby fotím kamerou telefonu.</span></div></div></div><div class="cap"><b><code>BATTERY_LOW</code></b>Bez akce.</div></div>
+
+  <!-- Domů s bannerem -->
+  <div class="shot"><div class="phone"><div class="scr">
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="hdr"><div class="brand"><svg class="sym"><use href="#roh"/></svg><span class="bw">iris</span></div><div class="av">M</div></div>
+      <div class="greet">Dobrý den, Marie</div>
+      <div class="gsub">Tento měsíc Iris zastavila <b>3&nbsp;platby</b>.</div>
+      <div class="banner warn" style="margin-bottom:12px"><span class="ms">bluetooth_disabled</span><div class="tt"><div>Brýle nejsou spojené s telefonem. Zapněte je, nasaďte a zkontrolujte Bluetooth. Zkouším se připojit.</div><span>Do té doby fotím kamerou telefonu.</span><div class="act">Zkusit znovu<span class="ms" style="font-size:16px">refresh</span></div></div></div>
+      <div class="ic glow">
+        <div class="ic-top"><span class="stt"><i class="dot"></i>Připravená</span><span class="dev"><span class="ms">smartphone</span>Kamera telefonu</span></div>
+        <div class="ic-title">Namiřte telefon na platbu a klepněte.</div>
+        <div class="b1"><span class="ms">photo_camera</span>Podívat se</div>
+      </div>
+      <div class="sec">Poslední aktivita<span class="all">Vše</span></div>
+      <div class="list">
+        <div class="it"><span class="ico"><span class="ms">smartphone</span></span><div class="tt"><b>O2</b><span>Ověřeno podle historie</span></div><div class="am"><b>−1&nbsp;249&nbsp;Kč</b><span class="st ok">Zaplaceno</span></div></div>
+      </div>
+    </div>
+    <div class="nav">
+      <div class="on"><span class="ni"><span class="ms">home</span></span>Domů</div>
+      <div><span class="ni"><span class="ms">history</span></span>Aktivita</div>
+      <div><span class="ni"><span class="ms">settings</span></span>Nastavení</div>
+    </div>
+  </div></div><div class="cap"><b>Domů · brýle odpojené</b>Banner je nad kartou Iris, aby byl vidět hned. Karta zůstává „Připravená“, protože Iris fotí telefonem: zařízení se přepne na „Kamera telefonu“.</div></div>
+</div>
+</section>
+
+<div class="doc-foot">Iris by Česká spořitelna · design pro hackathon · 27. 11. 2026</div>
+</body></html>

@@ -107,7 +107,7 @@ class CsasAtmFinder(
   suspend fun warmUp(): Int = load()?.size ?: 0
 
   companion object {
-    private const val TAG = "DruheOci"
+    private const val TAG = "Iris"
     private const val CANDIDATES = 5
     private const val CACHE_MS = 60 * 60_000L
 

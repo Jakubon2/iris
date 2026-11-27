@@ -118,7 +118,7 @@ class CsasAccountData(
   private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
   companion object {
-    private const val TAG = "DruheOci"
+    private const val TAG = "Iris"
     const val SANDBOX_URL = "https://webapi.developers.erstegroup.com/api/csas/public/sandbox/v3/accounts"
     const val PRODUCTION_URL = "https://www.csas.cz/webapi/api/v3/accounts"
     private const val CACHE_MS = 60_000L

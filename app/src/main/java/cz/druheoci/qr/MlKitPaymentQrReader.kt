@@ -78,6 +78,6 @@ class MlKitPaymentQrReader(private val readInvoiceText: Boolean = true) : Paymen
   }
 
   companion object {
-    private const val TAG = "DruheOci"
+    private const val TAG = "Iris"
   }
 }

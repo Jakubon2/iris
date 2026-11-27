@@ -375,7 +375,7 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
         }
     if (issue != null) setIssue(issue)
     if (e == DeviceSessionError.INSUFFICIENT_SDK_VERSION) {
-      showError("Tato verze aplikace Druhé oči je pro brýle příliš stará. Je potřeba nová verze aplikace.")
+      showError("Tato verze aplikace Iris je pro brýle příliš stará. Je potřeba nová verze aplikace.")
     } else if (issue == null && e != DeviceSessionError.DWA_OUT_OF_STU_RANGE) {
       showError("Spojení s brýlemi se nepodařilo. Zkouším to znovu.")
     }
@@ -608,7 +608,7 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
   }
 
   companion object {
-    private const val TAG = "DruheOci"
+    private const val TAG = "Iris"
     private const val IDLE_STOP_MS = 180_000L
     private val RETRY_DELAYS_MS = longArrayOf(2_000, 5_000, 10_000, 10_000, 10_000)
     /** Vypínač DAT Inputs (beta) – kdyby rozbily jedno ťuknutí. */

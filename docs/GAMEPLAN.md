@@ -1,8 +1,8 @@
-# Georgův pohled – technická příloha gameplanu (pro Claude Code)
+# Iris by Česká spořitelna – technická příloha gameplanu (pro Claude Code)
 
 Lidská verze plánu: `docs/gameplan.html` → `docs/GAMEPLAN.pdf` (`bash tools/render_gameplan.sh`).
-Tady jsou jen věci, které potřebuje Claude Code: společný kontrakt, kdo vlastní které soubory,
-jak se napojuje a startovací prompt pro každého člena týmu.
+Tady jsou jen věci, které potřebuje Claude Code: produkt a vizuál Iris, společný kontrakt, kdo vlastní
+které soubory, jak se napojuje a startovací prompt pro každého člena týmu.
 
 Kódování: **pá 27. 11. 15:00 → so 28. 11. 12:00**. Konec nových funkcí **so 01:30**, od 10:30 jen opravy pádů.
 
@@ -17,6 +17,28 @@ Kódování: **pá 27. 11. 15:00 → so 28. 11. 12:00**. Konec nových funkcí *
 - Po každé změně `./gradlew :core:test assembleDebug`. Commity s prefixem `core:`/`app:`/`ui:`/`voice:`/`glasses:`/`fix:`/`docs:`.
 - Každý na vlastní větvi (`jayjay/…`, `poppy/…`, `ui/…`, `krab/…`) nebo ve vlastním git worktree.
   Každou hodinu `git pull --rebase origin main`. Do `main` slučuje JayJay na checkpointech. `git add` jen vlastní soubory.
+
+## Produkt a vizuál Iris
+
+Samostatná aplikace **Iris by Česká spořitelna**: vlastní značka a vzhled, za ní stojí Česká spořitelna (jako u Global
+Payments). Jako rozšíření George bychom vizuálně nevynikli. Repo `druhe-oci` a balíček `cz.druheoci` se nepřejmenovávají.
+
+- **Iris není nový George.** Žádné ruční převody, žádný přehled zůstatku ani účtu v aplikaci.
+- Aplikace je společník strážce: stav Iris (brýle připojené, připraveno), aktivita (co Iris ověřila, zaplatila, zastavila,
+  nahlásila, podvodné SMS), detail události s „Proč“, zastavená platba, nastavení (blízká osoba, brýle, hlas,
+  přístupnost, propojený účet v bance).
+- Platí se jen tokem Iris (pohled → hlas → otisk) z propojeného účtu ČS. Věta „Najdete to v Georgi.“ zůstává, peníze
+  odcházejí z účtu klienta v Georgi. „Kolik mám na účtu“ zůstává jako hlasová otázka, ne jako obrazovka.
+- Pro koho: strážce plateb pro každého, kdo platí mimo bankovní aplikaci. Hrdinkou pitche zůstává Marie (66, špatně vidí).
+
+**Vizuál – návrh, finalizuje design v mockupech:**
+- Světlý základ jako George. Grafit `#0F1113` na text a hlavní tlačítka, pozadí `#FFFFFF` / `#F5F6F8`, linky `#E6E8EB`.
+- Neonová limetka `#C6FF1A` jen jako akcent (5–10 % plochy), jen jako výplň s černým obsahem, nikdy text na bílé.
+  Text „ověřeno“ na bílé tmavou limetkou ~`#4D7A00` (≥ 4,5:1). Červená jen u zastavené platby, vždy se slovem.
+- „Ostře“ = přesně a jemně zaobleně: radius 12–16 px, tenké linky, přesná mřížka a typografie. Jeden styl tenkých ikon.
+- Logo = symbol + wordmark (varianta se vybírá). Písmo: Inter / Geist / Manrope / Atkinson Hyperlegible Next (vybírá se).
+  Iris je v UI stavová karta na Domů. Obrázky: žádné, nebo abstraktní gradient duhovky (vybírá se).
+- Pocit: jako Revolut, ale světlý, korporátní a seriózní. Jako skutečná aplikace od seniorního UI designéra.
 
 ## Kontrakt v2 (JayJay commitne do 15:30, pak se mění jen po domluvě)
 
@@ -72,14 +94,14 @@ Každý zkopíruje svůj blok jako první zprávu do Claude Code.
 ### JayJay
 
 ```text
-Jsem JayJay, v týmu Georgův pohled dělám data, ML a automatizaci a jsem release captain.
+Jsem JayJay, v týmu Iris dělám data, ML a automatizaci a jsem release captain.
 Přečti CLAUDE.md a docs/GAMEPLAN.md (hlavně Kontrakt v2 a vlastnictví souborů).
 
 Úkoly v tomto pořadí:
 1. (do 15:30) Kontrakt v2 z GAMEPLAN.md do core: nové typy a rozhraní, RiskLevel.NAME_MISMATCH,
    RiskAssessment.nameCheck, FlowState.ScamText, BankQuestion.OffTopic/Faq, výchozí ScamTextScorer vracející 0.0.
    Jen typy a prázdné výchozí implementace, ať se build nerozbije. Commit "core: kontrakt v2".
-2. tools/release.sh: ./gradlew :core:test assembleDebug → kopie APK jako druhe-oci-vNN.apk + sha256 →
+2. tools/release.sh: ./gradlew :core:test assembleDebug → kopie APK jako iris-vNN.apk + sha256 →
    adb install -r na všechna připojená zařízení → řádek do docs/PROGRESS.md.
 3. PayeeNameMatcher v :core: normalizace (bez diakritiky, malá písmena, bez právních forem s.r.o./a.s./z.s./spol.,
    bez titulů Ing./Mgr., bez interpunkce, seřazené tokeny), podobnost Jaro-Winkler, prahy MATCH/CLOSE_MATCH.
@@ -102,7 +124,7 @@ Nesahej na soubory ostatních (viz tabulka). Peníze Long v haléřích. :core b
 ### Poppy
 
 ```text
-Jsem Poppy, v týmu Georgův pohled dělám AI asistenta, varování před falešnými odkazy a hlasové UX.
+Jsem Poppy, v týmu Iris dělám AI asistenta, varování před falešnými odkazy a hlasové UX.
 Přečti CLAUDE.md a docs/GAMEPLAN.md (hlavně Kontrakt v2, Napojení do toku a vlastnictví souborů).
 
 Úkoly v tomto pořadí:
@@ -126,7 +148,7 @@ Přečti CLAUDE.md a docs/GAMEPLAN.md (hlavně Kontrakt v2, Napojení do toku a 
 5. Stretch (go/no-go ve 23:00): RECEIVE_SMS receiver v app/.../sms/ → LinkGuard → hlas přes běžící službu.
    Nejdřív ověř, že Android 16 na Pixelu oprávnění aplikaci nainstalované přes adb povolí.
 6. Projdi znění všech nových vět v Phrases.kt: krátké, peníze slovy, vždy cesta ven. Ověř, jak TTS cs-CZ
-   vysloví „Georgův pohled“; když špatně, v hlasových větách použij „Džordžův pohled“.
+   vysloví „Iris“; když špatně, v hlasových větách použij fonetický zápis (na obrazovce zůstane „Iris“).
 
 Hotovo, když: brýle u vytištěné falešné SMS do 10 s varují, na běžnou bankovní SMS nevarují
 a na „Jak se dělá svíčková?“ zdvořile odmítnou. Bez sítě funguje vše kromě LLM.
@@ -135,16 +157,18 @@ a na „Jak se dělá svíčková?“ zdvořile odmítnou. Bez sítě funguje v�
 ### Já (design)
 
 ```text
-V týmu Georgův pohled dělám vzhled aplikace, značku, slidy a rekvizity.
-Přečti CLAUDE.md a docs/GAMEPLAN.md (Kontrakt v2 – nové stavy, které budu kreslit – a vlastnictví souborů).
+V týmu Iris dělám vzhled aplikace, značku, slidy a rekvizity.
+Přečti CLAUDE.md a docs/GAMEPLAN.md (Produkt a vizuál Iris, Kontrakt v2 – nové stavy, které budu kreslit –
+a vlastnictví souborů).
 
 Úkoly v tomto pořadí:
-1. (do 19:00) Přejmenování na „Georgův pohled“ ve všech zobrazovaných textech (název aplikace, onboarding,
-   titulky na projektoru „Georgův pohled: …“). Balíček cz.druheoci se NEMĚNÍ. Nová adaptivní ikona a paleta
-   v ui/theme (logo dodám jako SVG/PNG).
-2. Aplikace ve stylu George: vyjdi z ui/concept/BankConcept.kt (HomeTab, GuardTab, SettingsTab).
-   Domů (účet, zůstatek, poslední pohyby, karta Georgův pohled se stavem brýlí), Pohyby (štítky „Ověřeno Strážcem“
-   / „Zastaveno“), Strážce (aktivita a „Proč“), Brýle a nastavení. Štítek KONCEPT zůstává.
+1. (do 19:00) Název „Iris“ už je ve všech textech (název aplikace, onboarding, oznámení, hlas, titulky na projektoru
+   „Iris: …“, print/*.html, pitch/slides.html) i v kódu (IrisApp, service/IrisService.kt, IrisTheme, log tag Iris).
+   Zbývá nová adaptivní ikona a paleta v ui/theme (logo dodám jako SVG/PNG). Balíček cz.druheoci se NEMĚNÍ.
+2. Design systém Iris podle mockupů (paleta, písmo, logo; viz Produkt a vizuál Iris) a obrazovky:
+   Domů (stavová karta Iris + poslední aktivita), Aktivita (vyjdi z ui/HistoryScreen.kt, HistoryEvent a MonthSummary
+   v history/History.kt), detail události s „Proč“, zastavená platba, Nastavení (blízká osoba, brýle, hlas,
+   přístupnost, propojený účet v bance). ŽÁDNÝ přehled zůstatku ani účtu, ŽÁDNÉ ruční platby. Štítek KONCEPT zůstává.
    Režim velkého písma a vysokého kontrastu. DemoScreen (projektor) a DemoControls nesmí přestat fungovat.
 3. Nové stavy: karta pro FlowState.ScamText, varování NAME_MISMATCH v Asking/Warned, projektorové pruhy
    PODVODNÁ ZPRÁVA a JMÉNO NESEDÍ. Stav ber z kontraktu v2, do napojení stačí fake data.
@@ -153,25 +177,27 @@ Přečti CLAUDE.md a docs/GAMEPLAN.md (Kontrakt v2 – nové stavy, které budu 
 5. Rekvizity: QR pro scénář FAKE_ENERGY (tools/make_print_qr.py – všechny QR stejné verze), falešná SMS
    a faktura k tisku, kartičky pro porotce (node tools/render_print.js, node tools/render_karticky.js).
 
-Hotovo, když: aplikace vypadá jako George, projektor ukazuje všechna nová varování a slidy jsou vyrenderované.
+Hotovo, když: aplikace vypadá jako Iris podle design specu, projektor ukazuje všechna nová varování
+a slidy jsou vyrenderované.
 ```
 
 ### Krab
 
 ```text
-V týmu Georgův pohled jsem řečník a starám se o pitch, příběh a zkoušky.
+V týmu Iris jsem řečník a starám se o pitch, příběh a zkoušky.
 Přečti BRIEF.md, docs/DEMO.md, pitch/script.md a docs/GAMEPLAN.md.
 
 Pomoz mi s tím:
 1. Seznam otázek pro organizátory (délka a formát pitche, porota, projektor/HDMI/zvuk, smí si porotce brýle
-   nasadit, tiskárna, smíme v názvu použít značku George) a pro mentory ČS (ověření jména příjemce u plateb
-   v korunách, seznam oficiálních domén banky, data o podvodech).
+   nasadit, tiskárna, smíme použít „by Česká spořitelna“ – text, případně logo ČS) a pro mentory ČS
+   (ověření jména příjemce u plateb v korunách, seznam oficiálních domén banky, data o podvodech).
 2. docs/zdroje.md: 1–2 ověřená čísla o podvodech na seniory nebo přes falešné SMS/QR, každé s přesným zdrojem
    (Policie ČR, ČBA, ČNB). Číslo bez zdroje nepoužívat. Nic nevymýšlet.
 3. pitch/script.md v2 na přesně 3:00 podle gameplanu: spot z pohledu Marie, scéna A, „a nejen QR“
    (falešná SMS + svíčková), jak to funguje, porotce sám (nenahlášený účet, jméno nesedí), závěr.
    Plus odpovědi na otázky poroty: LLM a bankovní tajemství, odkud banka zná jméno k účtu, falešné poplachy,
-   co když řekne „ano“ někdo jiný, proč brýle Meta.
+   co když řekne „ano“ někdo jiný, proč brýle Meta. Odpověď č. 7 „Bude to nová aplikace?“ změnit na
+   „Ano, samostatná aplikace Iris od Spořitelny, napojená na váš účet.“
 4. Scénář a storyboard 20–30s spotu natočeného brýlemi Ray-Ban Meta (z pohledu Marie, hlas aplikace jako zvuk).
 5. docs/DEMO.md: role na pódiu (Krab řečník, Poppy Marie, JayJay technik, já navádím porotce),
    rozestavení, instrukce pro porotce na jednu větu, checklist před nástupem.
@@ -184,8 +210,8 @@ Pomoz mi s tím:
 - [ ] Klíče do `local.properties` (sdílet bezpečně, ne přes git): `csas.*`, `anthropic.apiKey`.
 - [ ] APK na Pixel, brýle spárované, **scéna A i B projdou** (výchozí stav).
 - [ ] JayJay: kontrakt v2 v `main` do 15:30, všichni si ho stáhnou.
-- [ ] Poppy: test výslovnosti „Georgův pohled“ v TTS.
-- [ ] Krab: za organizátory (pitch, porota, tisk, značka George).
+- [ ] Poppy: test výslovnosti „Iris“ v TTS.
+- [ ] Krab: za organizátory (pitch, porota, tisk, smíme použít „by Česká spořitelna“).
 
 ## Checkpointy
 

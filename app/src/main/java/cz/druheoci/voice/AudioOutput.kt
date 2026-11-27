@@ -112,7 +112,7 @@ class AudioOutput(context: Context) {
     t.play()
     Log.i(TAG, "zvuk: BT udržován (ticho běží)")
     thread =
-        Thread({ loop(t) }, "druheoci-audio").apply {
+        Thread({ loop(t) }, "iris-audio").apply {
           isDaemon = true
           start()
         }
@@ -174,7 +174,7 @@ class AudioOutput(context: Context) {
   }
 
   companion object {
-    private const val TAG = "DruheOci"
+    private const val TAG = "Iris"
     const val SAMPLE_RATE = 24_000
     private const val CHUNK = SAMPLE_RATE / 50 // 20 ms
     private const val END_DELAY_MS = 2_000L

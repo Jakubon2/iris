@@ -28,7 +28,7 @@ class MediaButtonClaim(
     private val onTripleTap: () -> Unit = {},
 ) {
   private val session =
-      MediaSession(context, "DruheOci").apply {
+      MediaSession(context, "Iris").apply {
         setCallback(
             object : MediaSession.Callback() {
               override fun onMediaButtonEvent(mediaButtonIntent: Intent): Boolean {
@@ -122,6 +122,6 @@ class MediaButtonClaim(
   }
 
   companion object {
-    private const val TAG = "DruheOci"
+    private const val TAG = "Iris"
   }
 }

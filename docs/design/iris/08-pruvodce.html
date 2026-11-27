@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Iris · Průvodce</title>
+<link rel="stylesheet" href="iris.css">
+<style>
+  .p08-top { display:flex; align-items:center; gap:14px; height:48px; position:relative; z-index:2; }
+  .p08-top > .ms { font-size:22px; }
+  .p08-dots { display:flex; gap:5px; align-items:center; }
+  .p08-dots i { width:6px; height:6px; border-radius:3px; background:var(--stroke); display:block; }
+  .p08-dots i.done { background:var(--ink); }
+  .p08-dots i.on { width:22px; background:var(--ink); }
+  .p08-skipall { margin-left:auto; font-size:var(--f13); font-weight:500; }
+  .p08-eyebrow { font-size:var(--f12); color:var(--mut); margin-top:20px; }
+  .p08-logo { display:block; height:50px; margin:26px 0 4px; }
+  .p08-h { font-size:var(--f28); font-weight:var(--w-head); letter-spacing:-.03em; line-height:1.15; margin:6px 0 10px; }
+  .p08-logo + .p08-h { margin-top:30px; }
+  .p08-lead { font-size:var(--f15); color:var(--mut); line-height:1.5; margin:0 0 22px; }
+  .p08-foot { position:absolute; left:0; right:0; bottom:0; padding:12px 20px 14px; background:var(--bg); z-index:3; }
+  .p08-foot .btn.link { padding:12px 0 6px; font-size:var(--f14); }
+  .p08-rows .it { align-items:flex-start; padding:12px 16px; }
+  .p08-rows .it p { margin:0; font-size:var(--f14); line-height:1.45; flex:1; padding-top:7px; }
+  .p08-wrap { white-space:normal !important; }
+  .p08-gs { display:flex; align-items:center; gap:28px; padding:26px 22px 26px 36px; }
+  .p08-pl { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .p08-pl .st { display:inline-flex; margin-top:0; }
+  .p08-pl .st .ms { display:inline-block; margin:0; }
+  .p08-perms .it { padding:12px 16px; }
+  .p08-gs .tt b { white-space:normal; font-size:var(--f15); }
+  .p08-n { font-size:var(--f14); font-weight:500; }
+  .p08-spin { color:var(--ink); }
+  .p08-cam { justify-content:flex-start; gap:8px; font-size:var(--f14); padding:14px 2px 0; }
+  .p08-cam .ms { font-size:19px; }
+  .p08-pill { display:flex; gap:10px; align-items:center; border-radius:var(--rs); padding:12px 14px; font-size:calc(13.5px * var(--k,1)); line-height:1.4; font-weight:500; }
+  .p08-pill.ok { background:var(--dark); color:var(--on-dark); } .p08-pill.ok .ms { color:var(--lime); }
+  .p08-pill.warn { background:var(--amber-tint); color:var(--ink); } .p08-pill.warn .ms { color:var(--amber); }
+  .p08-help { font-size:var(--f13); color:var(--mut); line-height:1.5; margin-top:16px; }
+  .p08-wv { margin-top:18px; height:28px; }
+  .p08-dis { opacity:.5; }
+  .p08-focus { border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
+  .p08-anat { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; max-width:1180px; }
+  .p08-anat .card h3 { margin:0 0 6px; }
+  .p08-anat .card p { margin:0; font-size:13.5px; line-height:1.55; color:#5C6370; }
+  .p08-anat .card .demo { display:flex; align-items:center; gap:14px; height:40px; margin-bottom:10px; font-family:'Geist',system-ui,sans-serif; font-size:13px; font-weight:500; }
+  .p08-anat .card .demo .p08-dots { --stroke:#D5D9DE; --ink:#0F1113; }
+</style>
+</head>
+<body class="doc">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="roh" viewBox="0 0 40 40"><clipPath id="roh-c"><path d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0Z"/></clipPath><g clip-path="url(#roh-c)"><path fill-rule="evenodd" style="fill:var(--roh-body,#0F1113)" d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0ZM27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0ZM21.95 0A18.05 18.05 0 1 0 58.05 0A18.05 18.05 0 1 0 21.95 0ZM20.05 0A19.95 19.95 0 1 0 59.95 0A19.95 19.95 0 1 0 20.05 0ZM15.45 0A24.55 24.55 0 1 0 64.55 0A24.55 24.55 0 1 0 15.45 0ZM13.55 0A26.45 26.45 0 1 0 66.45 0A26.45 26.45 0 1 0 13.55 0ZM8.95 0A31.05 31.05 0 1 0 71.05 0A31.05 31.05 0 1 0 8.95 0ZM7.05 0A32.95 32.95 0 1 0 72.95 0A32.95 32.95 0 1 0 7.05 0Z"/><path style="fill:var(--roh-corner,#C6FF1A)" d="M27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0Z"/></g></symbol></svg>
+<header class="doc-top"><a href="index.html" class="brand"><svg class="sym" style="width:22px;height:22px"><use href="#roh"/></svg><span class="bw">iris</span><span style="font-size:12px;color:#5C6370;margin-left:8px;letter-spacing:0">design</span></a><nav><a href="index.html">Přehled</a><a href="01-znacka.html">Značka</a><a href="02-tok-platby.html">Tok platby</a><a href="03-projektor.html">Projektor</a><a href="04-slidy.html">Slidy</a><a href="05-aktivita.html">Aktivita</a><a href="06-nastaveni.html">Nastavení</a><a href="07-nove-stavy.html">Nové stavy</a><a href="08-pruvodce.html" class="on">Průvodce</a><a href="09-pristupnost.html">Přístupnost</a><a href="10-tiskoviny.html">Tiskoviny</a><a href="11-drobnosti.html">Drobnosti</a></nav></header>
+
+<div class="doc-hero"><h1>Průvodce</h1><p>První spuštění v sedmi krocích: vítání, soukromí, oprávnění, brýle, test hlasu, blízká osoba a účet v bance. Texty jsou z <code>Onboarding.kt</code>, přejmenované na Iris. Kruhy jsou jen v rohu uvítací obrazovky, ostatní kroky jsou klidné a světlé.</p></div>
+
+<section>
+<h2>Ovládání</h2>
+<p class="desc">Všechny kroky mají stejnou kostru, aby Marie vždy věděla, kde je a jak dál.</p>
+<div class="p08-anat">
+  <div class="card"><div class="demo"><div class="p08-dots" aria-label="Krok 3 z 7"><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></div><h3>Postup a „Krok X z 7“</h3><p>Sedm teček, aktuální je protažená, hotové grafitové. Pod nimi text „Krok 3 z 7“ (v kódu jen pro čtečku obrazovky, tady i vidět).</p></div>
+  <div class="card"><div class="demo"><span class="ms">arrow_back</span><span style="margin-left:auto">Přeskočit průvodce</span></div><h3>Zpět a Přeskočit průvodce</h3><p>Šipka zpět vlevo nahoře od kroku 2 (místo textového „Zpět“ dole). „Přeskočit průvodce“ je vpravo nahoře na každém kroku.</p></div>
+  <div class="card"><div class="demo"><span style="background:#0F1113;color:#fff;border-radius:8px;padding:0 16px;height:36px;display:flex;align-items:center">Pokračovat</span><span>Tento krok přeskočit</span></div><h3>Pokračovat a Tento krok přeskočit</h3><p>Dole vždy na stejném místě. „Tento krok přeskočit“ jen u kroků 3–6, na posledním kroku „Hotovo, začít“. Akce uvnitř kroku (Povolit, Spustit test hlasu) jsou sekundární, aby primární tlačítko bylo jen jedno.</p></div>
+</div>
+</section>
+
+<section>
+<h2>Vítejte a soukromí</h2>
+<div class="grid">
+  <div class="shot"><div class="phone"><div class="scr">
+    <div class="rings-corner"></div>
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="p08-top"><div class="p08-dots" aria-label="Krok 1 z 7"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div><span class="p08-skipall">Přeskočit průvodce</span></div>
+      
+      <div class="p08-eyebrow">Krok 1 z 7</div><img class="p08-logo" src="assets/iris-logo-cs.svg" alt="Iris by Česká spořitelna">
+      <div class="p08-h">Vítejte v Iris</div>
+      <p class="p08-lead">Hlídá vaše platby. Vidí, co vidíte vy, a řekne vám to do ucha.</p>
+      <div class="list p08-rows"><div class="it"><span class="ico"><span class="ms">visibility</span></span><p>Podíváte se na složenku nebo fakturu a ťuknete na brýle. Nic nepřepisujete.</p></div><div class="it"><span class="ico"><span class="ms">verified_user</span></span><p>Iris zkontroluje příjemce podle vaší historie plateb a řekne, jestli je vše v pořádku.</p></div><div class="it"><span class="ico"><span class="ms">gpp_bad</span></span><p>Podvodný QR kód nebo podezřelý účet zastaví dřív, než cokoli zaplatíte.</p></div><div class="it"><span class="ico"><span class="ms">fingerprint</span></span><p>Platbu vždy potvrzujete vy – hlasem a otiskem prstu.</p></div></div>
+    </div>
+    <div class="p08-foot"><div class="btn pri">Pokračovat</div></div>
+  </div></div><div class="cap"><b>1 · Vítejte</b>Jediná obrazovka průvodce s kruhy v rohu (<code>.rings-corner</code>). Logo s „by Česká spořitelna“, bez šipky zpět.</div></div>
+  <div class="shot"><div class="phone"><div class="scr">
+    
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="p08-top"><span class="ms">arrow_back</span><div class="p08-dots" aria-label="Krok 2 z 7"><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div><span class="p08-skipall">Přeskočit průvodce</span></div>
+      <div class="p08-eyebrow">Krok 2 z 7</div>
+      
+      <div class="p08-h">Vaše soukromí</div>
+      <p class="p08-lead">Iris nic nesleduje na pozadí.</p>
+      <div class="list p08-rows"><div class="it"><span class="ico"><span class="ms">touch_app</span></span><p>Kamera a mikrofon se zapnou jen po ťuknutí nebo stisknutí tlačítka.</p></div><div class="it"><span class="ico"><span class="ms">phone_android</span></span><p>Fotky se neukládají. QR kód i kontrola příjemce běží přímo v telefonu.</p></div><div class="it"><span class="ico"><span class="ms">lock</span></span><p>Údaje o účtu nikam neposíláme – ani k umělé inteligenci.</p></div><div class="it"><span class="ico"><span class="ms">family_restroom</span></span><p>Blízká osoba dostane upozornění jen tehdy, když Iris zastaví podezřelou platbu.</p></div></div>
+    </div>
+    <div class="p08-foot"><div class="btn pri">Pokračovat</div></div>
+  </div></div><div class="cap"><b>2 · Soukromí</b>Čtyři sliby, každý jedna věta. Tento krok se nedá přeskočit.</div></div></div>
+</section>
+
+<section>
+<h2>Oprávnění</h2>
+<div class="grid">
+  <div class="shot"><div class="phone"><div class="scr">
+    
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="p08-top"><span class="ms">arrow_back</span><div class="p08-dots" aria-label="Krok 3 z 7"><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div><span class="p08-skipall">Přeskočit průvodce</span></div>
+      <div class="p08-eyebrow">Krok 3 z 7</div>
+      
+      <div class="p08-h">Oprávnění</div>
+      <p class="p08-lead">Aby Iris fungovala, potřebuje tyto přístupy. Telefon se na každý zeptá zvlášť.</p>
+      <div class="list p08-perms"><div class="it"><span class="ico"><span class="ms">bluetooth</span></span><div class="tt"><div class="p08-pl"><b>Zařízení v okolí</b><span class="st ver"><span class="ms" style="font-size:15px">check</span>povoleno</span></div><span class="p08-wrap">Spojení s brýlemi</span></div></div><div class="it"><span class="ico"><span class="ms">mic</span></span><div class="tt"><div class="p08-pl"><b>Mikrofon</b><span class="st ver"><span class="ms" style="font-size:15px">check</span>povoleno</span></div><span class="p08-wrap">Odpověď „ano“ nebo „ne“</span></div></div><div class="it"><span class="ico"><span class="ms">photo_camera</span></span><div class="tt"><div class="p08-pl"><b>Kamera</b><span class="st warn"><span class="ms" style="font-size:15px">error</span>zatím nepovoleno</span></div><span class="p08-wrap">Když nemáte brýle, vyfotí doklad telefon</span></div></div><div class="it"><span class="ico"><span class="ms">location_on</span></span><div class="tt"><div class="p08-pl"><b>Poloha</b><span class="st warn"><span class="ms" style="font-size:15px">error</span>zatím nepovoleno</span></div><span class="p08-wrap">„Kde je nejbližší bankomat?“</span></div></div><div class="it"><span class="ico"><span class="ms">notifications</span></span><div class="tt"><div class="p08-pl"><b>Oznámení</b><span class="st warn"><span class="ms" style="font-size:15px">error</span>zatím nepovoleno</span></div><span class="p08-wrap">Upozornění pro blízkou osobu</span></div></div></div><div class="btns" style="margin-top:14px"><div class="btn sec2 sm"><span class="ms">shield</span>Povolit</div></div>
+    </div>
+    <div class="p08-foot"><div class="btn pri">Pokračovat</div><div class="btn link">Tento krok přeskočit</div></div>
+  </div></div><div class="cap"><b>3 · Oprávnění · něco chybí</b>U každého přístupu je stav slovem i ikonou („povoleno“ / „zatím nepovoleno“). „Povolit“ projde chybějící přístupy jeden po druhém.</div></div>
+  <div class="shot"><div class="phone"><div class="scr">
+    
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="p08-top"><span class="ms">arrow_back</span><div class="p08-dots" aria-label="Krok 3 z 7"><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div><span class="p08-skipall">Přeskočit průvodce</span></div>
+      <div class="p08-eyebrow">Krok 3 z 7</div>
+      
+      <div class="p08-h">Oprávnění</div>
+      <p class="p08-lead">Aby Iris fungovala, potřebuje tyto přístupy. Telefon se na každý zeptá zvlášť.</p>
+      <div class="list p08-perms"><div class="it"><span class="ico"><span class="ms">bluetooth</span></span><div class="tt"><div class="p08-pl"><b>Zařízení v okolí</b><span class="st ver"><span class="ms" style="font-size:15px">check</span>povoleno</span></div><span class="p08-wrap">Spojení s brýlemi</span></div></div><div class="it"><span class="ico"><span class="ms">mic</span></span><div class="tt"><div class="p08-pl"><b>Mikrofon</b><span class="st ver"><span class="ms" style="font-size:15px">check</span>povoleno</span></div><span class="p08-wrap">Odpověď „ano“ nebo „ne“</span></div></div><div class="it"><span class="ico"><span class="ms">photo_camera</span></span><div class="tt"><div class="p08-pl"><b>Kamera</b><span class="st ver"><span class="ms" style="font-size:15px">check</span>povoleno</span></div><span class="p08-wrap">Když nemáte brýle, vyfotí doklad telefon</span></div></div><div class="it"><span class="ico"><span class="ms">location_on</span></span><div class="tt"><div class="p08-pl"><b>Poloha</b><span class="st ver"><span class="ms" style="font-size:15px">check</span>povoleno</span></div><span class="p08-wrap">„Kde je nejbližší bankomat?“</span></div></div><div class="it"><span class="ico"><span class="ms">notifications</span></span><div class="tt"><div class="p08-pl"><b>Oznámení</b><span class="st ver"><span class="ms" style="font-size:15px">check</span>povoleno</span></div><span class="p08-wrap">Upozornění pro blízkou osobu</span></div></div></div><div class="p08-pill ok" style="margin-top:14px"><span class="ms">check_circle</span>Vše povoleno</div>
+    </div>
+    <div class="p08-foot"><div class="btn pri">Pokračovat</div><div class="btn link">Tento krok přeskočit</div></div>
+  </div></div><div class="cap"><b>3 · Oprávnění · vše povoleno</b>Místo tlačítka grafitový štítek „Vše povoleno“ s limetkovou ikonou.</div></div></div>
+</section>
+
+<section>
+<h2>Připojení brýlí</h2>
+<p class="desc">Čtyři stavy podle <code>GlassesState</code> a <code>GlassesIssue</code>: nepřipojené, připojuji, vyžadují pozornost, připojené. Stavový znak má kolem sebe kruhy jako v detailu platby.</p>
+<div class="grid">
+  <div class="shot"><div class="phone"><div class="scr">
+    
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="p08-top"><span class="ms">arrow_back</span><div class="p08-dots" aria-label="Krok 4 z 7"><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div><span class="p08-skipall">Přeskočit průvodce</span></div>
+      <div class="p08-eyebrow">Krok 4 z 7</div>
+      
+      <div class="p08-h">Připojení brýlí</div>
+      <p class="p08-lead">Brýle Meta se propojí přes aplikaci Meta AI. Ta musí být v telefonu nainstalovaná a brýle spárované.</p>
+      <div class="list p08-gs"><div class="emb sm neutral"><span class="ms">eyeglasses</span></div><div class="tt"><b>Brýle zatím nejsou připojené</b></div></div><div class="list" style="margin-top:12px"><div class="it"><span class="ico p08-n">1</span><div class="tt"><b>Propojit v Meta AI</b><span>Otevře aplikaci Meta AI</span></div><span class="ms chev">open_in_new</span></div><div class="it"><span class="ico p08-n">2</span><div class="tt"><b>Připojit brýle a povolit kameru</b><span>Brýle musí být zapnuté</span></div><span class="ms chev">chevron_right</span></div></div><div class="btn link p08-cam"><span class="ms">photo_camera</span>Nemám brýle – použít kameru telefonu</div>
+    </div>
+    <div class="p08-foot"><div class="btn pri">Pokračovat</div><div class="btn link">Tento krok přeskočit</div></div>
+  </div></div><div class="cap"><b>4 · Brýle · nepřipojené</b>Stav nahoře, pod ním dva očíslované kroky z kódu („1. Propojit v Meta AI“, „2. Připojit brýle a povolit kameru“) jako řádky. Kamera telefonu je textové tlačítko.</div></div>
+  <div class="shot"><div class="phone"><div class="scr">
+    
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="p08-top"><span class="ms">arrow_back</span><div class="p08-dots" aria-label="Krok 4 z 7"><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div><span class="p08-skipall">Přeskočit průvodce</span></div>
+      <div class="p08-eyebrow">Krok 4 z 7</div>
+      
+      <div class="p08-h">Připojení brýlí</div>
+      <p class="p08-lead">Brýle Meta se propojí přes aplikaci Meta AI. Ta musí být v telefonu nainstalovaná a brýle spárované.</p>
+      <div class="list p08-gs"><div class="emb sm neutral"><span class="ms">progress_activity</span></div><div class="tt"><b>Připojuji…</b><span>Ray-Ban Meta</span></div></div><div class="list" style="margin-top:12px"><div class="it"><span class="ico p08-n">1</span><div class="tt"><b>Propojit v Meta AI</b><span>Otevře aplikaci Meta AI</span></div><span class="st ver"><span class="ms" style="font-size:15px">check</span>hotovo</span></div><div class="it"><span class="ico p08-n">2</span><div class="tt"><b>Připojit brýle a povolit kameru</b><span>Brýle musí být zapnuté</span></div><span class="ms chev p08-spin">progress_activity</span></div></div><div class="btn link p08-cam"><span class="ms">photo_camera</span>Nemám brýle – použít kameru telefonu</div>
+    </div>
+    <div class="p08-foot"><div class="btn pri">Pokračovat</div><div class="btn link">Tento krok přeskočit</div></div>
+  </div></div><div class="cap"><b>4 · Brýle · připojuji</b>Hotový krok má „hotovo“ v zelené pro text na světlé, probíhající krok točící se ikonu.</div></div>
+  <div class="shot"><div class="phone"><div class="scr">
+    
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="p08-top"><span class="ms">arrow_back</span><div class="p08-dots" aria-label="Krok 4 z 7"><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div><span class="p08-skipall">Přeskočit průvodce</span></div>
+      <div class="p08-eyebrow">Krok 4 z 7</div>
+      
+      <div class="p08-h">Připojení brýlí</div>
+      <p class="p08-lead">Brýle Meta se propojí přes aplikaci Meta AI. Ta musí být v telefonu nainstalovaná a brýle spárované.</p>
+      <div class="list p08-gs"><div class="emb sm amber"><span class="ms">warning</span></div><div class="tt"><b>Brýle vyžadují pozornost</b></div></div><div class="banner warn" style="margin-top:10px"><span class="ms">system_update</span><div class="tt"><div>Brýle potřebují aktualizovat aplikaci pro připojení. Klepněte na Aktualizovat – otevře se Meta AI.</div><div class="act">Aktualizovat<span class="ms" style="font-size:16px">open_in_new</span></div></div></div><div class="list" style="margin-top:12px"><div class="it"><span class="ico p08-n">1</span><div class="tt"><b>Propojit v Meta AI</b><span>Otevře aplikaci Meta AI</span></div><span class="st ver"><span class="ms" style="font-size:15px">check</span>hotovo</span></div><div class="it"><span class="ico p08-n">2</span><div class="tt"><b>Připojit brýle a povolit kameru</b><span>Brýle musí být zapnuté</span></div><span class="ms chev">chevron_right</span></div></div><div class="btn link p08-cam"><span class="ms">check</span>Používám kameru telefonu</div>
+    </div>
+    <div class="p08-foot"><div class="btn pri">Pokračovat</div><div class="btn link">Tento krok přeskočit</div></div>
+  </div></div><div class="cap"><b>4 · Brýle · vyžadují pozornost</b>Jantarový stav a pod ním stejný banner jako v aplikaci (<code>APP_UPDATE_REQUIRED</code>). Marie mezitím zvolila kameru telefonu: „✓ Používám kameru telefonu“.</div></div>
+  <div class="shot"><div class="phone"><div class="scr">
+    
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="p08-top"><span class="ms">arrow_back</span><div class="p08-dots" aria-label="Krok 4 z 7"><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div><span class="p08-skipall">Přeskočit průvodce</span></div>
+      <div class="p08-eyebrow">Krok 4 z 7</div>
+      
+      <div class="p08-h">Připojení brýlí</div>
+      <p class="p08-lead">Brýle Meta se propojí přes aplikaci Meta AI. Ta musí být v telefonu nainstalovaná a brýle spárované.</p>
+      <div class="list p08-gs"><div class="emb sm ok"><span class="ms">check</span></div><div class="tt"><b>Brýle jsou připojené</b><span>Ray-Ban Meta · kamera povolena</span></div></div><div class="list" style="margin-top:12px"><div class="it"><span class="ico p08-n">1</span><div class="tt"><b>Propojit v Meta AI</b><span>Otevře aplikaci Meta AI</span></div><span class="st ver"><span class="ms" style="font-size:15px">check</span>hotovo</span></div><div class="it"><span class="ico p08-n">2</span><div class="tt"><b>Připojit brýle a povolit kameru</b><span>Brýle musí být zapnuté</span></div><span class="st ver"><span class="ms" style="font-size:15px">check</span>hotovo</span></div></div>
+    </div>
+    <div class="p08-foot"><div class="btn pri">Pokračovat</div><div class="btn link">Tento krok přeskočit</div></div>
+  </div></div><div class="cap"><b>4 · Brýle · připojené</b>Grafitový znak s limetkovou fajfkou a kruhy. Volba kamery telefonu zmizí.</div></div></div>
+</section>
+
+<section>
+<h2>Test hlasu</h2>
+<div class="grid">
+  <div class="shot"><div class="phone"><div class="scr">
+    
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="p08-top"><span class="ms">arrow_back</span><div class="p08-dots" aria-label="Krok 5 z 7"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i></div><span class="p08-skipall">Přeskočit průvodce</span></div>
+      <div class="p08-eyebrow">Krok 5 z 7</div>
+      
+      <div class="p08-h">Vyzkoušíme hlas</div>
+      <p class="p08-lead">Iris se zeptá a vy odpovíte. Po krátkém tónu řekněte nahlas „ano“.</p>
+      <div class="ic glow"><div class="ic-top"><span class="stt"><i class="dot grey"></i>Test hlasu</span><span class="dev"><span class="ms">headphones</span>Ray-Ban Meta</span></div><div class="ic-title">„Vyzkoušíme hlas. Po tónu řekněte ano.“</div></div><div class="btns" style="margin-top:12px"><div class="btn sec2 sm"><span class="ms">mic</span>Spustit test hlasu</div></div><div class="p08-help">Když vás aplikace neslyší, zkontrolujte, že je v telefonu stažená čeština pro rozpoznávání řeči. Odpovídat můžete i tlačítky Ano/Ne.</div><div class="btn link p08-cam" style="padding-top:8px"><span class="ms">settings_voice</span>Nastavení rozpoznávání řeči</div>
+    </div>
+    <div class="p08-foot"><div class="btn pri">Pokračovat</div><div class="btn link">Tento krok přeskočit</div></div>
+  </div></div><div class="cap"><b>5 · Hlas · výchozí</b>Tmavá karta je stejná jako karta Iris na Domů: ukazuje, co Iris řekne do brýlí.</div></div>
+  <div class="shot"><div class="phone"><div class="scr">
+    
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="p08-top"><span class="ms">arrow_back</span><div class="p08-dots" aria-label="Krok 5 z 7"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i></div><span class="p08-skipall">Přeskočit průvodce</span></div>
+      <div class="p08-eyebrow">Krok 5 z 7</div>
+      
+      <div class="p08-h">Vyzkoušíme hlas</div>
+      <p class="p08-lead">Iris se zeptá a vy odpovíte. Po krátkém tónu řekněte nahlas „ano“.</p>
+      <div class="ic glow"><div class="ic-top"><span class="stt"><i class="dot live"></i>Poslouchám</span><span class="dev"><span class="ms">headphones</span>Ray-Ban Meta</span></div><div class="p08-wv"><span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div><div class="ic-heard">Řekněte nahlas „ano“.</div></div><div class="btns" style="margin-top:12px"><div class="btn sec2 sm p08-dis"><span class="ms">mic</span>Poslouchám…</div></div><div class="p08-help">Když vás aplikace neslyší, zkontrolujte, že je v telefonu stažená čeština pro rozpoznávání řeči. Odpovídat můžete i tlačítky Ano/Ne.</div><div class="btn link p08-cam" style="padding-top:8px"><span class="ms">settings_voice</span>Nastavení rozpoznávání řeči</div>
+    </div>
+    <div class="p08-foot"><div class="btn pri">Pokračovat</div><div class="btn link">Tento krok přeskočit</div></div>
+  </div></div><div class="cap"><b>5 · Hlas · poslouchám</b>Limetková vlna na tmavé kartě, tlačítko je neaktivní s textem „Poslouchám…“.</div></div>
+  <div class="shot"><div class="phone"><div class="scr">
+    
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="p08-top"><span class="ms">arrow_back</span><div class="p08-dots" aria-label="Krok 5 z 7"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i><i class=""></i></div><span class="p08-skipall">Přeskočit průvodce</span></div>
+      <div class="p08-eyebrow">Krok 5 z 7</div>
+      
+      <div class="p08-h">Vyzkoušíme hlas</div>
+      <p class="p08-lead">Iris se zeptá a vy odpovíte. Po krátkém tónu řekněte nahlas „ano“.</p>
+      <div class="ic glow"><div class="ic-top"><span class="stt"><i class="dot "></i>Hotovo</span><span class="dev"><span class="ms">headphones</span>Ray-Ban Meta</span></div><div class="ic-title">„ano“</div></div><div class="p08-pill ok" style="margin-top:12px"><span class="ms">check_circle</span>Slyšela jsem „ano“. Hlas funguje.</div><div class="p08-help">Když vás aplikace neslyší, zkontrolujte, že je v telefonu stažená čeština pro rozpoznávání řeči. Odpovídat můžete i tlačítky Ano/Ne.</div><div class="btn link p08-cam" style="padding-top:8px"><span class="ms">settings_voice</span>Nastavení rozpoznávání řeči</div>
+    </div>
+    <div class="p08-foot"><div class="btn pri">Pokračovat</div><div class="btn link">Tento krok přeskočit</div></div>
+  </div></div><div class="cap"><b>5 · Hlas · funguje</b>Výsledek je štítek: grafitový, když text obsahuje „funguje“, jinak jantarový („Nic jsem neslyšela. Zkuste to znovu, nebo použijte tlačítka.“).</div></div></div>
+</section>
+
+<section>
+<h2>Blízká osoba a účet v bance</h2>
+<p class="desc">V kódu je účet v bance součástí kroku blízké osoby (6 kroků). V designu je samostatný krok 7, aby obrazovka s poli nebyla přeplněná.</p>
+<div class="grid">
+  <div class="shot"><div class="phone"><div class="scr">
+    
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="p08-top"><span class="ms">arrow_back</span><div class="p08-dots" aria-label="Krok 6 z 7"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i><i class=""></i></div><span class="p08-skipall">Přeskočit průvodce</span></div>
+      <div class="p08-eyebrow">Krok 6 z 7</div>
+      
+      <div class="p08-h">Kdo vám pomůže</div>
+      <p class="p08-lead">Když Iris zastaví podezřelou platbu, nabídne vám zavolat blízké osobě a pošle jí upozornění.</p>
+      <div class="field"><label>Vaše jméno</label><div>Marie</div></div><div class="field"><label>Blízká osoba (např. dcera Lenka)</label><div>Lenka</div></div><div class="field p08-focus"><label>Její telefon (nepovinné)</label><div>+420 603 412 908</div></div>
+    </div>
+    <div class="p08-foot"><div class="btn pri">Pokračovat</div><div class="btn link">Tento krok přeskočit</div></div>
+  </div></div><div class="cap"><b>6 · Kdo vám pomůže</b>Tři pole z kódu. Oslovení (rod) a 3. pád jména se doplní v Nastavení → Blízká osoba.</div></div>
+  <div class="shot"><div class="phone"><div class="scr">
+    
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="p08-top"><span class="ms">arrow_back</span><div class="p08-dots" aria-label="Krok 7 z 7"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i></div><span class="p08-skipall">Přeskočit průvodce</span></div>
+      <div class="p08-eyebrow">Krok 7 z 7</div>
+      
+      <div class="p08-h">Účet v bance</div>
+      <p class="p08-lead">Připojením účtu Iris uvidí vaši historii plateb a odpoví na dotazy o zůstatku.</p>
+      <div class="list"><div class="it"><span class="ico"><span class="ms">account_balance</span></span><div class="tt"><b>Česká spořitelna</b><span>Přihlášení v sandboxu</span></div></div></div><div class="btns" style="margin-top:12px"><div class="btn sec2 sm"><span class="ms">add_link</span>Připojit účet České spořitelny</div></div><div class="p08-help">Bez připojení platí demo banka. Peníze se neposílají naostro.</div>
+    </div>
+    <div class="p08-foot"><div class="btn pri">Hotovo, začít</div></div>
+  </div></div><div class="cap"><b>7 · Účet · připojit</b>Poslední krok má „Hotovo, začít“ a nedá se přeskočit (bez připojení se pokračuje s demo bankou).</div></div>
+  <div class="shot"><div class="phone"><div class="scr">
+    
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="p08-top"><span class="ms">arrow_back</span><div class="p08-dots" aria-label="Krok 7 z 7"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i></div><span class="p08-skipall">Přeskočit průvodce</span></div>
+      <div class="p08-eyebrow">Krok 7 z 7</div>
+      
+      <div class="p08-h">Účet v bance</div>
+      <p class="p08-lead">Připojením účtu Iris uvidí vaši historii plateb a odpoví na dotazy o zůstatku.</p>
+      <div class="p08-pill ok"><span class="ms">check_circle</span>Účet České spořitelny připojen</div><div class="list" style="margin-top:12px"><div class="it"><span class="ico"><span class="ms">account_balance</span></span><div class="tt"><b>Účet …&nbsp;4821</b><span>Sandbox · historie plateb a dotazy hlasem</span></div></div></div>
+    </div>
+    <div class="p08-foot"><div class="btn pri">Hotovo, začít</div></div>
+  </div></div><div class="cap"><b>7 · Účet · připojeno</b>Po přihlášení štítek z kódu a jen poslední čtyři číslice účtu. Žádný zůstatek.</div></div>
+  <div class="shot"><div class="phone"><div class="scr">
+    
+    <div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+    <div class="body">
+      <div class="p08-top"><span class="ms">arrow_back</span><div class="p08-dots" aria-label="Krok 7 z 7"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="on"></i></div><span class="p08-skipall">Přeskočit průvodce</span></div>
+      <div class="p08-eyebrow">Krok 7 z 7</div>
+      
+      <div class="p08-h">Účet v bance</div>
+      <p class="p08-lead">Tato verze používá demo banku.</p>
+      <div class="list"><div class="it"><span class="ico"><span class="ms">science</span></span><div class="tt"><b>Demo banka</b><span class="p08-wrap">Peníze se neposílají naostro, platby jsou demo nebo sandbox banky.</span></div></div></div>
+    </div>
+    <div class="p08-foot"><div class="btn pri">Hotovo, začít</div></div>
+  </div></div><div class="cap"><b>7 · Účet · demo banka</b>Build bez přístupu k API Spořitelny. Nic se nepřipojuje, jen jedna věta.</div></div></div>
+</section>
+
+<div class="doc-foot">Iris by Česká spořitelna · design pro hackathon · 27. 11. 2026</div>
+</body></html>

@@ -16,7 +16,7 @@ import com.meta.wearable.dat.core.Wearables
  * Bluetooth) by aplikaci shodilo.
  */
 object WearablesInit {
-  private const val TAG = "DruheOci"
+  private const val TAG = "Iris"
 
   @Volatile
   var initialized: Boolean = false

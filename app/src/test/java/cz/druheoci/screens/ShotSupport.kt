@@ -12,7 +12,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import cz.druheoci.flow.MainViewModel
 import cz.druheoci.glasses.GlassesIssue
 import cz.druheoci.ui.AppCallbacks
-import cz.druheoci.ui.theme.DruheOciTheme
+import cz.druheoci.ui.theme.IrisTheme
 import java.time.Duration
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.robolectric.shadows.ShadowLooper
@@ -42,7 +42,7 @@ fun fakeCallbacks(): AppCallbacks =
 fun Themed(fontScale: Float = 1f, dark: Boolean? = null, content: @Composable () -> Unit) {
   val d = LocalDensity.current
   CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) {
-    if (dark == null) DruheOciTheme { content() } else DruheOciTheme(dark = dark) { content() }
+    if (dark == null) IrisTheme { content() } else IrisTheme(dark = dark) { content() }
   }
 }
 

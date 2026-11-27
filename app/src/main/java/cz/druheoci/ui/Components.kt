@@ -435,7 +435,7 @@ fun Captions(lines: List<CaptionLine>, userName: String, dark: Boolean = false, 
     if (!dark) SectionTitle("Co zaznělo")
     // Na projektoru jen posledních pár vět – nejnovější musí být vždy vidět.
     for (line in lines.takeLast(last)) {
-      val who = if (line.speaker == Speaker.APP) "Druhé oči" else userName.ifBlank { "Vy" }
+      val who = if (line.speaker == Speaker.APP) "Iris" else userName.ifBlank { "Vy" }
       val color =
           when {
             line.warning -> danger

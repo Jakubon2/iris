@@ -65,7 +65,7 @@ object DemoKeys {
   }
 }
 
-/** Modifier pro titulek „Druhé oči“: dvojklik = spustit (jako ťuknutí na brýle). */
+/** Modifier pro titulek „Iris“: dvojklik = spustit (jako ťuknutí na brýle). */
 @OptIn(ExperimentalFoundationApi::class)
 fun Modifier.demoDoubleTapStart(vm: MainViewModel): Modifier =
     this.combinedClickable(

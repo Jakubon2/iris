@@ -6,7 +6,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
-import cz.druheoci.DruheOciApp
+import cz.druheoci.IrisApp
 import cz.druheoci.MainActivity
 import cz.druheoci.core.Czech
 import cz.druheoci.core.PaymentRequest
@@ -17,7 +17,7 @@ import cz.druheoci.flow.MainViewModel
  * takže brýle, tok platby, hlas a MediaSession přežijí zavření aktivity, dokud běží služba.
  */
 object AppGraph {
-  fun vm(context: Context): MainViewModel = (context.applicationContext as DruheOciApp).vm
+  fun vm(context: Context): MainViewModel = (context.applicationContext as IrisApp).vm
 }
 
 /** Otisk prstu, když je aplikace na pozadí / telefon zamčený: full-screen oznámení otevře aktivitu s BiometricPrompt. */
