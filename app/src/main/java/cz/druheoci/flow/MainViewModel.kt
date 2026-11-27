@@ -352,7 +352,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
   /** AI asistent: jen s klíčem v local.properties (anthropic.apiKey); bez něj jen pravidla. Jedna instance (OkHttp). */
   private val questionRouter: cz.druheoci.core.QuestionRouter? by lazy {
-    BuildConfig.ANTHROPIC_API_KEY.takeIf { it.isNotBlank() }?.let { cz.druheoci.ai.ClaudeQuestionRouter(it) }
+    BuildConfig.ANTHROPIC_API_KEY.takeIf { it.isNotBlank() }?.let { cz.druheoci.ai.ClaudeQuestionRouter(it, cz.druheoci.core.BankFaq.descriptions) }
   }
 
   private fun buildFlow(s: Settings): PaymentFlow {

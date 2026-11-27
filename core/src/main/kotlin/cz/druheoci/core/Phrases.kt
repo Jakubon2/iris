@@ -153,6 +153,11 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
   val nameMatches = "Jméno odpovídá účtu."
   // --- konec JayJay ---
 
+  // --- Poppy ---
+  /** Otázka mimo peníze (AI asistent, BankQuestion.OffTopic): zdvořile odmítnout a nabídnout, s čím pomůže. */
+  val offTopic = "S tím vám neporadím, jsem tu na peníze a platby. Zeptejte se třeba, kolik máte na účtu."
+  // --- konec Poppy ---
+
   fun details(req: PaymentRequest): String = buildString {
     append("Účet ${ending(req)}.")
     req.recipientName?.let { append(" Na QR kódu je uvedeno jméno $it, banka ho ale neověřuje.") }

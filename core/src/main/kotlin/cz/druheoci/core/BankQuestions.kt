@@ -180,6 +180,9 @@ object BankQuestionParser {
     if (w.phrase("co umis", "co umite", "co vsechno umis", "s cim mi", "napoveda", "jak to funguje", "na co se muzu",
         "co se muzu zeptat", "co muzu rict")) return BankQuestion.Help
 
+    // Podvody (podvodná SMS, „bezpečný účet“, volání „z banky“) – před příjmy: „přišla mi SMS“ není výplata.
+    BankFaq.match(w, safetyOnly = true)?.let { return BankQuestion.Faq(it.id) }
+
     // Bankomat
     if (w.stem("bankomat") || w.phrase("vibrat penize", "vibrat hotovost") || w.stem("hotovost"))
         return BankQuestion.Atm
@@ -236,6 +239,9 @@ object BankQuestionParser {
         return BankQuestion.Spending(period)
 
     if (w.stem("zustat")) return BankQuestion.Balance
+
+    // Časté otázky (ztracená karta, podvodná SMS, bezpečný účet…) – offline, až když nic jiného nesedí.
+    BankFaq.match(w)?.let { return BankQuestion.Faq(it.id) }
     return BankQuestion.Unknown
   }
 
@@ -332,9 +338,8 @@ class BankAnswers(private val user: UserProfile, private val today: () -> LocalD
       is BankQuestion.PaymentsTo -> paymentsTo(q, data, t)
       BankQuestion.UpcomingBills -> upcoming(data, t)
       BankQuestion.Help -> help
-      // Kontrakt v2: výchozí znění, Poppy nahradí (BankFaq, věta pro OffTopic v Phrases).
-      BankQuestion.OffTopic -> "S tím vám neporadím, jsem tu na peníze a platby."
-      is BankQuestion.Faq -> help
+      BankQuestion.OffTopic -> Phrases(user, today).offTopic
+      is BankQuestion.Faq -> BankFaq.answer(q.id) ?: help
       BankQuestion.Atm, is BankQuestion.ExchangeRate, BankQuestion.Unknown -> help
     }
   }
