@@ -119,11 +119,11 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
   private val _doubleTaps = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
   val doubleTaps: Flow<Unit> = _doubleTaps
 
-  /** Poslední chyba česky (pro UI). Surový text SDK jde jen do logu. */
   /** Aplikace je propojená (registrovaná) v Meta AI – pro hlášku v Nastavení. */
   private val _registered = MutableStateFlow(false)
   val isRegistered: StateFlow<Boolean> = _registered.asStateFlow()
 
+  /** Poslední chyba česky (pro UI). Surový text SDK jde jen do logu. */
   private val _lastError = MutableStateFlow<String?>(null)
   val lastError: StateFlow<String?> = _lastError.asStateFlow()
 
