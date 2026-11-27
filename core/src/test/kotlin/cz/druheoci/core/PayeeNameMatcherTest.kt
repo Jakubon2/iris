@@ -16,6 +16,7 @@ class PayeeNameMatcherTest {
           // --- stejný subjekt, jiný zápis → MATCH ---
           Triple("Energie Praha", "Energie Praha a.s.", MATCH),
           Triple("ENERGIE PRAHA", "Energie Praha, a. s.", MATCH),
+          Triple("Energie Plus", "Energie Plus s.r.o.", MATCH),
           Triple("Instalatér Novák", "Instalatér Novák s.r.o.", MATCH),
           Triple("Instalater Novak", "Instalatér Novák", MATCH),
           Triple("Jan Novák", "Novák Jan", MATCH),
@@ -52,7 +53,7 @@ class PayeeNameMatcherTest {
           Triple("Kominictví Horák", "Kominictví Horák a syn", CLOSE_MATCH),
 
           // --- jiný subjekt → NO_MATCH ---
-          Triple("Energie Praha", "Petr Kolář", NO_MATCH),
+          Triple("Energie Plus", "Petr Kolář", NO_MATCH), // scénář FAKE_ENERGY
           Triple("Energie Praha", "Rychlé půjčky s.r.o.", NO_MATCH),
           Triple("Parkování Praha", "Martin Beneš", NO_MATCH),
           Triple("Instalatér Novák", "Jan Novotný", NO_MATCH),

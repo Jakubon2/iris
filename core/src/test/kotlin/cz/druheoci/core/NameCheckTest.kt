@@ -99,7 +99,7 @@ class NameCheckTest {
     val req = DemoData.request(DemoData.Scenario.FAKE_ENERGY, today)
     val q = phrases.question(req, assess(DemoData.Scenario.FAKE_ENERGY))
     assertTrue(q.startsWith("Pozor."), q)
-    assertTrue("Energie Praha" in q, q)
+    assertTrue("Energie Plus" in q, q)
     assertFalse("Kolář" in q, q)
     assertFalse("Zaplatit?" in q, q)
     assertTrue(q.endsWith("Chcete zavolat Lence?"), q)

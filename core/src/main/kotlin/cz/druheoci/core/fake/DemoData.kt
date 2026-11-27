@@ -17,8 +17,13 @@ object DemoData {
   val PARKING_SCAM_IBAN = Iban.czech("2010", "", "2900112233")
   val HANDYMAN_IBAN = Iban.czech("0100", "19", "4455667788")
   val ENERGY_IBAN = Iban.czech("0300", "", "7788990011")
-  /** FAKE_ENERGY: QR se tváří jako dodavatel energie, účet patří někomu jinému. Není nahlášený. */
-  val FAKE_ENERGY_IBAN = Iban.czech("2010", "", "3344556677")
+  /**
+   * FAKE_ENERGY: QR se tváří jako dodavatel energie „Energie Plus“, účet patří někomu jinému. Není nahlášený.
+   * Účet 2400184821/2010 (… 4821) = rekvizita docs/design/iris/tiskoviny/faktura-energie-plus.html.
+   */
+  val FAKE_ENERGY_IBAN = Iban.czech("2010", "", "2400184821")
+  /** Splatnost z vytištěné faktury Energie Plus (pevná, aby tištěný QR odpovídal DemoData). */
+  val FAKE_ENERGY_DUE: LocalDate = LocalDate.of(2026, 12, 10)
 
   /**
    * Skutečný transparentní účet z registru ČS (veřejná data, sandbox Transparent accounts API v3):
@@ -35,7 +40,7 @@ object DemoData {
     ENERGY_UNUSUAL("Elektřina s neobvyklou částkou", RiskLevel.UNUSUAL_AMOUNT),
     /** Nový příjemce, ale ověřený v registru transparentních účtů (RiskAssessment.verified). */
     CHARITY("Sbírka – ověřený transparentní účet", RiskLevel.NEW_RECIPIENT),
-    /** Kontrakt v2: QR tvrdí „Energie Praha“, v registru je u účtu jiné jméno. Nenahlášený účet. */
+    /** Kontrakt v2: QR tvrdí „Energie Plus“, v registru je u účtu jiné jméno. Nenahlášený účet. */
     FAKE_ENERGY("Falešný dodavatel energie (jméno nesedí)", RiskLevel.NAME_MISMATCH),
   }
 
@@ -60,8 +65,9 @@ object DemoData {
                   message = "Dar")
           Scenario.FAKE_ENERGY ->
               PaymentRequest(
-                  iban = FAKE_ENERGY_IBAN, amountMinor = 245_000, recipientName = "Energie Praha",
-                  variableSymbol = "880012", message = "Doplatek elektřina")
+                  iban = FAKE_ENERGY_IBAN, amountMinor = 320_000, recipientName = "Energie Plus",
+                  variableSymbol = "2611202601", message = "Vyúčtování elektřiny 2026",
+                  dueDate = FAKE_ENERGY_DUE)
           Scenario.ENERGY_UNUSUAL ->
               PaymentRequest(
                   iban = ENERGY_IBAN, amountMinor = 1_200_000, recipientName = "Energie Praha",
