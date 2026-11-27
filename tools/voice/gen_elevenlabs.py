@@ -45,7 +45,7 @@ def main() -> int:
         print("Chybí elevenlabs.apiKey / elevenlabs.voiceId v local.properties.", file=sys.stderr)
         return 1
     phrases = []
-    for name in ("phrases.txt", "phrases-dated.txt"):
+    for name in ("phrases.txt", "phrases-dated.txt", "phrases-tutorial.txt"):
         f = Path(__file__).parent / name
         if f.exists():
             phrases += [normalize(l) for l in f.read_text(encoding="utf-8").splitlines() if normalize(l)]

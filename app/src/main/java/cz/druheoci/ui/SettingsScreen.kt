@@ -488,7 +488,8 @@ private fun DeveloperSection(vm: MainViewModel) {
   LatencyPanel(timings)
 
   Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    PrimaryButton("Připravit demo", vm::prepareDemo, sub = "vynulovat platby, vždy otisk, mikrofon telefonu")
+    PrimaryButton("Připravit demo", vm::prepareDemo, sub = "vynulovat platby, vždy otisk, mikrofon telefonu, hlas Jany")
+    vm.voicePrewarm.collectAsState().value?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
     SmallSecondary("Znovu spustit průvodce", vm::restartOnboarding)
     SmallSecondary("Statistika zkoušek") { StatsNav.open = true }
     SmallSecondary("Smazat přehled", vm.historyStore::clear)

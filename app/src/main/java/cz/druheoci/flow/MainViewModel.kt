@@ -172,11 +172,63 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   private val mock = MockGlasses(app)
   private val phoneCamera = PhoneCameraPhotoSource(app) { activityRef?.get() }
   val button = ButtonTrigger()
-  private val androidVoice by lazy {
-    AndroidVoiceIO(app).also { v ->
-      v.recorded =
-          cz.druheoci.voice.RecordedVoice(app, BuildConfig.ELEVENLABS_API_KEY, BuildConfig.ELEVENLABS_VOICE_ID, BuildConfig.ELEVENLABS_MODEL)
-              .apply { cloudAllowed = { cloudVoiceAllowed() } }
+  private val recordedVoice by lazy {
+    cz.druheoci.voice.RecordedVoice(app, BuildConfig.ELEVENLABS_API_KEY, BuildConfig.ELEVENLABS_VOICE_ID, BuildConfig.ELEVENLABS_MODEL)
+        .apply { cloudAllowed = { cloudVoiceAllowed() } }
+  }
+
+  private val androidVoice by lazy { AndroidVoiceIO(app).also { it.recorded = recordedVoice } }
+
+  private val _voicePrewarm = MutableStateFlow<String?>(null)
+  /** Stav předehřátí hlasu pro Pro vývojáře (null = neběželo). */
+  val voicePrewarm: StateFlow<String?> = _voicePrewarm.asStateFlow()
+
+  /**
+   * Předehřátí hlasu Jany do cache: texty výuky a odpovědi na typické otázky bance – pro stav teď
+   * i po zaplacení složenky O2 (scéna A), protože to se na pódiu změní. Jen když smí online hlas.
+   */
+  fun prewarmVoice() {
+    if (!cloudVoiceAllowed()) {
+      _voicePrewarm.value = "Hlas Jany: online vypnutý nebo chybí klíč – předehřátí přeskočeno."
+      return
+    }
+    _voicePrewarm.value = "Hlas Jany: předehřívám…"
+    safeScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+      val texts = linkedSetOf<String>()
+      val p = profile.value
+      cz.druheoci.ui.tutorialLessons(p.contactDative, p.feminine).forEach { texts += it.spoken }
+      val answers = cz.druheoci.core.BankAnswers(p.toUserProfile()) { today() }
+      texts += answers.help
+      val now = today()
+      val o2 = DemoData.request(DemoData.Scenario.O2, now)
+      val afterO2 =
+          object : AccountData {
+            override val sourceLabel: String get() = accountData.sourceLabel
+
+            override suspend fun balance() =
+                accountData.balance().let { b -> b.copy(availableMinor = b.availableMinor - (o2.amountMinor ?: 0)) }
+
+            override suspend fun transactions(from: java.time.LocalDate, to: java.time.LocalDate) =
+                (accountData.transactions(from, to) +
+                        listOf(cz.druheoci.core.AccountTransaction(now, -(o2.amountMinor ?: 0), o2.recipientName ?: "O2", null))
+                            .filter { !it.date.isBefore(from) && !it.date.isAfter(to) })
+                    .sortedByDescending { it.date }
+          }
+      for (data in listOf(accountData, afterO2)) {
+        for (q in PREWARM_QUESTIONS) {
+          val question = cz.druheoci.core.BankQuestionParser.parse(q, now)
+          if (question == cz.druheoci.core.BankQuestion.Unknown ||
+              question == cz.druheoci.core.BankQuestion.Atm ||
+              question == cz.druheoci.core.BankQuestion.Help ||
+              question is cz.druheoci.core.BankQuestion.ExchangeRate)
+              continue
+          runCatching { answers.answer(question, data) }.getOrNull()?.let { texts += it }
+        }
+      }
+      val (ok, failed) = runCatching { recordedVoice.prefetch(texts) }.getOrDefault(0 to texts.size)
+      _voicePrewarm.value =
+          if (failed == 0) "Hlas Jany: připraveno (${texts.size} textů, nově staženo $ok vět)."
+          else "Hlas Jany: $failed vět se nepodařilo stáhnout – zkuste znovu se sítí."
     }
   }
 
@@ -713,6 +765,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
     androidVoice.useGlassesMic = false
     Log.i(TAG, "Demo připraveno: platby, Přehled a nahlášené účty vynulovány")
+    prewarmVoice()
   }
 
   fun stop() {
@@ -992,6 +1045,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   }
 
   companion object {
+    /** Typické otázky bance pro předehřátí hlasu (stejné jako export vět v :core). */
+    private val PREWARM_QUESTIONS =
+        listOf(
+            "Kolik mám na účtu?", "kolik jsem tento měsíc utratila", "Kolik jsem minulý měsíc utratila za jídlo?",
+            "kolik jsem utratila v lékárně", "kolik jsem zaplatila O2", "přišel mi důchod?", "co jsem naposledy platila",
+            "jaká byla největší platba tento měsíc", "co mě čeká k zaplacení", "kolik jsem letos utratila",
+            "kolik jsem utratila za benzín", "kolik jsem utratila tento týden", "kolik jsem dnes utratila",
+        )
     private const val TAG = "Iris"
     private const val ROUTE_SETTLE_MS = 2_500L
     private const val DOUBLE_TAP_WINDOW_MS = 2_000L

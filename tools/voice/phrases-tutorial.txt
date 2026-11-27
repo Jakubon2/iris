@@ -1,0 +1,22 @@
+Bez vašeho otisku prstu se nikdy nic nezaplatí.
+Cenu v cizí měně, třeba v eurech, přepočítá na koruny.
+Co jsem naposledy platila?
+Dopis a cenovka.
+Iris kdykoli zastavíte dalším ťuknutím na brýle.
+Iris vám ho krátce shrne.
+Iris řekne, komu a kolik platíte, a zeptá se: Zaplatit?
+Iris řekne: Ptejte se.
+Kde je bankomat?
+Když QR kód vede na podezřelý účet, Iris platbu zastaví.
+Když nevíte, zeptejte se: Co umíš?
+Taková platba se nezaplatí.
+Varování před podvodem.
+Zaplatit složenku.
+Zastavit.
+Zeptat se banky.
+Zeptejte se třeba: Kolik mám na účtu?
+Řekne vám proč a nabídne: Chcete zavolat Lence?
+Řekněte „ano“ a potvrďte otiskem prstu v telefonu.
+Ťukněte a podívejte se na dopis.
+Ťukněte na brýle a podívejte se na QR kód na složence.
+Ťukněte na brýle dvakrát.

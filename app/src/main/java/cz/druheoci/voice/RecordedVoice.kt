@@ -95,7 +95,7 @@ class RecordedVoice(
   private fun cacheFile(sentence: String) = File(cacheDir, VoiceText.key(sentence) + ".mp3")
 
   /** Stáhne větu z ElevenLabs do cache. Tělo chyby se nečte ani neloguje. */
-  private suspend fun fetch(sentence: String): File? =
+  private suspend fun fetch(sentence: String, timeoutMs: Long = ONLINE_TIMEOUT_MS, modelId: String = model): File? =
       withContext(Dispatchers.IO) {
         val target = cacheFile(sentence)
         val tmp = File(cacheDir, target.name + ".part")
@@ -103,8 +103,8 @@ class RecordedVoice(
               val url = URL("https://api.elevenlabs.io/v1/text-to-speech/$voiceId?output_format=mp3_44100_128")
               val c = url.openConnection() as HttpURLConnection
               try {
-                c.connectTimeout = ONLINE_TIMEOUT_MS.toInt()
-                c.readTimeout = ONLINE_TIMEOUT_MS.toInt()
+                c.connectTimeout = timeoutMs.toInt()
+                c.readTimeout = timeoutMs.toInt()
                 c.requestMethod = "POST"
                 c.doOutput = true
                 c.setRequestProperty("xi-api-key", apiKey)
@@ -113,9 +113,9 @@ class RecordedVoice(
                 val body =
                     JSONObject()
                         .put("text", VoiceText.normalize(sentence))
-                        .put("model_id", model)
+                        .put("model_id", modelId)
                         .put("language_code", "cs")
-                        .put("voice_settings", JSONObject().put("stability", 0.5).put("similarity_boost", 0.75))
+                        .put("voice_settings", settingsFor(sentence))
                 c.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
                 if (c.responseCode != 200) {
                   Log.w(TAG, "hlas: ElevenLabs HTTP ${c.responseCode}")
@@ -133,6 +133,34 @@ class RecordedVoice(
             }
             .also { if (it == null) tmp.delete() }
       }
+
+  /** Stejné nastavení jako nahrávky v aplikaci (tools/voice/gen_elevenlabs.py): varování pomaleji a stabilněji. */
+  private fun settingsFor(sentence: String): JSONObject {
+    val warning = WARNING.containsMatchIn(sentence)
+    return JSONObject()
+        .put("stability", if (warning) 0.8 else 0.65)
+        .put("similarity_boost", 0.8)
+        .put("style", 0)
+        .put("use_speaker_boost", true)
+        .put("speed", if (warning) 0.88 else 0.95)
+  }
+
+  /**
+   * Předehřátí: věty, které v aplikaci nejsou nahrané ani v cache, stáhne do cache kvalitním modelem
+   * (bez limitu 1,5 s). Volá „Připravit demo“ – na pódiu pak hrají bez sítě. Vrací (nově staženo, chyb).
+   */
+  suspend fun prefetch(texts: Collection<String>): Pair<Int, Int> {
+    if (!cloudAllowed() || apiKey.isBlank() || voiceId.isBlank()) return 0 to 0
+    val missing = texts.flatMap { VoiceText.sentences(it) }.distinct().filter { local(it) == null }
+    var ok = 0
+    var failed = 0
+    for (chunk in missing.chunked(4)) {
+      coroutineScope { chunk.map { async { fetch(it, PREFETCH_TIMEOUT_MS, PREFETCH_MODEL) } }.awaitAll() }
+          .forEach { if (it != null) ok++ else failed++ }
+    }
+    Log.i(TAG, "hlas: předehřátí – nově $ok, chyb $failed, už bylo ${texts.flatMap { VoiceText.sentences(it) }.distinct().size - missing.size}")
+    return ok to failed
+  }
 
   /**
    * Přehraje klipy za sebou; mezi větami krátká pauza. [slow] = 0,85× rychlost. Zrušení zastaví přehrávání.
@@ -185,5 +213,8 @@ class RecordedVoice(
     private const val TAG = "Iris"
     const val ONLINE_TIMEOUT_MS = 1_500L
     const val SENTENCE_PAUSE_MS = 180L
+    private const val PREFETCH_TIMEOUT_MS = 20_000L
+    private const val PREFETCH_MODEL = "eleven_multilingual_v2"
+    private val WARNING = Regex("Pozor|Doporučuji neplatit|podvodn|nikdy neplatila|ještě neplatila|neověřuje|zavolat|Volám", RegexOption.IGNORE_CASE)
   }
 }
