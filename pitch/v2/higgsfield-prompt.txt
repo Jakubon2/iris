@@ -2,7 +2,8 @@ IRIS – VIDEO PRO HIGGSFIELD (pracovní verze k ladění)
 =====================================================
 Délka cíl ~35 s · 16:9 · 1920×1080 · 24 fps · štítek „Ilustrační video“ v rohu
 
-Higgsfield dělá JEN OBRAZ. Všechen zvuk (hlas Iris, tóny, podkres) se přidá ve střihu.
+Higgsfield dělá JEN OBRAZ. Zvuk (hlas Iris, tóny, podkres) se přidá ve střihu.
+ŽÁDNÉ TITULKY. Video komentuje řečník živě na pódiu. Když mluví Iris, řečník mlčí.
 V obraze nikdo nemluví. Kde bude mluvit Iris, je v klipu MEZERA: záběr běží dál
 (klidný, skoro bez pohybu) přesně tak dlouho, jako by Iris mluvila.
 Délky mezer jsou odhad podle rychlosti hlasu v aplikaci – po nahrání hlasu změřit
@@ -25,7 +26,7 @@ Portrait of Marie, a 66-year-old Czech woman, short silver-grey hair, soft wrink
 kind but tired eyes, warm beige knitted cardigan over a light blouse, small pearl earrings,
 natural skin texture, no makeup look, soft morning window light, photorealistic, 35mm film look
 
-(Vygenerovat 3–5 variant: zepředu, z profilu, ruce s telefonem.)
+(Vygenerovat 3–5 variant: zepředu, z profilu, zespodu, ruce s telefonem.)
 
 
 -----------------------------------------------------
@@ -34,7 +35,7 @@ STYL (připsat na konec KAŽDÉHO promptu)
 photorealistic, cinematic, 35mm film look, soft natural morning window light,
 shallow depth of field, muted warm palette, subtle film grain,
 no dialogue, nobody speaks, mouth closed, no audio,
-no logos, no watermarks, no subtitles
+no text overlays, no subtitles, no logos, no watermarks
 
 REKVIZITY (držet stejné):
 - brýle: classic black wayfarer-style smart glasses, tiny camera lens in the top front corner, no logos
@@ -46,19 +47,27 @@ REKVIZITY (držet stejné):
 
 
 =====================================================
-ČASOVÁ OSA (obraz × místa pro zvuk)
+ČASOVÁ OSA (obraz × zvuk × řečník)
 =====================================================
- čas          klip                        displej   MEZERA pro zvuk (doplní se ve střihu)
- 0:00–0:03    1  přijde zpráva             bílý      0:00,5 pípnutí zprávy
- 0:03–0:05    2  detail e-mailu s QR       bílý      –
- 0:05–0:09    3  nasadí brýle              –         –
- 0:09–0:11    4  ťuknutí                   –         0:10,6 tón Iris (~0,4 s)
+ čas          klip                        displej   zvuk ve střihu                         řečník (živě)
+ 0:00–0:03    1  přijde zpráva             bílý      0:00,5 pípnutí zprávy                  mluví
+ 0:03–0:05    2  detail e-mailu s QR       bílý      –                                      mluví
+ 0:05–0:09    3  nasadí brýle (zespodu)    –         –                                      mluví
+ 0:09–0:11    4  ťuknutí (z profilu)       –         0:10,6 tón Iris (~0,4 s)               mluví
  0:11–0:25    5  pohled z očí              bílý      0:11,9 tón „mám to“ · 0:12,3 varovný tón
-                                                     0:12,9–0:24,3 IRIS VAROVÁNÍ (~11,5 s)
- 0:25–0:28    6  odloží telefon            bílý      0:25,5–0:27,5 IRIS „Nic jsem nezaplatila.“ (~2 s, volitelné)
- 0:28–0:32    7  aplikace: zamítnuto       ZELENÝ    –
- 0:32–0:35    8  úleva                     –         podkres doznívá
-Titulky (natvrdo ve střihu) běží souběžně s mezerami.
+                                                     0:12,9–0:24,3 IRIS VAROVÁNÍ (~11,5 s)   MLČÍ
+ 0:25–0:28    6  odloží telefon            bílý      0:25,5–0:27,5 IRIS „Nic jsem           MLČÍ
+                                                     nezaplatila.“ (~2 s, volitelné)
+ 0:28–0:32    7  aplikace: zamítnuto       ZELENÝ    –                                      mluví
+ 0:32–0:35    8  úleva                     –         podkres doznívá                        mluví / ticho
+
+Návrh vět řečníka (doladit ve scénáři pitche):
+ 0:00  „Tohle je paní Marie. Špatně vidí.“
+ 0:03  „Právě jí přišel e-mail s QR kódem na platbu. Není si jistá.“
+ 0:05  „Nasadí si brýle s Iris…“
+ 0:09  „…a stačí jedno ťuknutí.“
+ 0:11–0:28  mlčí, mluví Iris
+ 0:28  „Platba neodešla. Marie nepřišla o ani korunu.“
 
 
 =====================================================
@@ -72,8 +81,7 @@ A black smartphone lying on the table lights up with a white notification banner
 She picks it up and brings it very close to her face, about 15 cm away, squinting.
 Static camera, gentle slow push-in.
 
-Titulek: Paní Marie, 66 let. Špatně vidí.
-MEZERA: 0:00,5 pípnutí zprávy
+Zvuk: 0:00,5 pípnutí zprávy
 
 
 KLIP 2 · 0:03–0:05 · Detail e-mailu s QR               (generovat 5 s)
@@ -87,26 +95,32 @@ Clean, sharp, evenly lit screen, shallow depth of field around the edges.
 Ve střihu (doporučeno): přes displej ostrá grafika od designu, ať porota přečte, o co jde –
   odesílatel „Energie Praha“, předmět „Nedoplatek za elektřinu – uhraďte do zítřka“,
   částka, QR kód. Fiktivní firma, žádná skutečná doména.
-Titulek: Přišla jí zpráva s QR kódem. Není si jistá.
 
 
-KLIP 3 · 0:05–0:09 · Nasadí brýle                       (generovat 5 s)
+KLIP 3 · 0:05–0:09 · Nasadí brýle – pohled zespodu z telefonu   (generovat 5 s)
 -----------------------------------------------------
-Close-up, same kitchen. Marie lowers the phone with a slightly worried frown,
-puts it down on the table, picks up a pair of classic black wayfarer-style smart
-glasses with a tiny camera lens in the top front corner, no logos, and puts them on,
-calm and deliberate. Static camera.
+Low-angle shot from the front camera of a smartphone, as if the phone is filming
+her: Marie holds the phone in one hand at chest height, slightly tilted, and looks
+down towards it. With her other hand she picks up a pair of classic black
+wayfarer-style smart glasses with a tiny camera lens in the top front corner,
+no logos, and puts them on, calm and deliberate. Camera looks up at her face from
+below at a slight diagonal angle, selfie-camera perspective, slightly wide lens,
+kitchen ceiling and window light behind her. Very subtle handheld movement.
+
+Hlídat: pohled zespodu a mírně našikmo (ne zepředu), telefon pořád v ruce,
+brýle stejné ve všech klipech, žádný displej v záběru.
 
 
-KLIP 4 · 0:09–0:11 · Ťuknutí                            (generovat 5 s)
+KLIP 4 · 0:09–0:11 · Ťuknutí – z profilu                 (generovat 5 s)
 -----------------------------------------------------
 Extreme close-up, side profile of Marie wearing black wayfarer-style smart glasses.
-Her index finger lightly taps the right temple arm of the glasses once, then she
-holds still and listens. Static camera, very shallow depth of field.
+Her index finger lightly taps the temple arm of the glasses once, on the side of the
+frame near her temple, then she holds still and listens. Static camera, very shallow
+depth of field, focus on the finger and the temple arm.
 
-Titulek: Iris. Stačí jedno ťuknutí.
-MEZERA: 0:10,6 tón Iris (prst ťukne v 0:10,4)
-Hlídat: pět prstů, ťuká na nožičku (ne na sklo), stejné brýle jako v klipu 3.
+Zvuk: 0:10,6 tón Iris (prst ťukne v 0:10,4)
+Hlídat: čistý profil, ťuká na nožičku brýlí (ne na sklo, ne na obličej), pět prstů,
+stejné brýle jako v klipu 3.
 
 
 KLIP 5 · 0:11–0:25 · Pohled z očí, Iris mluví (14 s)   (generovat 8 s + 8 s, navázat)
@@ -127,14 +141,13 @@ QR code, almost no movement, only a tiny breathing sway. Calm, attentive, listen
 Ve střihu: efekt slabého zraku (rozmazaný střed, tmavší okraje). QR je poznat jako
 tvar, text nečitelný. Pomalý digitální nájezd na QR.
 
-MEZERA (záběr běží, nikdo v obraze nemluví):
+MEZERA (záběr běží, nikdo nemluví, řečník mlčí):
   0:11,9  tón „mám to“
   0:12,3  varovný tón
   0:12,9–0:24,3  IRIS (pomalu, ~11,5 s):
           „Pozor. Tomuto účtu jste nikdy neplatila a jiní klienti ho nahlásili
            jako podvodný. Doporučuji neplatit.“
   0:24,3–0:25  ticho, ať věta dopadne
-Titulky: Iris: … (po větách, souběžně s hlasem)
 
 
 KLIP 6 · 0:25–0:28 · Odloží telefon                     (generovat 5 s)
@@ -176,7 +189,8 @@ POZOR – K DOLADĚNÍ
 =====================================================
 - Hlas Iris a tóny nahrát z aplikace (scrcpy s audiem), pak změřit skutečné délky
   a podle nich upravit mezery v klipech 5 a 6. Obraz stříhat podle zvuku.
-- Kdyby Higgsfield (některé modely) přidal vlastní zvuk nebo řeč, ve střihu ztlumit.
+- Kdyby Higgsfield (některé modely) přidal vlastní zvuk, řeč nebo text, ve střihu ztlumit / vyměnit pokus.
+- Řečník musí video znát nazpaměť: kdy mluví a kdy mlčí (Iris). Zkoušet se stopkami.
 - Bez Lenky: aplikace po varování řekne ještě „Chcete zavolat Lence?“. V nahrávce
   to vystřihnout. Obrazovka v klipu 7 nesmí mít tlačítko „Zavolat Lence“.
 - Text obrazovky v klipu 7: aplikace teď píše „Platbu jsem zastavila“. Chceme
@@ -189,4 +203,6 @@ POZOR – K DOLADĚNÍ
 
 U KAŽDÉHO POKUSU KONTROLOVAT:
 stejná Marie (obličej, vlasy, svetr) · stejné brýle · 5 prstů · nikdo nemluví ·
-žádné logo v obraze · e-mail bílý (klipy 1, 2, 5, 6) · v klipu 7 displej celý zelený, 4 rohy vidět
+žádný text ani logo v obraze · e-mail bílý (klipy 1, 2, 5, 6) ·
+klip 3 zespodu a našikmo · klip 4 čistý profil, ťuknutí na nožičku ·
+v klipu 7 displej celý zelený, 4 rohy vidět
