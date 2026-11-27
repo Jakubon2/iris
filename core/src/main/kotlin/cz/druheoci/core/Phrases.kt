@@ -39,8 +39,8 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
   val noPaymentMade = "Dobře. Nic jsem nezaplatila."
   val fraudReported = "Děkuji, účet jsem nahlásila bance."
   val invoiceFromText = "Faktura nemá QR kód, údaje jsem přečetla z textu."
-  val askBankPrompt: String
-    get() = "Na co se chcete zeptat? Třeba kolik mám na účtu, co jsem naposledy ${if (user.feminine) "platila" else "platil"}, nebo kde je bankomat."
+  /** Krátká výzva po dvojitém ťuknutí; příklady zazní jen na „Co umíš?“ nebo když Iris nerozumí. */
+  val askBankPrompt = "Ptejte se."
   val bankUnavailable = "Přehled účtu teď není k dispozici."
   val askBankRetry: String
     get() {
