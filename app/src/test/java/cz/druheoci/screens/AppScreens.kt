@@ -73,6 +73,29 @@ abstract class AppScreens(private val variant: String) {
     shot("01_domu")
   }
 
+  /** Domů se souhrnem dne (dnešní platby z Přehledu). */
+  @Test fun homeToday() {
+    val vm = vm()
+    val now = java.time.LocalDateTime.now().withHour(12)
+    listOf(
+            HistoryEvent(EventType.PAID, now.minusHours(2), 124_900, "O2", "7890"),
+            HistoryEvent(EventType.STOPPED, now.minusHours(1), 8_000, "Parkování Praha", "2233", "Nahlášený účet"),
+        )
+        .forEach { runCatching { vm.historyStore.add(it) } }
+    show(vm)
+    shot("01b_domu_dnes")
+  }
+
+  /** Domů se zdrojem brýle, které nejsou připojené (stav jen v kartě Iris, zásah jedním řádkem). */
+  @Test fun homeGlasses() {
+    val vm = vm()
+    vm.update { it.copy(camera = CameraMode.GLASSES) }
+    idle()
+    show(vm)
+    step(500)
+    shot("01c_domu_bryle")
+  }
+
   @Test fun askingKnown() {
     val vm = vm(DemoData.Scenario.O2)
     show(vm)
