@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8">
+<title>Iris · video sekundu po sekundě</title>
+<!--
+  Scénář videa pro Higgsfield ke kontrole (Poppy + Krab). 16:9, 1920×1080, 8 stran.
+  Zdroj: docs/pitch-v2/video-higgsfield.md (prompty ke kopírování). Časy jsou odhad – po nahrání zvuku z aplikace posunout.
+  Render: NODE_PATH=<node_modules s playwright> node docs/pitch-v2/render.js video-higgsfield
+-->
+<style>
+@font-face { font-family:'Geist'; src:url('../design/iris/slidy/fonts/geist-400.ttf') format('truetype'); font-weight:400; }
+@font-face { font-family:'Geist'; src:url('../design/iris/slidy/fonts/geist-500.ttf') format('truetype'); font-weight:500; }
+@page { size:1920px 1080px; margin:0; }
+:root { --ink:#0F1113; --bg:#F5F6F8; --mut:#5C6370; --line:#E6E8EB; --stroke:#D5D9DE; --fill:#F1F2F4;
+  --lime:#C6FF1A; --lime-text:#4D7A00; --red:#C8241A; --red-tint:#FBE9E7; --amber:#B54708; --amber-tint:#FEF0E1; --mut-dark:#A9AFB8; }
+* { box-sizing:border-box; }
+html, body { margin:0; padding:0; background:#0F1113; }
+body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialiased; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.slide { position:relative; width:1920px; height:1080px; overflow:hidden; background:var(--bg); color:var(--ink); break-after:page; page-break-after:always; }
+.slide:last-child { break-after:auto; page-break-after:auto; }
+.rings { position:absolute; inset:0; z-index:0; pointer-events:none; background:
+    radial-gradient(circle at 100% 0%, rgba(198,255,26,.50) 0, rgba(198,255,26,.16) 210px, rgba(198,255,26,0) 430px),
+    repeating-radial-gradient(circle at 100% 0%, rgba(15,17,19,.075) 0 1.5px, transparent 1.5px 30px);
+  -webkit-mask:radial-gradient(circle at 100% 0%, #000 0 260px, transparent 780px); mask:radial-gradient(circle at 100% 0%, #000 0 260px, transparent 780px); }
+.top { position:absolute; z-index:2; top:56px; left:112px; right:112px; height:48px; display:flex; align-items:center; justify-content:space-between; }
+.top img { height:34px; display:block; }
+.tag { height:48px; padding:0 20px; border-radius:8px; background:#fff; border:1px solid var(--line); display:inline-flex; align-items:center; gap:12px; font-size:21px; font-weight:500; white-space:nowrap; margin-left:auto; }
+.tag .d { width:10px; height:10px; border-radius:50%; background:var(--ink); }
+.foot { position:absolute; z-index:2; bottom:44px; left:112px; right:112px; display:flex; justify-content:space-between; font-size:19px; color:var(--mut); font-feature-settings:'tnum'; }
+.body { position:absolute; z-index:1; top:140px; bottom:104px; left:112px; right:112px; display:flex; flex-direction:column; }
+h1 { font-size:84px; line-height:1.04; font-weight:500; letter-spacing:-.045em; margin:0; }
+h2 { font-size:52px; line-height:1.08; font-weight:500; letter-spacing:-.035em; margin:0; }
+h3 { font-size:27px; line-height:1.2; font-weight:500; letter-spacing:-.02em; margin:0 0 12px; }
+p { margin:0; } b { font-weight:500; }
+.kick { font-size:23px; font-weight:500; color:var(--mut); margin:0 0 16px; }
+.p { font-size:25px; line-height:1.45; } .s { font-size:21px; line-height:1.45; } .mut { color:var(--mut); }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:48px; }
+.card { background:#fff; border-radius:12px; padding:24px 28px; }
+.card.dk { background:#0F1113; color:#fff; }
+.card.amb { background:var(--amber-tint); color:var(--amber); }
+ul.l { list-style:none; margin:0; padding:0; }
+ul.l li { position:relative; padding:10px 0 10px 32px; border-top:1px solid var(--stroke); font-size:21px; line-height:1.4; }
+ul.l li:last-child { border-bottom:1px solid var(--stroke); }
+ul.l li::before { content:''; position:absolute; left:2px; top:19px; width:12px; height:12px; border-radius:50%; border:2px solid var(--ink); }
+ul.l.chk li::before { border-radius:3px; }
+code { font-family:ui-monospace,'SF Mono',Menlo,monospace; font-size:.86em; }
+.prompt { font-family:ui-monospace,'SF Mono',Menlo,monospace; font-size:16.5px; line-height:1.5; background:#0F1113; color:#E3E6EA; border-radius:8px; padding:14px 18px; }
+.ph { display:flex; align-items:baseline; gap:12px; margin:0 0 8px; font-size:22px; font-weight:500; }
+.ph .t { font-size:18px; color:var(--mut); font-feature-settings:'tnum'; }
+.note { font-size:17px; line-height:1.4; color:var(--mut); margin-top:8px; }
+.pill { display:inline-flex; align-items:center; height:30px; padding:0 10px; border-radius:6px; font-size:16px; font-weight:500; white-space:nowrap; margin:2px 0; }
+.pill.ink { background:#0F1113; color:var(--lime); }
+
+/* Postup */
+.steps { display:grid; grid-template-columns:repeat(5, 1fr); gap:16px; margin-top:44px; }
+.steps > div { background:#fff; border-radius:12px; padding:22px 22px 26px; }
+.steps .n { width:44px; height:44px; border-radius:50%; background:#0F1113; color:var(--lime); display:flex; align-items:center; justify-content:center; font-size:19px; font-weight:500; }
+.steps b { display:block; font-size:24px; margin:22px 0 8px; letter-spacing:-.015em; }
+.steps span { display:block; font-size:18px; line-height:1.4; color:var(--mut); }
+.steps em { display:inline-block; margin-top:12px; font-style:normal; font-size:17px; font-weight:500; color:var(--amber); }
+
+/* Časová osa */
+.tl { margin-top:30px; }
+.lane { display:grid; grid-template-columns:190px 1fr; align-items:center; border-top:1px solid var(--stroke); }
+.lane:last-of-type { border-bottom:1px solid var(--stroke); }
+.ln { font-size:18px; font-weight:500; color:var(--mut); line-height:1.25; padding:0 12px 0 0; }
+.ln small { display:block; font-size:14px; font-weight:400; }
+.trk { position:relative; height:82px; }
+.trk b { position:absolute; top:16px; height:50px; border-radius:6px; display:flex; align-items:center; padding:0 8px; font-size:16px; font-weight:500;
+  white-space:nowrap; overflow:hidden; background:#fff; border:1px solid var(--stroke); }
+.trk b.ai { background:#0F1113; color:#fff; border-color:#0F1113; }
+.trk b.na { background:var(--lime); color:var(--ink); border-color:var(--lime); }
+.trk b.vo { background:#E8EAEE; }
+.trk b.ir { background:#0F1113; color:var(--lime); border-color:#0F1113; }
+.trk b.ma { background:var(--amber-tint); color:var(--amber); border-color:#F5C99A; }
+.trk b.cp { background:repeating-linear-gradient(135deg, #fff 0 8px, #F1F2F4 8px 16px); color:var(--ink); }
+.trk i { position:absolute; top:34px; width:14px; height:14px; margin-left:-7px; border-radius:50%; background:var(--lime); box-shadow:0 0 0 2px #0F1113; }
+.trk i.w { background:#FF5A4D; }
+.trk i.m { background:var(--amber-tint); box-shadow:0 0 0 2px var(--amber); }
+.trk u { position:absolute; font-size:13px; color:var(--mut); text-decoration:none; white-space:nowrap; transform:translateX(-50%); }
+.trk u { font-size:14px; }
+.trk u.up { top:8px; } .trk u.dn { top:56px; }
+.trk u.ma { color:var(--amber); font-weight:500; font-size:17px; top:30px; transform:none; margin-left:14px; }
+.axis { position:relative; height:34px; margin-left:190px; }
+.axis span { position:absolute; top:8px; transform:translateX(-50%); font-size:15px; color:var(--mut); font-feature-settings:'tnum'; }
+.axis s { position:absolute; top:0; width:1px; height:6px; background:var(--stroke); }
+.legend { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px 28px; margin-top:22px; font-size:17px; line-height:1.35; color:var(--mut); }
+.legend b { color:var(--ink); }
+
+/* Tabulka sekundu po sekundě */
+table.t { width:100%; border-collapse:collapse; margin-top:20px; table-layout:fixed; }
+table.t th { text-align:left; font-size:16px; font-weight:500; color:var(--mut); padding:0 12px 8px 0; border-bottom:1px solid var(--stroke); }
+table.t td { font-size:17.5px; line-height:1.3; padding:8px 12px 8px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+table.t td.sec { font-weight:500; font-feature-settings:'tnum'; }
+table.t td.k span { display:inline-flex; min-width:34px; height:26px; padding:0 7px; border-radius:5px; background:#0F1113; color:#fff; font-size:14.5px; font-weight:500; align-items:center; justify-content:center; white-space:nowrap; }
+table.t td.k span.na { background:var(--lime); color:var(--ink); }
+table.t td.ti { color:var(--ink); }
+table.t td.ti.e { color:#B9BFC7; }
+table.t tr.cut td { border-top:2px solid var(--ink); }
+.cue { font-feature-settings:'tnum'; font-weight:500; }
+.ir { color:var(--lime-text); font-weight:500; }
+
+/* VO pro Kraba */
+.vo { display:flex; gap:18px; align-items:flex-start; padding:16px 0; border-top:1px solid var(--stroke); }
+.vo:last-of-type { border-bottom:1px solid var(--stroke); }
+.vo .c { flex-shrink:0; width:96px; font-size:17px; font-weight:500; color:var(--mut); padding-top:6px; font-feature-settings:'tnum'; }
+.vo p { font-size:30px; line-height:1.3; letter-spacing:-.02em; }
+.vo .d { flex-shrink:0; margin-left:auto; font-size:17px; color:var(--mut); padding-top:8px; white-space:nowrap; }
+</style></head>
+<body>
+
+<!-- 1 · Titul a postup -->
+<section class="slide">
+  <div class="rings"></div>
+  <div class="top"><img src="../design/iris/assets/iris-logo-cs.svg" alt="Iris by Česká spořitelna"><div class="tag">Pro Poppy a Kraba · ke kontrole</div></div>
+  <div class="body">
+    <p class="kick">Pitch v2 · slide 2 · 34 s · 16:9 · 1920 × 1080 · 24 fps</p>
+    <h1>Video Iris<br>sekundu po sekundě.</h1>
+    <p class="p" style="margin-top:28px; max-width:1300px"><b>Pravidlo č. 1:</b> všechno, co Iris ve videu řekne nebo zahraje, je přesně to, co udělá aplikace.
+      Porotci si to po pitchi vyzkouší. Proto <b>nejdřív nahrát zvuk z&nbsp;aplikace</b>, pak generovat obraz a&nbsp;stříhat podle zvuku.</p>
+    <div class="steps">
+      <div><span class="n">1</span><b>Zvuk z&nbsp;aplikace</b><span>Tóny a&nbsp;věty Iris nahrát přes scrcpy, změřit délky.</span><em>Poppy · do 21:00</em></div>
+      <div><span class="n">2</span><b>VO a&nbsp;„Ne.“</b><span>Krab namluví tři věty, Poppy „Ne.“ (strana 5).</span><em>Krab · do 21:00</em></div>
+      <div><span class="n">3</span><b>Marie</b><span>Soul ID nebo postava v&nbsp;Popcornu z&nbsp;3–5 obrázků.</span><em>Poppy</em></div>
+      <div><span class="n">4</span><b>Klipy 1–7</b><span>Podle promptů (strany 6–7), 3–4 pokusy na klip.</span><em>Poppy</em></div>
+      <div><span class="n">5</span><b>Střih</b><span>Podle zvuku, vložit obrazovky, titulky, štítek.</span><em>hrubý 22:30 · strop 01:00</em></div>
+    </div>
+    <p class="s mut" style="margin-top:28px">Časy jsou odhad podle rychlosti hlasu v&nbsp;aplikaci (varování 0,75, ostatní 0,85). Po nahrání se posunou – hlavně konec varování.
+      Když video do 01:00 není, záloha: 3 statické obrázky a&nbsp;Krab příběh odvypráví živě.</p>
+  </div>
+  <div class="foot"><span>Prompty ke kopírování: docs/pitch-v2/video-higgsfield.md</span><span>01 / 08</span></div>
+</section>
+
+<!-- 2 · Časová osa -->
+<section class="slide">
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><div class="tag"><span class="d"></span>Časová osa po stopách</div></div>
+  <div class="body">
+    <h2>34 sekund, šest stop.</h2>
+    <div class="tl">
+      <div class="lane"><span class="ln">Obraz<small>klipy Higgsfield</small></span><div class="trk">
+        <b class="ai" data-s="0" data-e="6.5">1 · Marie u&nbsp;stolu</b><b class="ai" data-s="6.5" data-e="9">2 · brýle</b><b class="ai" data-s="9" data-e="11">3 · ťuk</b>
+        <b class="ai" data-s="11" data-e="17.5">4a · pohled z&nbsp;očí</b><b class="ai" data-s="17.5" data-e="26.4">4b · pohled z&nbsp;očí, nájezd na QR</b>
+        <b class="ai" data-s="26.4" data-e="29.8">5 · sklápí</b><b class="na" data-s="29.8" data-e="31.9">6 · bez AI</b><b class="ai" data-s="31.9" data-e="34">7 · čaj</b></div></div>
+      <div class="lane"><span class="ln">Vkládá se<small>ve střihu</small></span><div class="trk">
+        <b class="cp" data-s="11" data-e="26.4">e-mail s&nbsp;QR na zelený displej + slabý zrak</b><b class="na" data-s="29.8" data-e="31.9">snímky</b></div></div>
+      <div class="lane"><span class="ln">VO<small>Krab</small></span><div class="trk">
+        <b class="vo" data-s="0.3" data-e="6">VO1 · „Tohle je paní Marie…“</b><b class="vo" data-s="7.2" data-e="8.4">VO2</b><b class="vo" data-s="9" data-e="10.5">VO3</b></div></div>
+      <div class="lane"><span class="ln">Tóny<small>z&nbsp;aplikace</small></span><div class="trk">
+        <i data-p="10.6"></i><u class="up" data-p="10.6">start</u><i data-p="11.9"></i><u class="dn" data-p="11.9">mám to</u><i class="w" data-p="12.3"></i><u class="up" data-p="12.7">varování</u></div></div>
+      <div class="lane"><span class="ln">Iris<small>hlas z&nbsp;aplikace</small></span><div class="trk">
+        <b class="ir" data-s="12.9" data-e="26.2">varování, pomalu · „Pozor. Tomuto účtu… Chcete zavolat Lence?“</b><b class="ir" data-s="27.4" data-e="29.6">Nic jsem…</b></div></div>
+      <div class="lane"><span class="ln">Marie<small>Poppy</small></span><div class="trk">
+        <i class="m" data-p="26.6"></i><u class="ma" data-p="26.6">„Ne.“ 26,6</u></div></div>
+    </div>
+    <div class="axis" id="axis"></div>
+    <div class="legend">
+      <div><b>VO1</b> Tohle je paní Marie. Právě jí přišel QR kód na platbu, se kterou si není jistá.</div>
+      <div><b>VO2</b> Tohle je Iris. · <b>VO3</b> Stačí jedno ťuknutí.</div>
+      <div><b>Iris</b> varování 12,9–26,2 · „Dobře. Nic jsem nezaplatila.“ 27,4–29,6</div>
+      <div><b>Štítek</b> „Ilustrační video“ celou dobu · <b>33,5–34</b> prolnutí do grafitové</div>
+    </div>
+  </div>
+  <div class="foot"><span>Video Iris · ke kontrole</span><span>02 / 08</span></div>
+</section>
+
+<!-- 3 · Sekunda po sekundě 0–16 -->
+<section class="slide">
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><div class="tag"><span class="d"></span>Sekunda po sekundě · 0–16 s</div></div>
+  <div class="body">
+    <h2>0:00–0:16 · Marie, brýle, ťuknutí, varování začíná</h2>
+    <table class="t">
+      <colgroup><col style="width:74px"><col style="width:96px"><col style="width:640px"><col style="width:480px"><col></colgroup>
+      <tr><th>s</th><th>klip</th><th>Obraz</th><th>Zvuk</th><th>Titulek</th></tr>
+      <tr><td class="sec">0</td><td class="k"><span>1</span></td><td>Marie u&nbsp;stolu, telefon těsně u&nbsp;obličeje, displej od kamery · nájezd</td><td>podkres kuchyně · <span class="cue">0,3</span> VO1 „Tohle je paní Marie.“</td><td class="ti">Tohle je paní Marie.</td></tr>
+      <tr><td class="sec">1</td><td class="k"><span>1</span></td><td>mžourá na displej</td><td>VO1</td><td class="ti e">↑</td></tr>
+      <tr><td class="sec">2</td><td class="k"><span>1</span></td><td>mírně se mračí, nájezd pokračuje</td><td>VO1 „Právě jí přišel QR kód na platbu,“</td><td class="ti">Právě jí přišel QR kód na platbu,</td></tr>
+      <tr><td class="sec">3</td><td class="k"><span>1</span></td><td>nájezd pokračuje</td><td>VO1</td><td class="ti e">↑</td></tr>
+      <tr><td class="sec">4</td><td class="k"><span>1</span></td><td>detail tváře</td><td>VO1 „se kterou si není jistá.“</td><td class="ti">se kterou si není jistá.</td></tr>
+      <tr><td class="sec">5</td><td class="k"><span>1</span></td><td>nejistota ve tváři</td><td>VO1 končí <span class="cue">~6,0</span></td><td class="ti e">↑</td></tr>
+      <tr class="cut"><td class="sec">6</td><td class="k"><span>1→2</span></td><td><span class="cue">6,5</span> střih · odkládá telefon na stůl</td><td>jen podkres</td><td class="ti e">–</td></tr>
+      <tr><td class="sec">7</td><td class="k"><span>2</span></td><td>bere ze stolu černé brýle</td><td><span class="cue">7,2</span> VO2 „Tohle je Iris.“</td><td class="ti">Tohle je Iris.</td></tr>
+      <tr><td class="sec">8</td><td class="k"><span>2</span></td><td>nasazuje si brýle</td><td>VO2 končí <span class="cue">~8,4</span></td><td class="ti e">↑</td></tr>
+      <tr class="cut"><td class="sec">9</td><td class="k"><span>3</span></td><td><span class="cue">9,0</span> střih · detail z&nbsp;profilu, prst u&nbsp;nožičky brýlí</td><td><span class="cue">9,0</span> VO3 „Stačí jedno ťuknutí.“</td><td class="ti">Stačí jedno ťuknutí.</td></tr>
+      <tr><td class="sec">10</td><td class="k"><span>3</span></td><td><span class="cue">10,4</span> prst jednou ťukne</td><td><span class="cue">10,6</span> <span class="ir">tón start</span></td><td class="ti e">–</td></tr>
+      <tr class="cut"><td class="sec">11</td><td class="k"><span>4a</span></td><td><span class="cue">11,0</span> střih · pohled z&nbsp;očí: ruce zvedají telefon s&nbsp;e-mailem a&nbsp;QR</td><td><span class="cue">11,9</span> <span class="ir">tón mám to</span></td><td class="ti e">–</td></tr>
+      <tr><td class="sec">12</td><td class="k"><span>4a</span></td><td>telefon se ustálí · rozmazaný střed (slabý zrak)</td><td><span class="cue">12,3</span> <span class="ir">tón varování</span> · <span class="cue">12,9</span> <span class="ir">Iris</span> „Pozor.“</td><td class="ti">Iris: Pozor.</td></tr>
+      <tr><td class="sec">13</td><td class="k"><span>4a</span></td><td>displej stojí, jemné pohupování hlavy</td><td><span class="cue">13,9</span> <span class="ir">Iris</span> „Tomuto účtu jste nikdy neplatila“</td><td class="ti">Iris: Tomuto účtu jste nikdy neplatila</td></tr>
+      <tr><td class="sec">14</td><td class="k"><span>4a</span></td><td>–</td><td><span class="ir">Iris</span></td><td class="ti e">↑</td></tr>
+      <tr><td class="sec">15</td><td class="k"><span>4a</span></td><td>–</td><td><span class="ir">Iris</span></td><td class="ti e">↑</td></tr>
+      <tr><td class="sec">16</td><td class="k"><span>4a</span></td><td>–</td><td><span class="ir">Iris</span>, věta končí <span class="cue">~17,1</span></td><td class="ti e">↑</td></tr>
+    </table>
+  </div>
+  <div class="foot"><span>Video Iris · ke kontrole · ↑ = titulek z&nbsp;předchozí sekundy zůstává · tučná linka = střih</span><span>03 / 08</span></div>
+</section>
+
+<!-- 4 · Sekunda po sekundě 17–33 -->
+<section class="slide">
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><div class="tag"><span class="d"></span>Sekunda po sekundě · 17–34 s</div></div>
+  <div class="body">
+    <h2>0:17–0:34 · varování, „Ne.“, zastaveno, úleva</h2>
+    <table class="t">
+      <colgroup><col style="width:74px"><col style="width:96px"><col style="width:640px"><col style="width:480px"><col></colgroup>
+      <tr><th>s</th><th>klip</th><th>Obraz</th><th>Zvuk</th><th>Titulek</th></tr>
+      <tr><td class="sec">17</td><td class="k"><span>4a→4b</span></td><td><span class="cue">17,5</span> plynule do 4b, začne pomalý digitální nájezd na QR</td><td><span class="cue">17,1</span> <span class="ir">Iris</span> „a jiní klienti ho nahlásili jako podvodný.“</td><td class="ti">a jiní klienti ho nahlásili jako podvodný.</td></tr>
+      <tr><td class="sec">18</td><td class="k"><span>4b</span></td><td>nájezd</td><td><span class="ir">Iris</span></td><td class="ti e">↑</td></tr>
+      <tr><td class="sec">19</td><td class="k"><span>4b</span></td><td>nájezd</td><td><span class="ir">Iris</span></td><td class="ti e">↑</td></tr>
+      <tr><td class="sec">20</td><td class="k"><span>4b</span></td><td>nájezd</td><td><span class="ir">Iris</span></td><td class="ti e">↑</td></tr>
+      <tr><td class="sec">21</td><td class="k"><span>4b</span></td><td>QR uprostřed obrazu, rozmazaný</td><td><span class="cue">21,4</span> konec věty · <span class="cue">21,8</span> <span class="ir">Iris</span> „Doporučuji neplatit.“</td><td class="ti">Iris: Doporučuji neplatit.</td></tr>
+      <tr><td class="sec">22</td><td class="k"><span>4b</span></td><td>–</td><td><span class="ir">Iris</span></td><td class="ti e">↑</td></tr>
+      <tr><td class="sec">23</td><td class="k"><span>4b</span></td><td>–</td><td><span class="ir">Iris</span>, končí <span class="cue">~23,9</span></td><td class="ti e">↑</td></tr>
+      <tr><td class="sec">24</td><td class="k"><span>4b</span></td><td>–</td><td><span class="cue">24,3</span> <span class="ir">Iris</span> „Chcete zavolat Lence?“</td><td class="ti">Iris: Chcete zavolat Lence?</td></tr>
+      <tr><td class="sec">25</td><td class="k"><span>4b</span></td><td>–</td><td><span class="ir">Iris</span>, končí <span class="cue">~26,2</span></td><td class="ti e">↑</td></tr>
+      <tr class="cut"><td class="sec">26</td><td class="k"><span>4b→5</span></td><td><span class="cue">26,4</span> střih · ruce začnou sklápět telefon</td><td><span class="cue">26,6</span> Marie „Ne.“</td><td class="ti">Marie: Ne.</td></tr>
+      <tr><td class="sec">27</td><td class="k"><span>5</span></td><td>telefon klesá ke stolu</td><td><span class="cue">27,4</span> <span class="ir">Iris</span> „Dobře. Nic jsem nezaplatila.“</td><td class="ti">Iris: Dobře. Nic jsem nezaplatila.</td></tr>
+      <tr><td class="sec">28</td><td class="k"><span>5</span></td><td>pohled sklouzne k&nbsp;oknu</td><td><span class="ir">Iris</span>, končí <span class="cue">~29,6</span></td><td class="ti e">↑</td></tr>
+      <tr class="cut"><td class="sec">29</td><td class="k"><span>5→6</span></td><td><span class="cue">29,8</span> střih · grafit, telefon: „Platbu jsem zastavila“</td><td>jemný dozvuk</td><td class="ti e">–</td></tr>
+      <tr><td class="sec">30</td><td class="k"><span class="na">6</span></td><td><span class="cue">30,9</span> prolnutí: Aktivita „Zastaveno · nahlášený účet“</td><td>–</td><td class="ti e">–</td></tr>
+      <tr class="cut"><td class="sec">31</td><td class="k"><span>6→7</span></td><td><span class="cue">31,9</span> střih · kuchyně, Marie odkládá telefon displejem dolů</td><td>podkres</td><td class="ti e">–</td></tr>
+      <tr><td class="sec">32</td><td class="k"><span>7</span></td><td>napije se čaje</td><td>podkres</td><td class="ti e">–</td></tr>
+      <tr><td class="sec">33</td><td class="k"><span>7</span></td><td>lehký úsměv k&nbsp;oknu · <span class="cue">33,5</span> prolnutí do grafitové · <span class="cue">34,0</span> konec</td><td>podkres doznívá</td><td class="ti e">–</td></tr>
+    </table>
+  </div>
+  <div class="foot"><span>Video Iris · ke kontrole · ↑ = titulek zůstává · tučná linka = střih</span><span>04 / 08</span></div>
+</section>
+
+<!-- 5 · Zvuk -->
+<section class="slide">
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><div class="tag"><span class="d"></span>Zvuk · nahrát jako první</div></div>
+  <div class="body">
+    <h2>Zvuk z&nbsp;aplikace a&nbsp;VO.</h2>
+    <div class="grid2" style="margin-top:30px; grid-template-columns:860px 1fr">
+      <div>
+        <h3>Poppy · nahrávka z&nbsp;aplikace</h3>
+        <ul class="l">
+          <li>Nastavení → Pro vývojáře → <b>Připravit demo</b>. Profil Marie, blízká osoba Lenka.</li>
+          <li><code>scrcpy -s 56101FDCR00156 --record iris-zvuk.mp4 --audio-source=output</code></li>
+          <li>Ťuknout, namířit na <b>nahlášený parkovací QR</b> (<code>print/rekvizity.pdf</code>, str. 2).</li>
+          <li>Na „Chcete zavolat Lence?“ odpovědět „Ne.“ (nebo hlasitost dolů v&nbsp;demo režimu).</li>
+          <li>Vystřihnout: <span class="pill ink">tón start</span> <span class="pill ink">tón mám to</span> <span class="pill ink">tón varování</span> <span class="pill ink">varování ~13 s</span> <span class="pill ink">Nic jsem nezaplatila ~2,2 s</span></li>
+        </ul>
+        <div class="card amb" style="margin-top:20px"><p class="s"><b>Iris po ťuknutí neříká „Moment.“</b> – jen tón. Nepřidávat žádná slova, která aplikace neříká.
+          Když varování vyjde jinak než 13 s, posune se všechno od 26 s; klip 4b se natáhne nebo zkrátí.</p></div>
+      </div>
+      <div>
+        <h3>Krab · VO (klidně, pomalu, bez dramatu)</h3>
+        <div class="vo"><span class="c">VO1 · 0,3 s</span><p>„Tohle je paní Marie. Právě jí přišel QR kód na platbu, se kterou si není jistá.“</p><span class="d">~6 s</span></div>
+        <div class="vo"><span class="c">VO2 · 7,2 s</span><p>„Tohle je Iris.“</p><span class="d">~1,2 s</span></div>
+        <div class="vo"><span class="c">VO3 · 9,0 s</span><p>„Stačí jedno ťuknutí.“</p><span class="d">~1,5 s</span></div>
+        <h3 style="margin-top:26px">Poppy · Marie</h3>
+        <div class="vo"><span class="c">26,6 s</span><p>„Ne.“ <span class="mut" style="font-size:20px">klidně, rozhodně, ne vyděšeně</span></p><span class="d">~0,5 s</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Video Iris · ke kontrole</span><span>05 / 08</span></div>
+</section>
+
+<!-- 6 · Prompty 1 -->
+<section class="slide">
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><div class="tag"><span class="d"></span>Prompty · Marie a klipy 1–3</div></div>
+  <div class="body">
+    <h2>Prompty 1/2 · Marie, klipy 1–3</h2>
+    <div class="grid2" style="margin-top:26px; gap:40px">
+      <div>
+        <p class="ph">Marie · referenční obrázky <span class="t">Soul ID / Popcorn, 3–5 variant</span></p>
+        <div class="prompt">Portrait of Marie, a 66-year-old Czech woman, short silver-grey hair, soft wrinkles, kind but tired eyes, warm beige knitted cardigan over a light blouse, small pearl earrings, natural skin texture, no makeup look, soft morning window light, photorealistic, 35mm film look</div>
+        <p class="note">Varianty: zepředu, z&nbsp;profilu, ruce s&nbsp;telefonem. Pak postavu zamknout a&nbsp;používat ve všech klipech.</p>
+        <p class="ph" style="margin-top:26px">Styl · připsat ke každému klipu</p>
+        <div class="prompt">photorealistic, cinematic, 35mm film look, soft natural morning window light, shallow depth of field, muted warm palette, subtle film grain, no text, no logos, no watermarks, no subtitles</div>
+      </div>
+      <div>
+        <p class="ph">Klip 1 <span class="t">0:00–0:06,5 · generovat 8 s</span></p>
+        <div class="prompt">Medium close-up of Marie sitting at a small tidy kitchen table in a Prague apartment, by a window. She holds a black smartphone very close to her face, about 15 cm away, squinting and slightly frowning, trying to read the screen. The phone screen faces away from the camera. A ceramic mug of tea with gentle steam on the table, plants on the windowsill. Slow gentle push-in on her face.</div>
+        <p class="note">Displej od kamery – nic se nevkládá.</p>
+        <p class="ph" style="margin-top:18px">Klip 2 <span class="t">0:06,5–0:09 · generovat 5 s</span></p>
+        <div class="prompt">Close-up, same kitchen. Marie puts the phone down on the table, picks up a pair of classic black wayfarer-style smart glasses with a tiny camera lens in the top front corner of the frame, no logos, and puts them on, calm and deliberate. Static camera.</div>
+        <p class="ph" style="margin-top:18px">Klip 3 <span class="t">0:09–0:11 · generovat 5 s</span></p>
+        <div class="prompt">Extreme close-up, side profile of Marie wearing black wayfarer-style smart glasses. Her index finger lightly taps the right temple arm of the glasses once. Static camera, very shallow depth of field.</div>
+        <p class="note">Pět prstů, ťuknutí na nožičku (ne na sklo), brýle stejné jako v&nbsp;klipu 2.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Video Iris · ke kontrole · text promptů ke kopírování je v&nbsp;.md</span><span>06 / 08</span></div>
+</section>
+
+<!-- 7 · Prompty 2 -->
+<section class="slide">
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><div class="tag"><span class="d"></span>Prompty · klipy 4a–7</div></div>
+  <div class="body">
+    <h2>Prompty 2/2 · pohled z&nbsp;očí a&nbsp;konec</h2>
+    <div class="grid2" style="margin-top:26px; gap:40px">
+      <div>
+        <p class="ph">Klip 4a <span class="t">0:11–0:17,5 · generovat 8 s</span></p>
+        <div class="prompt">First-person POV shot through smart glasses: looking down at an older woman's hands holding a black smartphone at chest height above a kitchen table, mug of tea at the edge of frame. The phone screen is a flat, evenly lit solid chroma-key green, no reflections. The hands raise the phone slightly and then hold it still. Very subtle natural head sway. Slightly wide-angle lens like a glasses camera.</div>
+        <p class="ph" style="margin-top:20px">Klip 4b <span class="t">0:17,5–0:26,4 · generovat 10 s</span></p>
+        <div class="prompt">Same first-person POV through smart glasses, the older woman's hands hold the black smartphone still above the kitchen table, screen flat solid chroma-key green, almost no movement, only a tiny breathing sway.</div>
+        <p class="note">Když 4b nevyjde: prodloužit konec 4a zpomalením a&nbsp;pomalým digitálním nájezdem.</p>
+      </div>
+      <div>
+        <p class="ph">Klip 5 <span class="t">0:26,4–0:29,8 · generovat 5 s</span></p>
+        <div class="prompt">Same first-person POV through smart glasses. The hands slowly lower the phone towards the table, screen turning away, and the view drifts up to the bright kitchen window. Calm, relieved pace.</div>
+        <p class="ph" style="margin-top:20px">Klip 6 <span class="t">0:29,8–0:31,9 · bez AI</span></p>
+        <p class="s mut">Grafitová plocha, telefon s&nbsp;obrazovkou Iris – viz strana 8.</p>
+        <p class="ph" style="margin-top:20px">Klip 7 <span class="t">0:31,9–0:34 · generovat 5 s</span></p>
+        <div class="prompt">Wide shot of the kitchen. Marie, wearing the black smart glasses, places her phone face-down on the table, takes a sip of tea and gives a small relieved half-smile toward the window. Static camera.</div>
+        <div class="card dk" style="margin-top:20px; padding:18px 24px"><p class="s"><b style="color:var(--lime)">U&nbsp;každého pokusu:</b> stejná Marie (tvář, vlasy, svetr), stejné brýle, 5 prstů, žádný text ani logo v&nbsp;obraze, displej opravdu jednolitě zelený (4a, 4b).</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Video Iris · ke kontrole</span><span>07 / 08</span></div>
+</section>
+
+<!-- 8 · Střih a hotovo -->
+<section class="slide">
+  <div class="rings"></div>
+  <div class="top"><img src="../design/iris/assets/iris-logo.svg" alt="Iris"><div class="tag"><span class="d"></span>Střih a kontrola</div></div>
+  <div class="body">
+    <h2>Střih a&nbsp;co musí sedět.</h2>
+    <div class="grid2" style="margin-top:28px; grid-template-columns:1fr 620px">
+      <div>
+        <ul class="l">
+          <li><b>E-mail na zelený displej (4a, 4b):</b> obrázek od designu. Odesílatel „Energie Praha“ (fiktivní, Mariin dodavatel z&nbsp;demo dat), předmět „Nedoplatek za elektřinu – uhraďte do zítřka“, velký QR. Žádná skutečná firma ani doména. Corner pin / sledování rohů.</li>
+          <li><b>Slabý zrak (4a, 4b):</b> rozmazaný střed a&nbsp;tmavší vinětace. QR poznat jako tvar, text nečitelný – porota vidí, co vidí Marie.</li>
+          <li><b>Klip 6:</b> grafit <code>#0F1113</code>, telefon s&nbsp;<code>png/02-tok-platby/13-b2-platbu-jsem-zastavila.png</code> → prolnutí na <code>png/05-aktivita/04-zastaveno-nahlaseny-ucet.png</code> (v&nbsp;<code>docs/design/iris/</code>). Nebo skutečné snímky z&nbsp;aplikace.</li>
+          <li><b>Titulky:</b> natvrdo, Geist 500, bílé na grafitovém pruhu dole. „Iris: …“, „Marie: …“, VO bez jména. Max. 2 řádky.</li>
+          <li><b>Štítek</b> „Ilustrační video“ vlevo nahoře, malý, bílý na 60&nbsp;%.</li>
+          <li><b>Zvuk:</b> hlas a&nbsp;tóny nahlas a&nbsp;čistě, podkres tiše, žádná známá hudba. <b>Export</b> H.264, 1920 × 1080, 24 fps, <code>iris-spot.mp4</code> na Mac technika, necommitovat.</li>
+        </ul>
+      </div>
+      <div>
+        <div class="card" style="padding:28px 32px">
+          <h3>Hotovo, když</h3>
+          <ul class="l chk">
+            <li>věty a&nbsp;tóny Iris jsou nahrané z&nbsp;aplikace</li>
+            <li>délka 33–35 s</li>
+            <li>Marie i&nbsp;brýle stejné ve všech klipech, žádný AI text ani logo</li>
+            <li>QR v&nbsp;e-mailu vidět, text e-mailu nečitelný</li>
+            <li>titulky čitelné ze zadní řady, štítek vidět</li>
+            <li>video jede na Macu technika bez internetu</li>
+          </ul>
+        </div>
+        <div class="card amb" style="margin-top:18px"><p class="s"><b>Strop 01:00.</b> Jinak 3 statické obrázky (klip 1, pohled z&nbsp;očí, obrazovka Iris) a&nbsp;Krab to řekne živě stejnými větami.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Video Iris · ke kontrole</span><span>08 / 08</span></div>
+</section>
+
+<script>
+const T = 34;
+document.querySelectorAll('.trk b').forEach(b => { const s = +b.dataset.s, e = +b.dataset.e; b.style.left = (s / T * 100) + '%'; b.style.width = ((e - s) / T * 100) + '%'; });
+document.querySelectorAll('.trk i, .trk u').forEach(x => { x.style.left = (+x.dataset.p / T * 100) + '%'; });
+const ax = document.getElementById('axis');
+for (let i = 0; i <= T; i++) { const t = document.createElement('s'); t.style.left = (i / T * 100) + '%'; ax.appendChild(t);
+  if (i % 2 === 0) { const l = document.createElement('span'); l.textContent = '0:' + String(i).padStart(2, '0'); l.style.left = (i / T * 100) + '%'; if (i === T) l.style.transform = 'translateX(-100%)'; ax.appendChild(l); } }
+</script>
+</body></html>

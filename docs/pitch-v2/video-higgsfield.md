@@ -55,20 +55,25 @@ Iris po ťuknutí **neříká „Moment.“** – jen tón. Nepřidávat žádn�
 | 0:11,0 | **střih → Klip 4a (pohled z očí)**: ruce zvedají telefon, na displeji e-mail s QR, **rozmazaný střed** | – | – |
 | 0:11,9 | telefon se ustálí | `tón-mam-to` | – |
 | 0:12,3 | – | `tón-varovani` | – |
-| 0:12,9 | displej stále, jemné pohupování hlavy | `iris-varovani` začíná | „Iris: Pozor. Tomuto účtu jste nikdy neplatila…“ |
-| 0:17,5 | **plynule → Klip 4b** (stejný záběr, téměř bez pohybu), pomalý digitální nájezd na QR | `iris-varovani` pokračuje | „…a jiní klienti ho nahlásili jako podvodný.“ |
-| 0:21,5 | – | `iris-varovani` | „Doporučuji neplatit.“ |
-| 0:23,5 | – | `iris-varovani` | „Chcete zavolat Lence?“ |
-| 0:25,9 | konec varování, 0,4 s ticho | – | – |
-| 0:26,3 | **střih → Klip 5**: ruce pomalu sklápějí telefon ke stolu | `marie-ne` | „Marie: Ne.“ |
-| 0:27,0 | pohled sklouzne k oknu | `iris-nic` | „Iris: Dobře. Nic jsem nezaplatila.“ |
-| 0:29,3 | **střih → Klip 6 (bez AI)**: grafitová plocha, telefon s obrazovkou „Platbu jsem zastavila“ | jemný dozvuk | – |
-| 0:30,8 | prolnutí na Aktivitu „Zastaveno · nahlášený účet“ | – | – |
-| 0:32,0 | **střih → Klip 7**: Marie odloží telefon displejem dolů, napije se čaje, lehký úsměv | podkres | – |
+| 0:12,9 | displej stále, jemné pohupování hlavy, **rozmazaný střed** | `iris-varovani` začíná: „Pozor.“ | „Iris: Pozor.“ |
+| 0:13,9 | – | „Tomuto účtu jste nikdy neplatila“ | „Iris: Tomuto účtu jste nikdy neplatila“ |
+| 0:17,1 | – | „a jiní klienti ho nahlásili jako podvodný.“ | „a jiní klienti ho nahlásili jako podvodný.“ |
+| 0:17,5 | **plynule → Klip 4b** (stejný záběr, téměř bez pohybu), pomalý digitální nájezd na QR | `iris-varovani` pokračuje | ↑ |
+| 0:21,8 | QR uprostřed obrazu, rozmazaný | „Doporučuji neplatit.“ | „Iris: Doporučuji neplatit.“ |
+| 0:24,3 | – | „Chcete zavolat Lence?“ | „Iris: Chcete zavolat Lence?“ |
+| 0:26,2 | konec varování | – | ↑ |
+| 0:26,4 | **střih → Klip 5**: ruce pomalu sklápějí telefon ke stolu | – | – |
+| 0:26,6 | telefon klesá | `marie-ne` | „Marie: Ne.“ |
+| 0:27,4 | pohled sklouzne k oknu | `iris-nic` (do ~0:29,6) | „Iris: Dobře. Nic jsem nezaplatila.“ |
+| 0:29,8 | **střih → Klip 6 (bez AI)**: grafitová plocha, telefon s obrazovkou „Platbu jsem zastavila“ | jemný dozvuk | – |
+| 0:30,9 | prolnutí na Aktivitu „Zastaveno · nahlášený účet“ | – | – |
+| 0:31,9 | **střih → Klip 7**: Marie odloží telefon displejem dolů, napije se čaje, lehký úsměv | podkres | – |
 | 0:33,5 | prolnutí do grafitové `#0F1113` | podkres doznívá | – |
 | 0:34,0 | konec, další klik → slide 3 | ticho | – |
 
-Když `iris-varovani` vyjde jinak než 13 s, posune se všechno od 0:25,9. Klip 4b se natáhne nebo zkrátí.
+Časy jsou odhad podle rychlosti hlasu v aplikaci (varování 0,75, ostatní 0,85). Když `iris-varovani` vyjde jinak
+než ~13,3 s, posune se všechno od 0:26,2. Klip 4b se natáhne nebo zkrátí.
+Stejná tabulka po sekundách a časová osa po stopách: `docs/pitch-v2/video-higgsfield.pdf`.
 Video má 34 s, ubírá tedy 2 s z rezervy pitche. To je v pořádku.
 
 ## 3. Prompty pro Higgsfield
@@ -118,20 +123,23 @@ a flat, evenly lit solid chroma-key green, no reflections. The hands raise the p
 hold it still. Very subtle natural head sway. Slightly wide-angle lens like a glasses camera.
 ```
 
-### Klip 4b · 0:17,5–0:26,3 · generovat 10 s
+### Klip 4b · 0:17,5–0:26,4 · generovat 10 s
 ```
 Same first-person POV through smart glasses, the older woman's hands hold the black smartphone still
 above the kitchen table, screen flat solid chroma-key green, almost no movement, only a tiny breathing sway.
 ```
 Když 4b nevyjde, prodloužit konec 4a zpomalením a pomalým digitálním nájezdem.
 
-### Klip 5 · 0:26,3–0:29,3 · generovat 5 s
+### Klip 5 · 0:26,4–0:29,8 · generovat 5 s
 ```
 Same first-person POV through smart glasses. The hands slowly lower the phone towards the table, screen
 turning away, and the view drifts up to the bright kitchen window. Calm, relieved pace.
 ```
 
-### Klip 7 · 0:32–0:34 · generovat 5 s
+### Klip 6 · 0:29,8–0:31,9 · bez AI
+Grafitová plocha a obrazovky Iris, viz Střih.
+
+### Klip 7 · 0:31,9–0:34 · generovat 5 s
 ```
 Wide shot of the kitchen. Marie, wearing the black smart glasses, places her phone face-down on the
 table, takes a sip of tea and gives a small relieved half-smile toward the window. Static camera.
