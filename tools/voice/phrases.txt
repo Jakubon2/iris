@@ -31,7 +31,6 @@ Na QR kódu je uvedeno jméno Instalatér Novák, banka ho ale neověřuje.
 Na QR kódu je uvedeno jméno Nadační fond Evy Matějkové, banka ho ale neověřuje.
 Na QR kódu je uvedeno jméno O2, banka ho ale neověřuje.
 Na QR kódu je uvedeno jméno Parkování Praha, banka ho ale neověřuje.
-Na co se chcete zeptat?
 Na účtu máte dvacet tři tisíc čtyři sta korun.
 Na účtu nemáte na tuto platbu dost peněz.
 Najdete to v Georgi.
@@ -67,6 +66,7 @@ Poslouchám.
 Potvrďte prosím platbu v Georgi.
 Povolte prosím polohu.
 Pozor.
+Ptejte se.
 Přehled účtu teď není k dispozici.
 Překročen denní limit.
 Přiložte prst k telefonu.
@@ -81,7 +81,6 @@ Tomu nerozumím.
 Tomuto účtu jste nikdy neplatila a jiní klienti ho nahlásili jako podvodný.
 Tomuto účtu obvykle platíte kolem tisíc dvě stě pět korun.
 Tomuto účtu platíte každý měsíc.
-Třeba kolik mám na účtu, co jsem naposledy platila, nebo kde je bankomat.
 Uvidíte tam stejnou částku.
 V okolí jsem žádný bankomat nenašla.
 Variabilní symbol dva nula dva šest jeden jeden dva pět.

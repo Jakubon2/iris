@@ -6,7 +6,7 @@ nikdy z příkazové řádky ani do commitu. Věty z tools/voice/phrases.txt (+ 
 Už stažené věty se přeskočí. Klíč souboru = SHA-1 normalizovaného textu (stejně jako VoiceText.key v :core).
 
   ./gradlew :core:exportVoicePhrases      # nejdřív aktuální seznam vět
-  python3 tools/voice/gen_elevenlabs.py   # pak nahrávky
+  python3 tools/voice/gen_elevenlabs.py   # pak nahrávky (--force = přegenerovat i existující)
 """
 import hashlib
 import json
@@ -18,6 +18,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "app/src/main/assets/voice"
 SPACES = re.compile(r"[\s  ]+")
+# Varování (scéna B, neověřené jméno): pomaleji a stabilněji – vážně, ale bez paniky.
+WARNING = re.compile(r"Pozor|Doporučuji neplatit|podvodn|nikdy neplatila|ještě neplatila|neověřuje|zavolat|Volám", re.I)
+NORMAL_SETTINGS = {"stability": 0.65, "similarity_boost": 0.8, "style": 0, "use_speaker_boost": True, "speed": 0.95}
+WARNING_SETTINGS = {"stability": 0.8, "similarity_boost": 0.8, "style": 0, "use_speaker_boost": True, "speed": 0.88}
 
 
 def normalize(t: str) -> str:
@@ -53,12 +57,12 @@ def main() -> int:
     for text in phrases:
         name = hashlib.sha1(text.encode("utf-8")).hexdigest() + ".mp3"
         target = OUT / name
-        if target.exists() and target.stat().st_size > 0:
+        if target.exists() and target.stat().st_size > 0 and "--force" not in sys.argv:
             index[text] = name
             continue
         body = json.dumps({
             "text": text, "model_id": model, "language_code": "cs",
-            "voice_settings": {"stability": 0.5, "similarity_boost": 0.75},
+            "voice_settings": WARNING_SETTINGS if WARNING.search(text) else NORMAL_SETTINGS,
         }).encode("utf-8")
         req = urllib.request.Request(
             f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_128",
