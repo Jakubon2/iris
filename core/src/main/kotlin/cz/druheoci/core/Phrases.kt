@@ -27,6 +27,15 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
   val notConfirmed = "Platba nebyla potvrzena. Nic se nezaplatilo."
   val onlyYesNo = "Řekněte prosím jen ano, nebo ne."
   val useButtons = "Nerozuměla jsem. Odpovězte prosím tlačítkem v telefonu."
+  /** Otázka „Zaplatit?“ bez odpovědi (ticho, nejasné odpovědi): Iris to vzdá a řekne, že se nic nestalo. */
+  val noAnswerCancelled = "Neslyšela jsem odpověď. Platbu jsem zrušila, nic se nezaplatilo."
+  val notUnderstoodCancelled = "Nerozuměla jsem. Platbu jsem zrušila, nic se nezaplatilo."
+  /** „Počkej“ během „Zaplatit?“: Iris počká a zeptá se znovu. */
+  val consentWait: String
+    get() = "Dobře, počkám. Až budete ${if (user.feminine) "připravená" else "připravený"}, řekněte ano, nebo ne."
+
+  /** „Kolik to je?“ / „Komu?“ během „Zaplatit?“: částka a konec účtu, nikdy komu účet patří. */
+  fun consentInfo(req: PaymentRequest) = "Je to ${amount(req)}, účet ${ending(req)}. Zaplatit?"
   val noQr = "QR kód nevidím. Podržte papír blíž, asi na délku dlaně."
   val notPayment = "Tohle není platební QR kód."
   val invalid = "Tento QR kód je poškozený. Zaplaťte prosím v Georgi."
@@ -56,6 +65,9 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
   fun terminalAmount(amountMinor: Long) = "Terminál ukazuje ${Czech.amount(amountMinor)}."
   val terminalTapCard = "Když částka souhlasí, přiložte kartu."
   val terminalEnterPin = "Když částka souhlasí, zadejte PIN."
+  /** Terminál už ukazuje výsledek – žádná rada „přiložte kartu“. */
+  val terminalApproved = "Platba je schválená."
+  val terminalDeclined = "Platba byla zamítnuta."
 
   fun calling(contactDative: String) = "Volám $contactDative."
 
@@ -232,6 +244,8 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
 
   /** Úvod k varování u příchozí SMS (bez ťuknutí – uživatel neví, o čem je řeč). */
   val incomingSms = "Právě vám přišla zpráva."
+  /** Po varování před SMS a odpovědi „ne“ (při tichu bez „Dobře.“). */
+  val scamTextDeclined = "Dobře. Na zprávu neodpovídejte, nic v ní neotvírejte a smažte ji."
 
   /** Text s odkazem, na kterém LinkGuard nic nenašel. Nikdy „je to bezpečné“. */
   val textNothingSuspicious = "Nenašla jsem v tom nic podezřelého. Přesto na odkazy ve zprávách raději neklikejte."

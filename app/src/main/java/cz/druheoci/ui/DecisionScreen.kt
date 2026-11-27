@@ -473,7 +473,11 @@ fun DecisionScreen(
       }
       said?.let { IrisSays(it) }
       Actions(state, contactDative, onAnswer, onCall, onReport, onSms, onClose)
-      if (listening && (state is FlowState.Asking || state is FlowState.Warned)) {
+      // Po varování před SMS / hovorem Iris čeká na „Chcete zavolat…?“ stejně jako po zastavené platbě (audit #57).
+      val awaitsAnswer =
+          state is FlowState.Asking || state is FlowState.Warned || state is FlowState.ScamCall ||
+              (state is FlowState.ScamText && state.verdict.suspicious)
+      if (listening && awaitsAnswer) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
           Waveform(MaterialTheme.colorScheme.onBackground, Modifier.size(width = 40.dp, height = 24.dp), animated = true)
           Text(

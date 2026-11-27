@@ -76,6 +76,7 @@ import cz.druheoci.core.RiskAssessment
 import cz.druheoci.core.RiskLevel
 import cz.druheoci.core.ScamReason
 import cz.druheoci.core.Speaker
+import cz.druheoci.core.WarningKind
 import cz.druheoci.core.VoiceIntent
 import cz.druheoci.flow.CameraMode
 import cz.druheoci.flow.MainViewModel
@@ -323,7 +324,14 @@ private fun banner(state: FlowState): Banner? =
     when (state) {
       is FlowState.Done -> Banner("PLATBA ODESLÁNA", P.Lime, P.Ink, Icons.Filled.CheckCircle)
       // Warned = REPORTED i NAME_MISMATCH (v demu se chová jako zastavená platba → červená, spec §13).
-      is FlowState.Warned, is FlowState.CallingContact -> Banner("PLATBA ZASTAVENA", P.Red, Color.White, HandIcon)
+      is FlowState.Warned -> Banner("PLATBA ZASTAVENA", P.Red, Color.White, HandIcon)
+      // Volání po varování: banner podle toho, co se varovalo (audit #33 – u SMS a hovoru žádná platba nebyla).
+      is FlowState.CallingContact ->
+          when (state.after) {
+            WarningKind.PAYMENT -> Banner("PLATBA ZASTAVENA", P.Red, Color.White, HandIcon)
+            WarningKind.SCAM_TEXT -> Banner("PODVODNÁ ZPRÁVA", P.Red, Color.White, SmsFailedIcon)
+            WarningKind.SCAM_CALL -> Banner("PODVODNÝ HOVOR", P.Red, Color.White, HandIcon)
+          }
       is FlowState.Reported -> Banner("PODVOD NAHLÁŠEN", P.DeepRed, Color.White, FlagIcon)
       is FlowState.ScamText -> Banner("PODVODNÁ ZPRÁVA", P.Red, Color.White, SmsFailedIcon)
       is FlowState.ScamCall -> Banner("PODVODNÝ HOVOR", P.Red, Color.White, HandIcon)
@@ -423,6 +431,8 @@ private fun LeftColumn(ui: ProjectorUi, actions: ProjectorActions, d: Dims, hasB
  */
 @Composable
 private fun StepRail(state: FlowState, d: Dims) {
+  // Volání po SMS / hovoru nemá platební osu (žádná fotka platby, žádné ověření účtu).
+  if (state is FlowState.CallingContact && state.after != WarningKind.PAYMENT) return
   val warn = state is FlowState.Warned || state is FlowState.CallingContact || state is FlowState.Reported
   val steps = if (warn) listOf("Ťuknutí", "Fotka", "Ověření", "Neplatit") else listOf("Ťuknutí", "Fotka", "Ověření", "Otázka", "Otisk", "Odesláno")
   val current =
@@ -550,7 +560,8 @@ private fun projectorCard(state: FlowState, ui: ProjectorUi, nameMismatch: Boole
                 lines = listOf("Nic se nezaplatilo."),
                 tags = listOf(Tag("Nahlášený účet", TagTone.RED), Tag("Nikdy jste ne$platila", TagTone.N)),
             )
-    is FlowState.CallingContact -> ProjCard(title(), lines = listOf("Nic se nezaplatilo."))
+    is FlowState.CallingContact ->
+        ProjCard(title(), lines = listOf(if (state.after == WarningKind.PAYMENT) "Nic se nezaplatilo." else "Volám ${state.name}."))
     is FlowState.Reported ->
         ProjCard(title(), state.request, tags = listOf(Tag("Nahlášeno bance", TagTone.N), Tag("Nic se nezaplatilo", TagTone.N)))
     is FlowState.BankAnswer -> ProjCard(big = state.text, lines = listOf("Zdroj: ${state.sourceLabel}"))
