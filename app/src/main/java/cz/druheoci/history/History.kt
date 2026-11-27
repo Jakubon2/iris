@@ -146,3 +146,29 @@ internal object HistoryJson {
 
   private fun JSONObject.str(k: String): String? = if (!has(k) || isNull(k)) null else optString(k)
 }
+
+/** Souhrn dne jednou větou pro Domů – jen počty z Přehledu, bez zůstatku účtu (Iris není George). */
+object DaySummary {
+  /** Každá posouzená platba končí právě jednou z těchto událostí (REPORTED následuje po STOPPED). */
+  private val CHECKED = setOf(EventType.PAID, EventType.STOPPED, EventType.DUPLICATE, EventType.UNUSUAL, EventType.CANCELLED)
+  private val STOPPED = setOf(EventType.STOPPED, EventType.DUPLICATE)
+
+  fun sentence(events: List<HistoryEvent>, today: java.time.LocalDate = java.time.LocalDate.now()): String {
+    val day = events.filter { it.at.toLocalDate() == today }
+    val checked = day.count { it.type in CHECKED }.toLong()
+    val stopped = day.count { it.type in STOPPED }.toLong()
+    val scam = day.count { it.type == EventType.SCAM_TEXT }.toLong()
+    if (checked == 0L && scam == 0L) return "Dnes zatím nic."
+    val parts = mutableListOf<String>()
+    if (checked > 0) {
+      var p = "ověřila $checked ${cz.druheoci.core.Czech.form(checked, "platbu", "platby", "plateb")}"
+      if (stopped > 0) p += " a $stopped zastavila"
+      parts += p
+    }
+    if (scam > 0) {
+      parts += "upozornila na $scam ${cz.druheoci.core.Czech.form(scam, "podezřelou zprávu", "podezřelé zprávy", "podezřelých zpráv")}"
+    }
+    // „ověřila 2 platby a 1 zastavila, upozornila na…“ – dvě „a“ za sebou by se špatně poslouchaly.
+    return "Dnes Iris " + parts.joinToString(if (stopped > 0) ", " else " a ") + "."
+  }
+}

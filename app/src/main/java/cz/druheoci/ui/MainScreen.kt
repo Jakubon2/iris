@@ -225,8 +225,7 @@ fun HomeScreen(
         )
         Text("Iris hlídá vaše platby.", style = MaterialTheme.typography.bodyLarge, color = LocalSemantic.current.muted)
       }
-      StatusRow(vm, callbacks, onCsasLogin, onOpenSettings)
-      IssueBanner(vm, callbacks)
+      StatusRow(vm, onCsasLogin, onOpenSettings)
       SampleModeBanner(vm, compact = interacting)
 
       IrisCard(
@@ -242,6 +241,8 @@ fun HomeScreen(
           contactDative = profile.contactDative,
           feminine = profile.feminine,
       )
+      GlassesFixRow(vm, callbacks)
+      DaySummaryLine(vm)
 
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         IrisSecondary("Zeptat se banky", vm::askBank, Modifier.weight(1f), compact = true)
@@ -257,18 +258,103 @@ fun HomeScreen(
   }
 }
 
-/** Popisek brýlí v kartě Iris (vpravo nahoře). */
+/**
+ * Stav brýlí – na Domů jen jednou, v kartě Iris (tečka + krátký text).
+ * Co s tím dělat (aktualizace, propojení) je v [GlassesFixRow] pod kartou.
+ */
 @Composable
-private fun glassesLabel(vm: MainViewModel): String {
+private fun glassesStatus(vm: MainViewModel): Pair<String, Health> {
   val settings by vm.settings.collectAsState()
   val glasses by vm.glasses.state.collectAsState()
-  if (vm.practiceActive.collectAsState().value) return "Cvičení"
+  if (vm.practiceActive.collectAsState().value) return "Cvičení" to Health.OK
   return when (settings.camera) {
-    CameraMode.GLASSES -> if (glasses == GlassesState.READY) "Ray-Ban Meta" else "Brýle nepřipojené"
-    CameraMode.MOCK_GLASSES -> "Simulované brýle"
-    CameraMode.PHONE_CAMERA -> "Kamera telefonu"
-    CameraMode.PHONE_SAMPLE -> "Ukázkový režim"
+    CameraMode.GLASSES ->
+        when (glasses) {
+          GlassesState.READY -> "Brýle připojené" to Health.OK
+          GlassesState.CONNECTING, GlassesState.REGISTERING -> "Připojuji brýle…" to Health.BUSY
+          else -> "Brýle nepřipojené – fotím telefonem" to Health.PROBLEM
+        }
+    CameraMode.MOCK_GLASSES -> "Simulované brýle" to Health.OK
+    CameraMode.PHONE_CAMERA -> "Fotím kamerou telefonu" to Health.OFF
+    CameraMode.PHONE_SAMPLE -> "Ukázkový režim" to Health.OFF
   }
+}
+
+/** Řádek stavu brýlí uvnitř karty Iris (tmavá plocha). */
+@Composable
+private fun GlassesStatusLine(vm: MainViewModel) {
+  val s = LocalSemantic.current
+  // Ukázkový režim hlásí už červený pruh nad kartou – podruhé ho neopakovat.
+  if (vm.settings.collectAsState().value.camera == CameraMode.PHONE_SAMPLE && !vm.practiceActive.collectAsState().value) return
+  val (label, health) = glassesStatus(vm)
+  val dot =
+      when (health) {
+        Health.OK -> s.accent
+        Health.PROBLEM -> cz.druheoci.ui.theme.Iris.AmberOnDark
+        Health.BUSY, Health.OFF -> s.mutedOnInverse
+      }
+  Row(
+      Modifier.semantics(mergeDescendants = true) {},
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    Box(Modifier.size(8.dp).background(dot, CircleShape))
+    Text(label, style = MaterialTheme.typography.bodyMedium, color = s.mutedOnInverse)
+  }
+}
+
+/**
+ * Jediné místo, kde Domů žádá zásah kvůli brýlím: nenápadný řádek pod kartou s malým
+ * sekundárním tlačítkem. Hlavní akce „Podívat se“ zůstává největším prvkem obrazovky.
+ */
+@Composable
+private fun GlassesFixRow(vm: MainViewModel, callbacks: AppCallbacks) {
+  val settings by vm.settings.collectAsState()
+  val issue by vm.glassesIssue.collectAsState()
+  val current = issue ?: return
+  if (settings.camera != CameraMode.GLASSES && settings.camera != CameraMode.MOCK_GLASSES) return
+  val (text, action) =
+      when (current) {
+        GlassesIssue.APP_UPDATE_REQUIRED -> "Brýle potřebují aktualizovat aplikaci." to "Aktualizovat"
+        GlassesIssue.FIRMWARE_UPDATE_REQUIRED -> "Brýle potřebují aktualizovat software." to "Aktualizovat"
+        GlassesIssue.NOT_REGISTERED -> "Brýle nejsou propojené s aplikací." to "Propojit"
+        GlassesIssue.NO_PERMISSION -> "Chybí přístup ke kameře brýlí." to "Povolit"
+        GlassesIssue.NOT_CONNECTED -> "Zapněte a nasaďte brýle, zkontrolujte Bluetooth." to "Zkusit znovu"
+        GlassesIssue.THERMAL -> "Brýle jsou přehřáté, nechte je vychladnout." to null
+        GlassesIssue.BATTERY_LOW -> "Brýle mají slabou baterii." to null
+      }
+  val s = LocalSemantic.current
+  Row(
+      Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    Icon(Icons.Outlined.Warning, contentDescription = null, tint = s.warn, modifier = Modifier.size(20.dp))
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
+    action?.let {
+      androidx.compose.material3.OutlinedButton(
+          onClick = { callbacks.fixGlasses(current) },
+          modifier = Modifier.defaultMinSize(minHeight = 56.dp),
+          shape = MaterialTheme.shapes.small,
+          border = androidx.compose.foundation.BorderStroke(1.dp, s.line),
+          colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onBackground),
+      ) {
+        Text(it, style = MaterialTheme.typography.labelLarge)
+      }
+    }
+  }
+}
+
+/** Souhrn dne jednou větou (z Přehledu, bez zůstatku účtu). */
+@Composable
+private fun DaySummaryLine(vm: MainViewModel) {
+  val events by vm.historyStore.events.collectAsState()
+  Text(
+      cz.druheoci.history.DaySummary.sentence(events),
+      style = MaterialTheme.typography.bodyLarge,
+      color = MaterialTheme.colorScheme.onBackground,
+      modifier = Modifier.padding(horizontal = 4.dp),
+  )
 }
 
 /**
@@ -324,7 +410,6 @@ private fun IrisCard(
         Box(Modifier.size(9.dp).background(glow, CircleShape))
       }
       Text(status, style = MaterialTheme.typography.titleMedium, color = s.onInverse, modifier = Modifier.padding(start = 8.dp).weight(1f))
-      Text(glassesLabel(vm), style = MaterialTheme.typography.bodyMedium, color = s.mutedOnInverse)
     }
     Text(title, style = MaterialTheme.typography.headlineMedium, color = s.onInverse)
     body?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = s.mutedOnInverse) }
@@ -343,6 +428,7 @@ private fun IrisCard(
         Text("Podívat se", style = MaterialTheme.typography.labelLarge.copy(fontSize = MaterialTheme.typography.titleLarge.fontSize))
       }
     }
+    GlassesStatusLine(vm)
   }
 }
 
@@ -459,26 +545,10 @@ fun IrisMark(size: androidx.compose.ui.unit.Dp = 28.dp, inverse: Boolean = false
 private enum class Health { OK, BUSY, PROBLEM, OFF }
 
 @Composable
-private fun StatusRow(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -> Unit, onOpenSettings: () -> Unit) {
-  val settings by vm.settings.collectAsState()
-  val glasses by vm.glasses.state.collectAsState()
-  val issue by vm.glassesIssue.collectAsState()
+private fun StatusRow(vm: MainViewModel, onCsasLogin: () -> Unit, onOpenSettings: () -> Unit) {
   val voiceError by vm.voiceError.collectAsState()
   val loggedIn by (vm.csas?.loggedIn ?: remember { MutableStateFlow(false) }).collectAsState()
 
-  val (gLabel, gHealth) =
-      when (settings.camera) {
-        CameraMode.GLASSES ->
-            when {
-              issue != null -> "Brýle: vyžadují pozornost" to Health.PROBLEM
-              glasses == GlassesState.READY -> "Brýle připojené" to Health.OK
-              glasses == GlassesState.CONNECTING || glasses == GlassesState.REGISTERING -> "Brýle: připojuji" to Health.BUSY
-              else -> "Brýle nepřipojené" to Health.PROBLEM
-            }
-        CameraMode.MOCK_GLASSES -> "Simulované brýle" to Health.OK
-        CameraMode.PHONE_CAMERA -> "Kamera telefonu" to Health.OK
-        CameraMode.PHONE_SAMPLE -> "Ukázkový režim" to Health.OFF
-      }
   val (vLabel, vHealth) = if (voiceError != null) "Hlas: problém" to Health.PROBLEM else "Hlas připraven" to Health.OK
   val (bLabel, bHealth) =
       when {
@@ -491,10 +561,7 @@ private fun StatusRow(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: (
       horizontalArrangement = Arrangement.spacedBy(8.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
-    // Vše v pořádku = žádné čipy (stav brýlí je v kartě Iris); ukazujeme jen to, co chce pozornost.
-    if (gHealth != Health.OK) StatusChip(Icons.Filled.Face, gLabel, gHealth) {
-      issue?.let(callbacks.fixGlasses) ?: if (settings.camera == CameraMode.GLASSES && glasses != GlassesState.READY) callbacks.connectGlasses() else onOpenSettings()
-    }
+    // Vše v pořádku = žádné čipy. Brýle tu nejsou: jejich stav je jen v kartě Iris, zásah v GlassesFixRow.
     if (vHealth != Health.OK) StatusChip(null, vLabel, vHealth, onOpenSettings)
     if (bHealth != Health.OK && bHealth != Health.OFF) StatusChip(Icons.Filled.AccountBox, bLabel, bHealth) { if (vm.csas != null && !loggedIn) onCsasLogin() else onOpenSettings() }
   }
