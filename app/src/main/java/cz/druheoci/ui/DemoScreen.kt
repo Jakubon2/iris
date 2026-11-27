@@ -43,8 +43,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
@@ -84,6 +86,7 @@ import cz.druheoci.ui.theme.Geist
 import cz.druheoci.ui.theme.Iris
 import cz.druheoci.ui.theme.IrisTheme
 import cz.druheoci.voice.ListenState
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
@@ -186,23 +189,28 @@ private enum class Glow(val color: Color, val a0: Float, val a1: Float) {
 
 private data class Banner(val text: String, val bg: Color, val fg: Color, val icon: ImageVector)
 
-/**
- * Kruhy z pravého horního rohu (krok 18, bílá 5 %) a záře barvy stavu přes celé plátno.
- * S [anim] se hýbou podle stavu jako karta Iris (spec §6); hodnoty se čtou až při kreslení.
- */
-private fun Modifier.projectorRings(glow: Glow, anim: RingAnim? = null): Modifier =
+/** Kruhy z pravého horního rohu (krok 18, bílá 5 %) a záře barvy stavu. Kruhy se nehýbou. */
+private fun Modifier.projectorRings(glow: Glow): Modifier =
     drawBehind {
       drawRect(P.Bg)
-      drawIrisRings(
-          center = Offset(size.width, 0f),
-          step = 18.dp.toPx(),
-          line = Color.White.copy(alpha = 0.05f),
-          glow = glow.color,
-          glowAlpha = glow.a0,
-          glowRadius = null,
-          anim = anim,
-          glowMid = glow.a1,
-      )
+      val c = Offset(size.width, 0f)
+      val diag = hypot(size.width, size.height)
+      drawRect(
+          Brush.radialGradient(
+              0f to glow.color.copy(alpha = glow.a0),
+              0.22f to glow.color.copy(alpha = glow.a1),
+              0.42f to glow.color.copy(alpha = 0f),
+              center = c,
+              radius = diag,
+          ))
+      val step = 18.dp.toPx()
+      val line = Color.White.copy(alpha = 0.05f)
+      val stroke = Stroke(1.dp.toPx())
+      var r = step
+      while (r < diag) {
+        drawCircle(line, radius = r, center = c, style = stroke)
+        r += step
+      }
     }
 
 /** Rozměry odvozené z plátna. Na šířku z mockupu v cqw (1 u = 1 % šířky), na výšku z úzkého pásu. */
@@ -263,9 +271,7 @@ internal fun ProjectorScreen(ui: ProjectorUi, actions: ProjectorActions, overlay
         else -> Glow.LIME
       }
   IrisTheme(largeText = true, dark = true) {
-    // Jeden zdroj kruhů po celou dobu toku: dívám se → kontroluji → clona → poslech → otisk → vlna.
-    val rings = rememberRingAnim(ringMotionOf(state, ui.listening))
-    Box(Modifier.fillMaxSize().projectorRings(glow, rings)) {
+    Box(Modifier.fillMaxSize().projectorRings(glow)) {
       BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
         val wide = maxWidth > 720.dp && maxWidth > maxHeight
         val d = Dims(wide, maxWidth, maxHeight)
