@@ -350,6 +350,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     _flow.value = buildFlow(new)
   }
 
+  /** AI asistent: jen s klíčem v local.properties (anthropic.apiKey); bez něj jen pravidla. Jedna instance (OkHttp). */
+  private val questionRouter: cz.druheoci.core.QuestionRouter? by lazy {
+    BuildConfig.ANTHROPIC_API_KEY.takeIf { it.isNotBlank() }?.let { cz.druheoci.ai.ClaudeQuestionRouter(it) }
+  }
+
   private fun buildFlow(s: Settings): PaymentFlow {
     val photos: PhotoSource =
         when (s.camera) {
@@ -395,6 +400,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         textReader = reader as? cz.druheoci.core.TextReader,
         confirmPolicy = cz.druheoci.core.ConfirmPolicy(s.voiceOnlyLimitKc.coerceAtLeast(0) * 100L),
         phoneAway = { !_foreground.value },
+        questionRouter = questionRouter,
         onError = { where, e -> Log.w(TAG, "chyba ($where): ${e.javaClass.simpleName}: ${e.message}") },
     )
   }
