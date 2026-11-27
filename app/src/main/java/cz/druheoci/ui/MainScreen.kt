@@ -233,12 +233,7 @@ fun HomeScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -> Un
 @Composable
 private fun Header(userName: String, titleModifier: Modifier = Modifier) {
   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-    Box(
-        Modifier.size(48.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-      EyesMark(MaterialTheme.colorScheme.onPrimary)
-    }
+    IrisMark(40.dp, inverse = androidx.compose.foundation.isSystemInDarkTheme())
     Column {
       Text("Iris", style = MaterialTheme.typography.headlineLarge, modifier = titleModifier.semantics { heading() })
       Text("Dobrý den, ${userName.ifBlank { "vítejte" }}", style = MaterialTheme.typography.bodyLarge, color = LocalSemantic.current.muted)
@@ -246,15 +241,15 @@ private fun Header(userName: String, titleModifier: Modifier = Modifier) {
   }
 }
 
-/** Jednoduchá značka: dvě oči (vlastní logo produktu). */
+/** Značka Iris (symbol Roh). [inverse] = verze pro tmavou plochu (limetkové tělo). */
 @Composable
-fun EyesMark(color: Color, size: androidx.compose.ui.unit.Dp = 28.dp) {
-  androidx.compose.foundation.Canvas(Modifier.size(size)) {
-    val r = this.size.width * 0.17f
-    val y = this.size.height / 2
-    drawCircle(color, r, androidx.compose.ui.geometry.Offset(this.size.width * 0.3f, y))
-    drawCircle(color, r, androidx.compose.ui.geometry.Offset(this.size.width * 0.7f, y))
-  }
+fun IrisMark(size: androidx.compose.ui.unit.Dp = 28.dp, inverse: Boolean = false) {
+  androidx.compose.foundation.Image(
+      androidx.compose.ui.res.painterResource(
+          if (inverse) cz.druheoci.R.drawable.ic_iris_symbol_inverse else cz.druheoci.R.drawable.ic_iris_symbol),
+      contentDescription = null,
+      modifier = Modifier.size(size),
+  )
 }
 
 @Composable
@@ -339,7 +334,7 @@ private fun StatusChip(icon: ImageVector?, label: String, health: Health, onClic
   val s = LocalSemantic.current
   val (bg, fg) =
       when (health) {
-        Health.OK -> s.okContainer to s.ok
+        Health.OK -> s.okContainer to s.accent
         Health.BUSY -> MaterialTheme.colorScheme.surfaceContainerHigh to MaterialTheme.colorScheme.onSurface
         Health.PROBLEM -> s.warnContainer to s.warn
         Health.OFF -> MaterialTheme.colorScheme.surfaceContainerHigh to s.muted

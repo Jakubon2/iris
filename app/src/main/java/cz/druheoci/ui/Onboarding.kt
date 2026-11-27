@@ -117,7 +117,7 @@ private fun Hero(icon: ImageVector?, title: String, text: String) {
       contentAlignment = Alignment.Center,
   ) {
     if (icon != null) Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(44.dp))
-    else EyesMark(MaterialTheme.colorScheme.primary, 52.dp)
+    else IrisMark(52.dp)
   }
   Text(title, style = MaterialTheme.typography.displaySmall, modifier = Modifier.semantics { heading() })
   Text(text, style = MaterialTheme.typography.bodyLarge)

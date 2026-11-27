@@ -102,7 +102,7 @@ enum class Tone { NEUTRAL, OK, WARN, DANGER }
 fun toneColors(tone: Tone): Pair<Color, Color> {
   val s = LocalSemantic.current
   return when (tone) {
-    Tone.OK -> s.okContainer to s.ok
+    Tone.OK -> s.okContainer to s.accent
     Tone.WARN -> s.warnContainer to s.warn
     Tone.DANGER -> s.dangerContainer to s.danger
     Tone.NEUTRAL -> MaterialTheme.colorScheme.surfaceContainerHigh to MaterialTheme.colorScheme.onSurface

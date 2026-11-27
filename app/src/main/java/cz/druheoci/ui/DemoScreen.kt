@@ -82,7 +82,7 @@ fun DemoScreen(vm: MainViewModel) {
           val wide = maxWidth > 720.dp
           val left: @Composable () -> Unit = {
             if (banner == null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-              EyesMark(DemoAccent, 36.dp)
+              IrisMark(36.dp, inverse = true)
               Text(
                   "Iris",
                   color = DemoAccent,
