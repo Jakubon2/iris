@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8">
+<title>Iris · Pitch v2 · náčrty slidů</title>
+<!--
+  Hi-fi náčrty slidů pitche v2 (1920×1080). Strana 1 = přehled, pak jeden .slide na náčrt / variantu.
+  Obsah: docs/superpowers/specs/2026-11-27-pitch-v2-design.md (§5 průběh, §7 slidy, §9 čísla).
+  Vizuál: docs/superpowers/specs/2026-11-27-iris-visual-design.md, docs/design/iris/slidy/slides.html.
+  Offline: Geist lokálně, žádné CDN. Kresby brýlí, QR a e-mail jsou vlastní SVG/HTML (bez log, bez skutečné firmy).
+  Štítek „Náčrt · …“ vlevo nahoře a poznámka k pohybu jsou anotace pro tým, na skutečném slidu nebudou.
+  Render: NODE_PATH=<node_modules s playwright> node docs/pitch-v2/render.js nacrty → nacrty.pdf + shots-nacrty/NN.png
+-->
+<style>
+@font-face { font-family:'Geist'; src:url('../design/iris/slidy/fonts/geist-400.ttf') format('truetype'); font-weight:400; }
+@font-face { font-family:'Geist'; src:url('../design/iris/slidy/fonts/geist-500.ttf') format('truetype'); font-weight:500; }
+@font-face { font-family:'Geist'; src:url('../design/iris/slidy/fonts/geist-600.ttf') format('truetype'); font-weight:600; }
+@page { size:1920px 1080px; margin:0; }
+:root {
+  --ink:#0F1113; --bg:#F5F6F8; --surface:#FFFFFF; --mut:#5C6370; --line:#E6E8EB; --stroke:#D5D9DE; --fill:#F1F2F4;
+  --lime:#C6FF1A; --lime-text:#4D7A00; --red:#C8241A; --red-tint:#FBE9E7; --amber:#B54708; --amber-tint:#FEF0E1;
+  --mut-dark:#A9AFB8; --dim:#C3C8CF;
+  --paper:var(--bg); --lens:#E8EBEE;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; padding:0; background:#0F1113; }
+body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialiased; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+p, h1, h2 { margin:0; }
+b { font-weight:500; }
+
+.slide { position:relative; width:1920px; height:1080px; overflow:hidden; background:var(--bg); color:var(--ink);
+  break-after:page; page-break-after:always; }
+.slide:last-child { break-after:auto; page-break-after:auto; }
+.slide.dk { background:#0F1113; color:#fff; --paper:#0F1113; --lens:#181B1F; }
+
+/* ---------- Kruhy: jediný ornament, vždy z pravého horního rohu (jako roh loga) ---------- */
+.rings { position:absolute; inset:0; z-index:0; pointer-events:none; }
+.rings.l { background:
+    radial-gradient(circle at 100% 0%, rgba(198,255,26,.46) 0, rgba(198,255,26,.14) 210px, rgba(198,255,26,0) 430px),
+    repeating-radial-gradient(circle at 100% 0%, rgba(15,17,19,.07) 0 1.5px, transparent 1.5px 30px);
+  -webkit-mask:radial-gradient(circle at 100% 0%, #000 0 240px, transparent 740px); mask:radial-gradient(circle at 100% 0%, #000 0 240px, transparent 740px); }
+.rings.d { background:
+    radial-gradient(circle at 100% 0%, rgba(198,255,26,.26) 0, rgba(198,255,26,.07) 380px, rgba(198,255,26,0) 760px),
+    repeating-radial-gradient(circle at 100% 0%, rgba(255,255,255,.05) 0 1.5px, transparent 1.5px 34px);
+  -webkit-mask:radial-gradient(circle at 100% 0%, #000 0 640px, transparent 1500px); mask:radial-gradient(circle at 100% 0%, #000 0 640px, transparent 1500px); }
+/* clona otevřená (slide 5): kruhy rozestoupené, záře jasnější, jedna limetková vlna na cestě od rohu */
+.rings.d.open { background:
+    radial-gradient(circle at 100% 0%, transparent 0 779.5px, rgba(198,255,26,.30) 780px 781.5px, transparent 782px),
+    radial-gradient(circle at 100% 0%, rgba(198,255,26,.40) 0, rgba(198,255,26,.11) 460px, rgba(198,255,26,0) 900px),
+    repeating-radial-gradient(circle at 100% 0%, rgba(255,255,255,.055) 0 1.5px, transparent 1.5px 46px);
+  -webkit-mask:radial-gradient(circle at 100% 0%, #000 0 820px, transparent 1700px); mask:radial-gradient(circle at 100% 0%, #000 0 820px, transparent 1700px); }
+
+/* ---------- Anotace náčrtu (na skutečném slidu nebudou) ---------- */
+.tagn { position:absolute; z-index:30; left:24px; bottom:22px; height:32px; padding:0 12px; border-radius:6px; display:inline-flex; align-items:center;
+  font-size:16px; font-weight:500; color:var(--mut); background:rgba(15,17,19,.04); border:1px dashed rgba(15,17,19,.22); white-space:nowrap; }
+.dk .tagn, .tagn.inv { color:var(--mut-dark); background:rgba(15,17,19,.35); border-color:rgba(255,255,255,.24); }
+.note { position:absolute; z-index:30; right:24px; bottom:20px; max-width:1040px; font-size:16px; line-height:1.45; color:var(--mut); text-align:right; }
+.note b { color:var(--ink); }
+.dk .note, .note.inv { color:var(--mut-dark); } .dk .note b, .note.inv b { color:#fff; }
+.note.tl { right:auto; bottom:auto; left:24px; top:22px; text-align:left; max-width:720px; padding:12px 16px; border-radius:8px; background:rgba(15,17,19,.72); color:#C9CDD3; }
+.tagn.tl { bottom:auto; top:auto; }
+
+.logo-tl { position:absolute; z-index:2; left:128px; top:64px; height:40px; width:auto; display:block; }
+mark { color:var(--ink); background:none; }
+
+/* =============== 0 · Přehled =============== */
+.ov-h { position:absolute; left:128px; right:128px; top:150px; }
+.ov-h h1 { font-size:88px; line-height:1.02; font-weight:500; letter-spacing:-.045em; }
+.ov-h p { font-size:28px; line-height:1.4; color:var(--mut); margin-top:22px; max-width:1300px; letter-spacing:-.01em; }
+.ov-tl { position:absolute; left:128px; right:128px; top:400px; display:flex; gap:6px; height:118px; }
+.ov-tl > div { border-radius:10px; padding:14px 16px; display:flex; flex-direction:column; justify-content:space-between; min-width:0; background:#fff; }
+.ov-tl .t { font-size:17px; font-weight:500; color:var(--mut); font-feature-settings:'tnum'; white-space:nowrap; }
+.ov-tl b { font-size:22px; line-height:1.15; letter-spacing:-.015em; white-space:nowrap; overflow:hidden; text-overflow:clip; }
+.ov-tl .x { background:#0F1113; color:#fff; } .ov-tl .x .t { color:var(--mut-dark); }
+.ov-tl .q { background:transparent; border:1px dashed var(--stroke); }
+.ov-ax { position:absolute; left:128px; right:128px; top:528px; display:flex; justify-content:space-between; font-size:17px; color:var(--mut); font-feature-settings:'tnum'; }
+.ov-t { position:absolute; left:128px; right:128px; top:572px; border-collapse:collapse; width:1664px; }
+.ov-t th { text-align:left; font-size:17px; font-weight:500; color:var(--mut); padding:0 20px 10px 0; border-bottom:1px solid var(--stroke); }
+.ov-t td { font-size:22px; line-height:1.25; padding:8px 20px 8px 0; border-bottom:1px solid var(--stroke); vertical-align:middle; }
+.ov-t td.n { font-weight:500; font-feature-settings:'tnum'; width:56px; }
+.ov-t td.tm { color:var(--mut); font-feature-settings:'tnum'; white-space:nowrap; width:170px; }
+.ov-t td.nm { font-weight:500; white-space:nowrap; width:330px; }
+.ov-t td.pu { color:var(--mut); }
+.ov-t td.tg { white-space:nowrap; width:330px; }
+.pt { display:inline-flex; align-items:center; gap:8px; height:32px; padding:0 12px; border-radius:6px; font-size:18px; font-weight:500; background:#fff; border:1px solid var(--stroke); margin-right:6px; }
+.pt.rec { background:#0F1113; color:#fff; border-color:#0F1113; }
+.pt.rec::before { content:''; width:8px; height:8px; border-radius:50%; background:var(--lime); }
+.ov-leg { position:absolute; left:128px; bottom:24px; font-size:19px; color:var(--mut); display:flex; gap:28px; align-items:center; }
+.ov-leg .pt { margin-right:10px; }
+
+/* =============== 1 · Číslo (tmavá) =============== */
+.n1 { position:absolute; z-index:1; left:128px; top:286px; }
+.num { font-size:216px; line-height:.9; font-weight:500; letter-spacing:-.055em; white-space:nowrap; margin-left:-10px; }
+.lbar { width:288px; height:12px; border-radius:6px; background:var(--lime); margin:72px 0 56px; }
+.ncap { font-size:54px; line-height:1.22; letter-spacing:-.025em; color:#fff; }
+.src { position:absolute; z-index:1; left:128px; bottom:92px; font-size:24px; color:var(--mut-dark); letter-spacing:-.005em; }
+
+/* 1B · plakát */
+.n1b { position:absolute; z-index:1; left:128px; top:150px; display:flex; align-items:baseline; gap:56px; }
+.n1b .big { font-size:600px; line-height:1; font-weight:500; letter-spacing:-.07em; margin-left:-34px; white-space:nowrap; }
+.n1b .unit { font-size:128px; line-height:1; font-weight:500; letter-spacing:-.045em; white-space:nowrap; }
+.n1b-bar { position:absolute; z-index:1; left:128px; top:832px; width:288px; height:12px; border-radius:6px; background:var(--lime); }
+
+/* =============== 2 · Video (snímek) =============== */
+.vid { position:absolute; inset:0; overflow:hidden; background:#7A5B45; }
+.vid svg.sc { position:absolute; left:0; top:0; width:1920px; height:1080px; display:block; }
+.vid .defocus { filter:blur(1.6px); }
+.ph { position:absolute; z-index:2; left:774px; top:64px; width:372px; height:760px; border-radius:58px; background:#16181B; padding:12px;
+  transform:rotate(-2.6deg); box-shadow:0 40px 60px -30px rgba(40,24,10,.55), inset 0 0 0 2px #2A2D31; filter:blur(3.4px); }
+.ph-s { width:100%; height:100%; border-radius:46px; background:#fff; overflow:hidden; color:#1B1D20; padding:0 24px; position:relative; }
+.ph-sb { display:flex; justify-content:space-between; height:48px; align-items:center; padding:8px 8px 0; font-size:15px; font-weight:600; }
+.ph-nav { display:flex; align-items:center; gap:8px; font-size:17px; color:#2F6FDE; height:40px; }
+.ph-from { display:flex; gap:14px; align-items:center; margin-top:12px; }
+.ph-av { width:48px; height:48px; border-radius:50%; background:#E7C98A; color:#5B4512; display:flex; align-items:center; justify-content:center; font-size:17px; font-weight:600; flex-shrink:0; }
+.ph-from b { display:block; font-size:19px; font-weight:600; }
+.ph-from span { display:block; font-size:14px; color:#7A808A; margin-top:2px; }
+.ph-subj { font-size:25px; line-height:1.18; font-weight:600; letter-spacing:-.02em; margin-top:18px; }
+.ph-body { font-size:16px; line-height:1.45; color:#3B3F45; margin-top:14px; }
+.ph-qr { margin:16px auto 0; width:236px; height:236px; padding:14px; background:#fff; border:2px solid #1B1D20; border-radius:10px; }
+.ph-qr svg { width:100%; height:100%; display:block; }
+.ph-qrl { text-align:center; font-size:15px; font-weight:600; margin-top:10px; }
+.ph-btn { margin-top:16px; height:52px; border-radius:26px; background:#2F6FDE; color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:600; }
+.lv { position:absolute; inset:0; z-index:4; pointer-events:none; background:
+    radial-gradient(ellipse 380px 330px at 50% 45%, rgba(92,80,68,.42) 0, rgba(92,80,68,.20) 46%, rgba(92,80,68,0) 100%),
+    radial-gradient(ellipse 1250px 820px at 50% 46%, rgba(0,0,0,0) 52%, rgba(12,8,4,.58) 100%); }
+.sub { position:absolute; z-index:6; left:0; right:0; bottom:0; height:196px; background:rgba(15,17,19,.86); padding:38px 128px 0; }
+.sub p { font-size:46px; line-height:1.27; font-weight:500; letter-spacing:-.02em; color:#fff; max-width:1560px; }
+.sub p i { font-style:normal; color:var(--lime); }
+.ilu { position:absolute; z-index:6; right:40px; top:36px; height:44px; padding:0 18px; border-radius:8px; background:rgba(15,17,19,.62); color:#fff;
+  font-size:20px; font-weight:500; display:inline-flex; align-items:center; gap:10px; }
+.ilu::before { content:''; width:8px; height:8px; border-radius:50%; background:#fff; opacity:.8; }
+
+/* =============== 3A · brýle + 4 řádky =============== */
+.s3a { position:absolute; inset:0; background:var(--bg); }
+.s3a .gl { position:absolute; left:104px; top:322px; width:808px; height:444px; color:var(--ink); }
+.s3a .gl svg { width:100%; height:100%; display:block; overflow:visible; }
+.s3a .rows { position:absolute; left:1004px; right:128px; top:196px; }
+.row { display:grid; grid-template-columns:64px 1fr; column-gap:28px; padding:28px 0 30px; border-top:1px solid var(--stroke); }
+.row:last-of-type { border-bottom:1px solid var(--stroke); }
+.ico { width:64px; height:64px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-top:-6px; }
+.ico svg { width:34px; height:34px; display:block; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.row b { display:block; font-size:44px; line-height:1.1; font-weight:500; letter-spacing:-.03em; }
+.row span { display:block; font-size:26px; line-height:1.38; margin-top:10px; letter-spacing:-.008em; }
+.row.done { color:var(--ink); } .row.done span { color:var(--mut); }
+.row.on .ico { background:var(--lime); color:var(--ink); } .row.on span { color:#2E333A; }
+.row.fut { color:#B9BFC7; }
+.fine { display:flex; align-items:center; gap:14px; margin-top:30px; font-size:26px; color:var(--mut); letter-spacing:-.008em; }
+.fine svg { width:30px; height:30px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; }
+
+/* 3A · kroky (4 miniatury) */
+.k-h { position:absolute; left:128px; right:128px; top:96px; display:flex; justify-content:space-between; align-items:baseline; }
+.k-h h2 { font-size:52px; font-weight:500; letter-spacing:-.035em; }
+.k-h p { font-size:22px; color:var(--mut); }
+.k-g { position:absolute; left:128px; top:206px; display:grid; grid-template-columns:808px 808px; gap:40px 48px; }
+.k-c .k-l { display:flex; gap:12px; align-items:baseline; font-size:21px; margin-bottom:12px; white-space:nowrap; }
+.k-c .k-l b { font-feature-settings:'tnum'; }
+.k-c .k-l span { color:var(--mut); }
+.thumb { width:808px; height:304px; border-radius:10px; overflow:hidden; position:relative; box-shadow:0 0 0 1px var(--line), 0 18px 36px -26px rgba(15,17,19,.35); }
+.thumb > .s3a { width:1920px; height:890px; right:auto; bottom:auto; overflow:hidden; transform:scale(.420833) translateY(-170px); transform-origin:0 0; }
+
+/* =============== 3B · karty s obrazovkami =============== */
+.s3b-h { position:absolute; left:128px; right:128px; top:150px; display:flex; justify-content:space-between; align-items:flex-end; }
+.s3b-h h2 { font-size:72px; line-height:1.04; font-weight:500; letter-spacing:-.04em; }
+.s3b-h .fine { margin:0 0 6px; }
+.cards { position:absolute; left:128px; right:128px; top:320px; height:684px; display:grid; grid-template-columns:repeat(4, 1fr); gap:24px; }
+.c3 { position:relative; background:#fff; border-radius:12px; overflow:hidden; padding:30px 30px 0; display:flex; flex-direction:column; }
+.c3 .cn { display:flex; align-items:center; justify-content:space-between; height:36px; }
+.c3 .cn i { font-style:normal; font-size:20px; font-weight:500; color:var(--mut); font-feature-settings:'tnum'; }
+.c3 .cn em { font-style:normal; height:32px; padding:0 12px; border-radius:6px; background:var(--lime); color:var(--ink); font-size:17px; font-weight:500; display:inline-flex; align-items:center; }
+.c3 b { display:block; font-size:36px; line-height:1.1; font-weight:500; letter-spacing:-.03em; margin-top:18px; min-height:80px; }
+.c3 span { display:block; font-size:22px; line-height:1.4; color:var(--mut); margin-top:12px; min-height:62px; }
+.c3 .shot { position:absolute; left:0; right:0; bottom:0; height:404px; background-repeat:no-repeat; background-size:292px auto; background-position:50% 0; }
+.c3.on { box-shadow:inset 0 0 0 2px var(--ink); }
+.c3.fut { opacity:.42; } .c3.fut .shot { filter:grayscale(1); }
+
+/* =============== 4 · Proč Spořitelna =============== */
+.s4a { position:absolute; z-index:1; left:128px; right:128px; top:258px; }
+.s4a .d { font-size:88px; line-height:1.12; font-weight:500; letter-spacing:-.04em; color:var(--dim); }
+.s4a .m { font-size:124px; line-height:1.06; font-weight:500; letter-spacing:-.05em; margin-top:56px; }
+.hl { background:linear-gradient(transparent 60%, var(--lime) 60%, var(--lime) 85%, transparent 85%); padding:0 .06em; margin:0 -.06em;
+  -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+
+.s4b { position:absolute; z-index:1; left:128px; right:128px; top:262px; display:grid; grid-template-columns:1fr 1fr; column-gap:0; }
+.s4b > div { font-size:100px; line-height:1.1; font-weight:500; letter-spacing:-.045em; }
+.s4b .sj { text-align:right; padding-right:40px; white-space:nowrap; }
+.s4b .pr { padding-left:40px; border-left:2px solid var(--stroke); }
+.s4b .dimr { color:var(--dim); }
+.s4b .sp { padding-top:44px; }
+.s4b .pr.sp { border-left:8px solid var(--lime); padding-left:34px; }
+
+/* =============== 5 · 0 Kč =============== */
+.n5 .num { margin-left:-6px; }
+
+/* =============== 6 · Logo + brýle =============== */
+.s6a-logo { position:absolute; z-index:2; left:50%; top:128px; width:330px; height:auto; display:block; margin-left:-165px; }
+.s6a-gl { position:absolute; z-index:1; left:50%; top:392px; width:760px; height:418px; margin-left:-380px; color:var(--ink); }
+.s6a-gl svg, .s6b-gl svg { width:100%; height:100%; display:block; overflow:visible; }
+.s6a-t { position:absolute; z-index:2; left:128px; right:128px; top:884px; text-align:center; font-size:64px; line-height:1.1; font-weight:500; letter-spacing:-.035em; }
+.s6a-t span { color:var(--mut); }
+
+.s6b-t { position:absolute; z-index:2; left:128px; top:150px; }
+.s6b-t p { font-size:132px; line-height:1.02; font-weight:500; letter-spacing:-.05em; }
+.s6b-t p + p { font-size:64px; line-height:1.15; letter-spacing:-.03em; color:var(--mut-dark); margin-top:26px; }
+.s6b-gl { position:absolute; z-index:1; left:900px; top:470px; width:880px; height:484px; color:#E9ECEF; }
+.s6b-logo { position:absolute; z-index:2; left:128px; bottom:110px; width:300px; height:auto; display:block; }
+
+/* =============== 7 · Technika =============== */
+.s7-h { position:absolute; left:128px; right:128px; top:150px; }
+.s7-h .k { font-size:26px; font-weight:500; color:var(--mut); }
+.s7-h h2 { font-size:72px; line-height:1.05; font-weight:500; letter-spacing:-.04em; margin-top:16px; }
+.s7-g { position:absolute; left:128px; right:128px; top:356px; display:grid; grid-template-columns:repeat(3, 1fr); gap:24px; }
+.s7-c { background:#fff; border-radius:12px; padding:30px 34px 20px; }
+.s7-c h3 { font-size:22px; font-weight:500; color:var(--mut); margin:0 0 6px; }
+.s7-c ul { list-style:none; margin:0; padding:0; }
+.s7-c li { font-size:28px; line-height:1.3; letter-spacing:-.012em; padding:13px 0; }
+.s7-c li + li { border-top:1px solid var(--line); }
+.s7-c li small { display:block; font-size:21px; color:var(--mut); margin-top:4px; letter-spacing:0; }
+.s7-m { position:absolute; left:128px; right:128px; top:790px; display:grid; grid-template-columns:repeat(3, 1fr); gap:24px; }
+.s7-m > div { border-radius:12px; padding:24px 34px 28px; background:#0F1113; color:#fff; }
+.s7-m span { display:block; font-size:22px; color:var(--mut-dark); margin-bottom:14px; }
+.s7-m .v { font-size:60px; line-height:1; font-weight:500; letter-spacing:-.04em; color:var(--lime); display:flex; align-items:center; gap:18px; }
+.s7-m .v .todo { font-size:18px; letter-spacing:0; padding:5px 12px; background:rgba(181,71,8,.18); color:#FFB067; outline-color:rgba(255,176,103,.6); }
+.todo { font-style:normal; background:var(--amber-tint); color:var(--amber); outline:2px dashed rgba(181,71,8,.55); outline-offset:-2px; border-radius:8px; padding:6px 14px;
+  font-size:21px; font-weight:500; white-space:nowrap; }
+.s7-f { position:absolute; left:128px; bottom:58px; font-size:21px; color:var(--mut); }
+</style></head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- Obecné brýle wayfarer, čárová kresba, pohled zepředu a mírně shora (leží na stole). Bez log. -->
+    <g id="gl">
+      <g fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+        <ellipse cx="500" cy="482" rx="372" ry="15" fill="currentColor" stroke="none" opacity=".07"/>
+        <!-- nožičky (za přední částí) -->
+        <path d="M121.8 257.5 Q150 170 188.5 89.3 A8 8 0 0 1 203.5 94.7 Q168 180 146.2 266.5 Z" style="fill:var(--paper)"/>
+        <path d="M878.2 257.5 Q850 170 811.5 89.3 A8 8 0 0 0 796.5 94.7 Q832 180 853.8 266.5 Z" style="fill:var(--paper)"/>
+        <!-- přední část: levá obruba -->
+        <g id="gl-half">
+          <path d="M120 262 C120 255 125 251 133 251 L452 260 C466 260 474 271 472 285 L459 371 C452 418 420 445 372 446 L238 446 C186 446 160 418 152 380 L128 290 C126 280 120 271 120 262 Z" style="fill:var(--paper)"/>
+          <path d="M162 289 L436 296 C445 296 450 302 449 311 L439 368 C433 401 410 419 375 420 L242 420 C206 420 186 401 179 372 L158 305 C156 296 156 289 162 289 Z" style="fill:var(--lens)"/>
+          <path d="M214 330 L254 300 M226 372 L300 314" stroke-width="4" opacity=".22"/>
+          <circle cx="137" cy="268" r="3.2" fill="currentColor" stroke="none"/>
+        </g>
+        <use href="#gl-half" transform="matrix(-1 0 0 1 1000 0)"/>
+        <!-- most -->
+        <path d="M472 281 C488 266 512 266 528 281"/>
+        <path d="M470 306 C486 293 514 293 530 306"/>
+        <!-- kamera (vlevo nahoře) a kontrolka (vpravo nahoře) -->
+        <circle cx="168" cy="272" r="11" style="fill:var(--paper)"/>
+        <circle cx="168" cy="272" r="4.5" fill="currentColor" stroke="none"/>
+        <circle cx="832" cy="272" r="5" stroke-width="4"/>
+      </g>
+    </g>
+    <!-- ikony (styl Material Symbols Outlined, tah 300) -->
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.2 19 6v5.2c0 4.4-2.9 8-7 9.6-4.1-1.6-7-5.2-7-9.6V6z"/><path d="m8.9 12.1 2.2 2.2 4.1-4.4"/></symbol>
+    <symbol id="i-person" viewBox="0 0 24 24"><circle cx="9.5" cy="8.2" r="3.6"/><path d="M3.2 20c.6-3.7 3.2-6 6.3-6s5.7 2.3 6.3 6"/><path d="M19.6 4.6v6.2"/><path d="M19.6 14.4v.1"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14.2 8.1 16a3.3 3.3 0 0 1-4.7-4.7l2.6-2.6a3.3 3.3 0 0 1 4.7 0"/><path d="M14 9.8 15.9 8a3.3 3.3 0 0 1 4.7 4.7l-2.6 2.6a3.3 3.3 0 0 1-4.7 0"/><path d="m4 4 16 16"/></symbol>
+    <symbol id="i-ask" viewBox="0 0 24 24"><path d="M4 4.8h16v11.4H9.2L4 20.2z"/><path d="M10 8.9a2.1 2.1 0 1 1 3.1 1.8c-.7.4-1.1.9-1.1 1.7"/><path d="M12 14.4v.1"/></symbol>
+    <symbol id="i-fp" viewBox="0 0 24 24"><path d="M5.2 9.4a7.4 7.4 0 0 1 13.6 0"/><path d="M7.4 19.2a10.6 10.6 0 0 0 1.4-5.4 3.2 3.2 0 0 1 6.4 0c0 1.3-.1 2.5-.4 3.7"/><path d="M12 13.8c0 2.6-.6 5-1.8 7"/><path d="M17.9 16.6c.2-.9.3-1.9.3-2.8a6.2 6.2 0 0 0-11.6-3"/><path d="M4.6 15.4c.4-.9.6-1.6.6-2.6"/><path d="M14.4 20.6c.5-.9.9-1.8 1.1-2.8"/></symbol>
+  </defs>
+</svg>
+
+<!-- ================= 0 · Přehled ================= -->
+<section class="slide">
+  <div class="rings l"></div>
+  <img class="logo-tl" src="../design/iris/assets/iris-logo.svg" alt="Iris">
+    <div class="ov-h">
+    <h1>Pitch v2 · náčrty slidů</h1>
+    <p>Sedm slidů, 2:25 na pódiu, 35&nbsp;s rezerva. U&nbsp;klíčových slidů dvě varianty, A&nbsp;a&nbsp;B. Obsah a&nbsp;čísla podle specu pitche v2 (§5, §7, §9).</p>
+  </div>
+  <div class="ov-tl">
+    <div class="x" style="flex:12"><span class="t">0:00</span><b>1 · 1,9&nbsp;mld</b></div>
+    <div class="x" style="flex:32"><span class="t">0:12</span><b>2 · video s&nbsp;Marií</b></div>
+    <div style="flex:60"><span class="t">0:44</span><b>3 · co Iris umí · 4&nbsp;kliky</b></div>
+    <div style="flex:20"><span class="t">1:44</span><b>4 · Spořitelna</b></div>
+    <div class="x" style="flex:10"><span class="t">2:04</span><b>5 · 0&nbsp;Kč</b></div>
+    <div style="flex:11"><span class="t">2:14</span><b>6 · logo</b></div>
+    <div class="q" style="flex:14"><span class="t">Q&amp;A</span><b>7 · technika</b></div>
+  </div>
+  <div class="ov-ax"><span>0:00</span><span>0:30</span><span>1:00</span><span>1:30</span><span>2:00</span><span>2:25 · otázky</span></div>
+  <table class="ov-t">
+    <tr><th>#</th><th>Čas</th><th>Slide</th><th>K čemu je</th><th>Náčrty</th></tr>
+    <tr><td class="n">1</td><td class="tm">0:00–0:12</td><td class="nm">1,9 miliardy Kč</td><td class="pu">Velikost problému řečí poroty. Jedno ověřené číslo.</td><td class="tg"><span class="pt rec">1A</span><span class="pt">1B</span></td></tr>
+    <tr><td class="n">2</td><td class="tm">0:12–0:44</td><td class="nm">Video</td><td class="pu">Marie, e-mail s&nbsp;QR, ťuknutí. Iris platbu zastaví.</td><td class="tg"><span class="pt">2</span></td></tr>
+    <tr><td class="n">3</td><td class="tm">0:44–1:44</td><td class="nm">4 funkce + brýle</td><td class="pu">Co Iris umí. Čtyři kliky po ~15&nbsp;s.</td><td class="tg"><span class="pt rec">3A</span><span class="pt">3A kroky</span><span class="pt">3B</span></td></tr>
+    <tr><td class="n">4</td><td class="tm">1:44–2:04</td><td class="nm">Proč Spořitelna</td><td class="pu">Data má jen banka. Meta ani Google je nezkopírují.</td><td class="tg"><span class="pt rec">4A</span><span class="pt">4B</span></td></tr>
+    <tr><td class="n">5</td><td class="tm">2:04–2:14</td><td class="nm">0 Kč</td><td class="pu">Návrat k&nbsp;číslu: tolik dnes ztratila paní Marie.</td><td class="tg"><span class="pt">5</span></td></tr>
+    <tr><td class="n">6</td><td class="tm">2:14–2:25</td><td class="nm">Logo + brýle</td><td class="pu">Pozvánka: brýle máme tady, po pitchi si to vyzkoušejte.</td><td class="tg"><span class="pt">6A</span><span class="pt rec">6B</span></td></tr>
+    <tr><td class="n">7</td><td class="tm">otázky</td><td class="nm">Technika</td><td class="pu">Jen ověřené věci. Visí během otázek, nekomentuje se.</td><td class="tg"><span class="pt">7</span></td></tr>
+  </table>
+  <div class="ov-leg"><span><span class="pt rec">1A</span>doporučená varianta</span><span>Štítek „Náčrt · …“ a&nbsp;poznámky k&nbsp;pohybu v&nbsp;rozích jsou jen pro tým.</span></div>
+</section>
+
+<!-- ================= 1A ================= -->
+<section class="slide dk">
+  <div class="rings d"></div>
+  <span class="tagn">Náčrt · 1A</span>
+  <div class="n1">
+    <div class="num">1,9&nbsp;miliardy&nbsp;Kč</div>
+    <div class="lbar"></div>
+    <p class="ncap">Tolik vzali podvodníci klientům bank v&nbsp;Česku<br>za sedm měsíců letošního roku.</p>
+  </div>
+  <div class="src">ČBA, leden–červenec 2026</div>
+  <p class="note"><b>Pohyb:</b> z&nbsp;černé se rozsvítí číslo (400 ms), pak věta. Kruhy v&nbsp;rohu jen dýchají (klid, 4,8 s).<br>Stejné rozvržení se vrátí na slidu 5, jen se vymění číslo.</p>
+</section>
+
+<!-- ================= 1B ================= -->
+<section class="slide dk">
+  <div class="rings d"></div>
+  <span class="tagn">Náčrt · 1B</span>
+  <div class="n1b"><span class="big">1,9</span><span class="unit">miliardy&nbsp;Kč</span></div>
+  <div class="n1b-bar"></div>
+  <div class="src">ČBA, leden–červenec 2026</div>
+  <p class="note"><b>Jen číslo.</b> Větu „Tolik vzali podvodníci…“ říká jen Krab. Pohyb jako 1A.<br>Slide 5 by pak byl obří „0&nbsp;Kč“ ve stejném rozvržení.</p>
+</section>
+
+<!-- ================= 2 · video ================= -->
+<section class="slide dk">
+  <div class="vid">
+    <svg class="sc defocus" viewBox="0 0 1920 1080" aria-hidden="true">
+      <defs>
+        <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A88A6E"/><stop offset=".55" stop-color="#8B6B52"/><stop offset="1" stop-color="#6A4D3A"/></linearGradient>
+        <linearGradient id="wall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D9CBB4"/><stop offset=".6" stop-color="#EFE6D6"/><stop offset="1" stop-color="#FBF6EC"/></linearGradient>
+        <radialGradient id="sun" cx="1" cy="0" r="1"><stop offset="0" stop-color="#FFF6E2" stop-opacity=".75"/><stop offset=".5" stop-color="#FFF1D6" stop-opacity=".18"/><stop offset="1" stop-color="#FFF1D6" stop-opacity="0"/></radialGradient>
+        <radialGradient id="tea" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#9A6532"/><stop offset="1" stop-color="#5E3A1C"/></radialGradient>
+        <radialGradient id="cup" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#FBF8F3"/><stop offset="1" stop-color="#DCD3C7"/></radialGradient>
+      </defs>
+      <rect x="0" y="0" width="1920" height="1080" fill="url(#wood)"/>
+      <rect x="0" y="0" width="1920" height="176" fill="url(#wall)"/>
+      <rect x="1380" y="0" width="540" height="176" fill="#FFFBF2" opacity=".55"/>
+      <ellipse cx="250" cy="120" rx="170" ry="70" fill="#6F7D58" opacity=".55"/>
+      <ellipse cx="380" cy="150" rx="110" ry="40" fill="#5D6B48" opacity=".45"/>
+      <rect x="0" y="170" width="1920" height="14" fill="#5A4030" opacity=".35"/>
+      <g fill="none" stroke="#4E3626" stroke-opacity=".10" stroke-width="3">
+        <path d="M0 300 C500 280 1300 320 1920 290"/><path d="M0 430 C600 410 1200 455 1920 420"/>
+        <path d="M0 590 C520 560 1400 610 1920 575"/><path d="M0 770 C700 740 1250 800 1920 760"/>
+        <path d="M0 940 C600 915 1300 965 1920 930"/>
+      </g>
+      <rect x="0" y="0" width="1920" height="1080" fill="url(#sun)"/>
+      <!-- hrnek s čajem -->
+      <ellipse cx="300" cy="640" rx="150" ry="40" fill="#3E2A1E" opacity=".28"/>
+      <path d="M118 548 C70 540 64 610 128 612" fill="none" stroke="#E4DCD0" stroke-width="20" stroke-linecap="round"/>
+      <ellipse cx="270" cy="560" rx="150" ry="104" fill="url(#cup)"/>
+      <ellipse cx="270" cy="556" rx="124" ry="82" fill="url(#tea)"/>
+      <ellipse cx="236" cy="532" rx="40" ry="14" fill="#C89A63" opacity=".35"/>
+    </svg>
+    <div class="ph"><div class="ph-s">
+      <div class="ph-sb"><span>9:12</span><span>▪▪▪ ◔ ▮</span></div>
+      <div class="ph-nav">‹ Doručená pošta</div>
+      <div class="ph-from"><div class="ph-av">EP</div><div><b>Energie Praha</b><span>dnes 9:08</span></div></div>
+      <p class="ph-subj">Nedoplatek za elektřinu – uhraďte do zítřka</p>
+      <p class="ph-body">Dobrý den, evidujeme u&nbsp;vás nedoplatek. Uhraďte ho prosím do zítřka, jinak vám přerušíme dodávku. Zaplaťte QR kódem:</p>
+      <div class="ph-qr"><svg id="qr" viewBox="0 0 29 29" shape-rendering="crispEdges"></svg></div>
+      <p class="ph-qrl">QR Platba</p>
+    </div></div>
+    <svg class="sc" viewBox="0 0 1920 1080" style="z-index:3; filter:blur(2.2px)" aria-hidden="true">
+      <!-- ruce a rukávy svetru -->
+      <g id="hand">
+        <path d="M600 1080 C628 996 660 936 704 904 C770 896 846 908 904 930 C914 980 920 1030 926 1080 Z" fill="#CDB696"/>
+        <path d="M650 1080 C672 1010 700 962 734 936 M720 1080 C736 1020 758 978 786 952" stroke="#B59E7E" stroke-width="5" fill="none" opacity=".55"/>
+        <path d="M784 598 C752 600 722 622 714 660 C708 694 710 730 720 760 C706 800 694 850 684 896 C740 912 820 918 878 906 C866 878 846 856 820 842 C806 836 798 834 792 834 Z" fill="#D4A588"/>
+        <path d="M716 668 C728 676 744 678 760 674 M718 742 C732 750 748 752 764 748" stroke="#BD8E72" stroke-width="4" fill="none" opacity=".7"/>
+        <path d="M806 852 C826 818 850 784 878 752" stroke="#C99A7C" stroke-width="52" stroke-linecap="round" fill="none"/>
+        <path d="M808 848 C828 816 852 784 876 756" stroke="#DCB093" stroke-width="32" stroke-linecap="round" fill="none"/>
+        <ellipse cx="872" cy="760" rx="13" ry="17" transform="rotate(38 872 760)" fill="#EBCDB8"/>
+      </g>
+      <use href="#hand" transform="matrix(-1 0 0 1 1936 -14)"/>
+    </svg>
+    <div class="lv"></div>
+    <span class="ilu">Ilustrační video</span>
+    <div class="sub"><p><i>Iris:</i> Tomuto účtu jste nikdy neplatila a&nbsp;jiní klienti<br>ho nahlásili jako podvodný.</p></div>
+  </div>
+  <span class="tagn inv">Náčrt · 2</span>
+  <p class="note tl inv"><b>Snímek z&nbsp;0:17</b> (pohled z&nbsp;očí, efekt slabého zraku: rozmazaný střed, vinětace). Klik spustí video (34 s),
+    konec prolne do grafitové a&nbsp;sám přejde na slide 3. Titulky a&nbsp;štítek „Ilustrační video“ jsou natvrdo ve videu. E-mail od fiktivní „Energie Praha“, bez domény.</p>
+</section>
+
+<!-- ================= 3A ================= -->
+<section class="slide">
+  <div class="s3a" data-s3a="2"></div>
+  <span class="tagn">Náčrt · 3A</span>
+  <p class="note"><b>Stav po 2. kliku.</b> Klik = model brýlí se plynule otočí (camera-orbit) a&nbsp;rozsvítí se další řádek.<br>Kresba zastupuje 3D model (GLB, obecné brýle bez log). Limetkový bod ukazuje část, ke které se model otočí.</p>
+</section>
+
+<!-- ================= 3A · kroky ================= -->
+<section class="slide">
+  <span class="tagn">Náčrt · 3A · kroky</span>
+  <div class="k-h"><h2>3A po kliknutí: čtyři stavy</h2><p>Výchozí stav: vše šedé, model ve 3/4 pohledu.</p></div>
+  <div class="k-g">
+    <div class="k-c"><div class="k-l"><b>Klik 1</b><span>· Ověří příjemce · model: kamera zepředu</span></div><div class="thumb"><div class="s3a" data-s3a="1"></div></div></div>
+    <div class="k-c"><div class="k-l"><b>Klik 2</b><span>· Jméno nesedí · bok se stranou ťuknutí</span></div><div class="thumb"><div class="s3a" data-s3a="2"></div></div></div>
+    <div class="k-c"><div class="k-l"><b>Klik 3</b><span>· Falešná zpráva · nožička u&nbsp;ucha</span></div><div class="thumb"><div class="s3a" data-s3a="3"></div></div></div>
+    <div class="k-c"><div class="k-l"><b>Klik 4</b><span>· Otázky o&nbsp;penězích · hrdinský 3/4 pohled</span></div><div class="thumb"><div class="s3a" data-s3a="4"></div></div></div>
+  </div>
+  <p class="note"><b>Pravidlo:</b> řádek zůstane, jen když funkce na checkpointu 01:30 projde na brýlích. Jinak vypadne (3 kroky místo 4).</p>
+</section>
+
+<!-- ================= 3B ================= -->
+<section class="slide">
+  <img class="logo-tl" src="../design/iris/assets/iris-logo.svg" alt="Iris">
+  <span class="tagn">Náčrt · 3B</span>
+  <div class="s3b-h">
+    <h2>Bydlí v&nbsp;brýlích.<br>Stačí jedno ťuknutí.</h2>
+    <p class="fine"><svg viewBox="0 0 24 24"><use href="#i-fp"/></svg>Každou platbu podepíšete otiskem prstu.</p>
+  </div>
+  <div class="cards">
+    <div class="c3 done"><div class="cn"><i>01</i></div><b>Ověří příjemce</b><span>Účet z&nbsp;QR kódu nebo faktury porovná s&nbsp;historií plateb.</span>
+      <div class="shot" style="background-image:url('../design/iris/png/02-tok-platby/08-a2-zaplatit.png')"></div></div>
+    <div class="c3 on"><div class="cn"><i>02</i><em>Teď</em></div><b>Pozná, že jméno nesedí</b><span>Jméno na faktuře napíše kdokoli. Iris ho ověří u&nbsp;banky.</span>
+      <div class="shot" style="background-image:url('../design/iris/png/07-nove-stavy/02-jmeno-nesedi-zastaveno.png')"></div></div>
+    <div class="c3 fut"><div class="cn"><i>03</i></div><b>Odhalí falešnou zprávu</b><span>Přečte SMS nebo dopis a&nbsp;pozná podvodný odkaz.</span>
+      <div class="shot" style="background-image:url('../design/iris/png/07-nove-stavy/04-podezrela-zprava-jantar.png')"></div></div>
+    <div class="c3 fut"><div class="cn"><i>04</i></div><b>Odpoví na otázky o&nbsp;penězích</b><span>Čísla spočítá telefon. AI je nikdy neuvidí.</span>
+      <div class="shot" style="background-image:url('../design/iris/png/07-nove-stavy/08-odpoved-se-zdrojem.png')"></div></div>
+  </div>
+  <p class="note"><b>Stav po 2. kliku.</b> Klik = rozsvítí se další karta, hotové zůstanou, budoucí šedé. Obrazovky jsou PNG z&nbsp;docs/design/iris/png.</p>
+</section>
+
+<!-- ================= 4A ================= -->
+<section class="slide">
+  <div class="rings l"></div>
+  <span class="tagn">Náčrt · 4A</span>
+  <div class="s4a">
+    <p class="d">Meta má brýle.</p>
+    <p class="d">Google má telefon.</p>
+    <p class="m">Jen <span class="hl">Spořitelna</span> ví,<br>komu paní Marie platí.</p>
+  </div>
+  <p class="note"><b>Stav po 2. kliku (konec).</b> Přechod na slide = řádek 1, klik = další řádek, předchozí zešednou (200 ms). Kruhy stojí.<br>Oproti náhledu A: bez loga a&nbsp;patičky, limetka jako pruh pod slovem (ne blok), dva šedé řádky menší, víc vzduchu.</p>
+</section>
+
+<!-- ================= 4B ================= -->
+<section class="slide">
+  <div class="rings l"></div>
+  <span class="tagn">Náčrt · 4B</span>
+  <div class="s4b">
+    <div class="sj dimr">Meta</div><div class="pr dimr">má brýle.</div>
+    <div class="sj dimr">Google</div><div class="pr dimr">má telefon.</div>
+    <div class="sj sp">Jen Spořitelna</div><div class="pr sp">ví, komu paní<br>Marie platí.</div>
+  </div>
+  <p class="note"><b>Osa sloves: má – má – ví.</b> Kdo vlevo od osy, co má / ví vpravo. Osa je ve středu slidu. Stejný build řádek po řádku.<br>Limetka je jen na ose u&nbsp;posledního řádku: tam se „má“ mění na „ví“. Slovo Spořitelna bez zvýraznění.</p>
+</section>
+
+<!-- ================= 5 ================= -->
+<section class="slide dk">
+  <div class="rings d open"></div>
+  <span class="tagn">Náčrt · 5</span>
+  <div class="n1 n5">
+    <div class="num">0&nbsp;Kč</div>
+    <div class="lbar"></div>
+    <p class="ncap">Tolik dnes ztratila paní Marie.</p>
+  </div>
+  <p class="note"><b>Stejné rozvržení jako 1A</b>, jen se vymění číslo. Při přechodu se clona otevře: kruhy se rozestoupí, záře se rozsvítí<br>a&nbsp;od rohu odejde jedna limetková vlna (700 ms, na snímku v&nbsp;půlce cesty). Na „Díky Iris“ klik na slide 6.</p>
+</section>
+
+<!-- ================= 6A ================= -->
+<section class="slide">
+  <div class="rings l"></div>
+  <span class="tagn">Náčrt · 6A</span>
+  <img class="s6a-logo" src="../design/iris/assets/iris-logo-cs.svg" alt="Iris by Česká spořitelna">
+  <div class="s6a-gl"><svg viewBox="100 70 800 440"><use href="#gl"/></svg></div>
+  <p class="s6a-t">Brýle máme tady. <span>Po pitchi si to vyzkoušejte.</span></p>
+  <p class="note"><b>Světlý konec, vše na ose.</b> Brýle: tady kresba, na slidu fotka našich brýlí bez log (nebo stejný 3D model jako na slidu 3).</p>
+</section>
+
+<!-- ================= 6B ================= -->
+<section class="slide dk">
+  <div class="rings d"></div>
+  <span class="tagn">Náčrt · 6B</span>
+  <div class="s6b-t"><p>Brýle máme tady.</p><p>Po pitchi si to vyzkoušejte.</p></div>
+  <div class="s6b-gl"><svg viewBox="100 70 800 440"><use href="#gl"/></svg></div>
+  <img class="s6b-logo" src="../design/iris/assets/iris-logo-cs-inverse.svg" alt="Iris by Česká spořitelna">
+  <p class="note"><b>Tmavý konec, navazuje na 0&nbsp;Kč.</b> Kruhy z&nbsp;rohu dýchají dál, i během otázek.<br>Brýle: tady kresba, na slidu fotka našich brýlí bez log (nebo 3D model ze slidu 3).</p>
+</section>
+
+<!-- ================= 7 ================= -->
+<section class="slide">
+  <div class="rings l"></div>
+  <img class="logo-tl" src="../design/iris/assets/iris-logo.svg" alt="Iris">
+  <span class="tagn">Náčrt · 7</span>
+  <div class="s7-h"><p class="k">Technika</p><h2>Postavené na skutečném hardwaru.</h2></div>
+  <div class="s7-g">
+    <div class="s7-c"><h3>Brýle a&nbsp;telefon</h3><ul>
+      <li>Ray-Ban Meta + Google Pixel 10<small>Android 16</small></li>
+      <li>Meta Wearables Device Access Toolkit 1.1.0<small>fotka z&nbsp;brýlí, ťuknutí jako spouštěč</small></li>
+    </ul></div>
+    <div class="s7-c"><h3>V&nbsp;telefonu</h3><ul>
+      <li>QR kód a&nbsp;text faktury offline<small>ML Kit, bez internetu</small></li>
+      <li>Čeština: hlas i&nbsp;rozpoznávání řeči<small>rozpoznávání přes službu Androidu, online</small></li>
+      <li>Otisk prstu<small>BIOMETRIC_STRONG</small></li>
+    </ul></div>
+    <div class="s7-c"><h3>Banka a&nbsp;AI</h3><ul>
+      <li>Sandbox API České spořitelny<small>přihlášení OAuth, účty, bankomaty, transparentní účty, kurzy</small></li>
+      <li>AI jen pochopí otázku<small>dostane jen text otázky, nikdy data účtu</small></li>
+    </ul></div>
+  </div>
+  <div class="s7-m">
+    <div><span>Automatických testů</span><p class="v">—<em class="todo">doplnit v&nbsp;den pitche</em></p></div>
+    <div><span>Od ťuknutí k&nbsp;prvnímu slovu</span><p class="v">— s<em class="todo">doplnit v&nbsp;den pitche</em></p></div>
+    <div><span>Zkoušek na brýlích, úspěšnost</span><p class="v">— %<em class="todo">doplnit v&nbsp;den pitche</em></p></div>
+  </div>
+  <p class="note"><b>Visí během otázek, nekomentuje se.</b> Čísla z&nbsp;aplikace: Pro vývojáře → Statistika zkoušek.<br>Záměrně chybí platby přes API ČS (neověřené).</p>
+</section>
+
+<script>
+/* 3A: jeden šablonový slide, stav = počet kliků (0–4) */
+const ROWS = [
+  ['i-shield', 'Ověří příjemce', 'Účet z QR kódu nebo faktury porovná s historií plateb.'],
+  ['i-person', 'Pozná, že jméno nesedí', 'Jméno na faktuře napíše kdokoli. Iris ho ověří u banky.'],
+  ['i-link', 'Odhalí falešnou zprávu', 'Přečte SMS nebo dopis a pozná podvodný odkaz.'],
+  ['i-ask', 'Odpoví na otázky o penězích', 'Čísla spočítá telefon. AI je nikdy neuvidí.'],
+];
+/* limetkový bod = část brýlí, ke které se model otočí: kamera, plocha pro ťuknutí, reproduktor u ucha, nic (hrdinský pohled) */
+const PINS = [null, [168, 272], [850, 220], [813, 118], null];
+function s3a(step) {
+  const pin = PINS[step] ? `<circle cx="${PINS[step][0]}" cy="${PINS[step][1]}" r="30" fill="#C6FF1A" opacity=".30"/><circle cx="${PINS[step][0]}" cy="${PINS[step][1]}" r="15" fill="#C6FF1A" stroke="#0F1113" stroke-width="3"/>` : '';
+  const rows = ROWS.map(([ic, b, s], i) => {
+    const st = i + 1 < step ? 'done' : i + 1 === step ? 'on' : 'fut';
+    return `<div class="row ${st}"><div class="ico"><svg viewBox="0 0 24 24"><use href="#${ic}"/></svg></div><div><b>${b}</b><span>${s}</span></div></div>`;
+  }).join('');
+  return `<img class="logo-tl" src="../design/iris/assets/iris-logo.svg" alt="Iris">
+    <div class="gl"><svg viewBox="100 70 800 440"><use href="#gl"/>${pin}</svg></div>
+    <div class="rows">${rows}<p class="fine"><svg viewBox="0 0 24 24"><use href="#i-fp"/></svg>Každou platbu podepíšete otiskem prstu.</p></div>`;
+}
+document.querySelectorAll('[data-s3a]').forEach(el => { el.innerHTML = s3a(+el.dataset.s3a); });
+
+/* Náhodný (nefunkční) QR vzor 29×29 – jen kresba, nic nekóduje */
+(function () {
+  let s = 20261127; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  const n = 29, on = [];
+  const finder = (x, y) => { for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) {
+    const ring = i === 0 || i === 6 || j === 0 || j === 6, core = i >= 2 && i <= 4 && j >= 2 && j <= 4;
+    if (ring || core) on.push([x + i, y + j]); } };
+  const inF = (x, y) => (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9);
+  finder(0, 0); finder(n - 7, 0); finder(0, n - 7);
+  for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) if (!inF(x, y) && rnd() < .5) on.push([x, y]);
+  document.getElementById('qr').innerHTML = `<path fill="#111" d="${on.map(([x, y]) => `M${x} ${y}h1v1h-1z`).join('')}"/>`;
+})();
+</script>
+</body></html>
