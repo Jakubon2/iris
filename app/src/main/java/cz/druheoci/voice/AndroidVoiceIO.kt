@@ -278,8 +278,13 @@ class AndroidVoiceIO(private val context: Context) : VoiceIO {
     output.play(pcm)
   }
 
-  override suspend fun speak(text: String, slow: Boolean) {
-    val clips = recorded?.let { r -> runCatching { r.clipsFor(text) }.getOrNull() }
+  override suspend fun speak(text: String, slow: Boolean) = speak(text, slow, cloudOk = true)
+
+  /** Text z fotky: nahrávka nebo místní TTS, nikdy ElevenLabs (audit #34). */
+  override suspend fun speakPrivate(text: String, slow: Boolean) = speak(text, slow, cloudOk = false)
+
+  private suspend fun speak(text: String, slow: Boolean, cloudOk: Boolean) {
+    val clips = recorded?.let { r -> runCatching { r.clipsFor(text, cloudOk) }.getOrNull() }
     ensureRoute()
     (warmUntil - System.currentTimeMillis()).takeIf { it > 0 }?.let { delay(it) }
     var rest = text

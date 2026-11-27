@@ -131,6 +131,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
               voiceOnlyLimitKc = settingsPrefs.getInt("voiceOnlyLimitKc", 0),
               morningBriefing = settingsPrefs.getBoolean("morningBriefing", true),
               cloudVoice = settingsPrefs.getBoolean("cloudVoice", true),
+              // „Připravit demo“ musí přežít restart procesu (audit #2): bez uložení se po pádu nebo uvolnění
+              // paměti vrátí neověřené Payments API ČS a zmizí titulky na projektoru.
+              demoMode = settingsPrefs.getBoolean("demoMode", false),
+              payViaCsas = settingsPrefs.getBoolean("payViaCsas", true),
           ))
   val settings: StateFlow<Settings> = _settings.asStateFlow()
 
@@ -412,6 +416,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         .putInt("voiceOnlyLimitKc", new.voiceOnlyLimitKc)
         .putBoolean("morningBriefing", new.morningBriefing)
         .putBoolean("cloudVoice", new.cloudVoice)
+        .putBoolean("demoMode", new.demoMode)
+        .putBoolean("payViaCsas", new.payViaCsas)
         .apply()
     Log.i(TAG, "Zdroj fotky: ${new.camera.label}")
     if (!rebuild) return
@@ -1132,4 +1138,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 /** Pomalá řeč z nastavení přístupnosti: všechny věty se čtou pomaleji (jako varování). */
 private class SlowableVoice(private val inner: VoiceIO, private val slow: () -> Boolean) : VoiceIO by inner {
   override suspend fun speak(text: String, slow: Boolean) = inner.speak(text, slow || this.slow())
+
+  override suspend fun speakPrivate(text: String, slow: Boolean) = inner.speakPrivate(text, slow || this.slow())
 }

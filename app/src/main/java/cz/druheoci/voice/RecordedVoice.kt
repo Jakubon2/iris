@@ -32,7 +32,8 @@ import org.json.JSONObject
  *    co nestihne, doběhne na pozadí do cache.
  * Když některá věta chybí, vrátí null a mluví místní TTS (celý text jedním hlasem, ne napůl).
  *
- * Do ElevenLabs jde jen text věty, nikdy data přihlášeného účtu (CloudVoicePolicy pouští jen demo účet).
+ * Do ElevenLabs jde jen text věty, nikdy data přihlášeného účtu (CloudVoicePolicy pouští jen demo účet)
+ * a nikdy text přečtený z fotky (VoiceIO.speakPrivate → clipsFor(cloudOk = false)).
  */
 class RecordedVoice(
     private val context: Context,
@@ -66,13 +67,16 @@ class RecordedVoice(
   /**
    * Klipy pro celý text, nebo null (pak místní TTS). Nejdřív celý text jako jedna nahrávka, pak po větách;
    * chybějící věty se souběžně stáhnou z ElevenLabs (jen když je to povolené) s celkovým limitem [ONLINE_TIMEOUT_MS].
+   * [cloudOk] = false: soukromý text z fotky (dopis, SMS, cedule) – jen nahrávka nebo cache, nikdy síť ani zápis
+   * do cache; chybí-li věta, mluví hned místní TTS (bez 3 s čekání).
    */
-  suspend fun clipsFor(text: String): List<Clip>? {
+  suspend fun clipsFor(text: String, cloudOk: Boolean = true): List<Clip>? {
     index.fileFor(text)?.let { return listOf(Clip.Asset("voice/$it")) }
     val sentences = VoiceText.sentences(text)
     if (sentences.isEmpty()) return null
     val known = sentences.map { local(it) }
     if (known.all { it != null }) return known.filterNotNull()
+    if (!cloudOk) return null
     if (!cloudAllowed() || apiKey.isBlank() || voiceId.isBlank()) {
       Log.i(TAG, "hlas: ${sentences.size - known.count { it != null }} vět bez nahrávky – mluví místní hlas")
       return null

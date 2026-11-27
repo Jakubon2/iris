@@ -17,6 +17,9 @@ data class ConfirmPolicy(val voiceOnlyLimitMinor: Long = 0) {
         risk.level == RiskLevel.KNOWN &&
         risk.lastPaid != null &&
         request.source == PaymentSource.QR &&
+        // Limit je v korunách: cizí měna vždy otisk. Jméno z QR musí sedět (nesedí / registr nedostupný = otisk).
+        request.currency == "CZK" &&
+        (risk.nameCheck == null || risk.nameCheck.result == NameMatch.MATCH || risk.nameCheck.result == NameMatch.CLOSE_MATCH) &&
         amount <= voiceOnlyLimitMinor
   }
 }

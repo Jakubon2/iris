@@ -90,9 +90,12 @@ class VoicePhrasesExport {
 
     for (s in DemoData.Scenario.entries) {
       val req = DemoData.request(s, today)
-      texts += phrases.details(req)
-      texts += phrases.beforeBiometric(req)
-      texts += phrases.pullOutPhone(req)
+      val risk =
+          Guardian(FakePaymentHistory(today), FakeReportedAccounts(), { today }, FakeVerifiedAccounts(), FakePayeeRegistry())
+              .assess(req)
+      texts += phrases.details(req, risk)
+      texts += phrases.beforeBiometric(req, risk)
+      texts += phrases.pullOutPhone(req, risk)
       texts += phrases.nameMismatchWarning(req)
       val answers =
           listOf(

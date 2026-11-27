@@ -170,6 +170,12 @@ interface VoiceIO {
   /** Vrátí se až po dořečení. slow = varování (pomalejší tempo). */
   suspend fun speak(text: String, slow: Boolean = false)
 
+  /**
+   * Soukromý text (přečtený z fotky: dopis, SMS, cedule, jméno z QR): nikdy do online hlasu (ElevenLabs)
+   * ani do jeho cache – jen hotová nahrávka, jinak místní TTS. Výchozí = [speak] (hlasy bez cloudu).
+   */
+  suspend fun speakPrivate(text: String, slow: Boolean = false) = speak(text, slow)
+
   suspend fun listen(timeoutMs: Long = 6_000): Heard
 
   /** Okamžitě přeruší řeč i naslouchání (ťuknutí během řeči). */

@@ -469,8 +469,21 @@ class PaymentFlow(
           }
         }
         val letter = if (qr.request.source == PaymentSource.INVOICE_TEXT) photo?.let { letterOf(it) } else null
-        letter?.let { say(LetterSummarizer.describe(it, today)) }
-        proceedWithPayment(qr.request, t0, invoiceAnnounced = letter != null)
+        letter?.let { say(LetterSummarizer.describe(it, today), private = true) }
+        // Skutečný QR na podvodném dopisu / SMS („převeďte úspory na bezpečný účet“): text kolem QR projde
+        // LinkGuardem souběžně se Strážcem (audit #18). Scéna A nečeká déle než [QR_TEXT_CHECK_MS].
+        val scamCheck =
+            if (qr.request.source == PaymentSource.QR && textReader != null && photo != null) {
+              val p = photo
+              async {
+                val tt = clock()
+                runCatching { textReader.text(p) }.getOrNull()?.takeIf { it.isNotBlank() }
+                    ?.let { runCatching { LinkGuard.check(it, scamScorer) }.getOrNull() }
+                    .also { record("text u QR", clock() - tt) }
+              }
+            } else null
+        proceedWithPayment(qr.request, t0, invoiceAnnounced = letter != null, scamCheck = scamCheck)
+        scamCheck?.cancel() // fail() před kontrolou (např. bez částky)
         return@coroutineScope
       }
 
@@ -509,7 +522,7 @@ class PaymentFlow(
         val summary = LetterSummarizer.describe(l, today)
         _state.value = FlowState.Spoken("Dopis", summary)
         voice.tone(Tone.GOT_IT)
-        say(summary)
+        say(summary, private = true)
         return@coroutineScope
       }
       if (terminal != null) return@coroutineScope speakTerminal(terminal, t0)
@@ -518,7 +531,7 @@ class PaymentFlow(
         val sentence = PriceTag.sentence(price, rate)
         _state.value = FlowState.Spoken("Cena v korunách", sentence)
         voice.tone(Tone.GOT_IT)
-        say(sentence)
+        say(sentence, private = true)
         return@coroutineScope
       }
       if (photo == null && heard == null) return@coroutineScope fail(phrases.noPhoto)
@@ -528,7 +541,7 @@ class PaymentFlow(
           val sentence = phrases.readAloud(r.text, r.truncated)
           _state.value = FlowState.Spoken("Přečteno", sentence)
           voice.tone(Tone.GOT_IT)
-          say(sentence)
+          say(sentence, private = true)
           return@coroutineScope
         }
       }
@@ -567,7 +580,13 @@ class PaymentFlow(
       runCatching { textReader?.text(photo) }.getOrNull()?.let { LetterSummarizer.parse(it) }
 
   /** Společná část platby: Strážce → otázka → potvrzení → banka. */
-  private suspend fun proceedWithPayment(request: PaymentRequest, t0: Long, invoiceAnnounced: Boolean = false) {
+  private suspend fun proceedWithPayment(
+      request: PaymentRequest,
+      t0: Long,
+      invoiceAnnounced: Boolean = false,
+      /** LinkGuard nad textem kolem QR (běží souběžně); podezřelý text = varování místo „Zaplatit?“. */
+      scamCheck: Deferred<TextVerdict?>? = null,
+  ) {
     voice.tone(Tone.GOT_IT)
     if (request.amountMinor == null || request.amountMinor <= 0) return fail(phrases.noAmount)
 
@@ -592,6 +611,13 @@ class PaymentFlow(
     if (risk.level == RiskLevel.REPORTED) return warnAndOfferCall(request)
     // Kontrakt v2: nesedící jméno se v demu chová jako nahlášený účet – nikdy nenabídne platbu.
     if (risk.level == RiskLevel.NAME_MISMATCH) return warnAndOfferCall(request, phrases.nameMismatchWarning(request))
+    // Text kolem QR: jen silné důvody (bezpečný účet, podvržená doména, ML ≥ 0,8), ať účet O2 s www.o2.cz projde.
+    val textVerdict = scamCheck?.let { withTimeoutOrNull(QR_TEXT_CHECK_MS) { it.await() } }
+    scamCheck?.cancel() // nestihlo = OCR už nezdržuje otázku ani nezatěžuje telefon
+    if (textVerdict != null && isStrongScam(textVerdict)) {
+      record("ťuknutí → varování SMS", clock() - t0)
+      return warnScamText(textVerdict)
+    }
     if (risk.level == RiskLevel.UNUSUAL_AMOUNT || risk.level == RiskLevel.DUPLICATE || phrases.isKnownNameMismatch(risk))
         voice.tone(Tone.WARNING)
     if (request.source == PaymentSource.INVOICE_TEXT && !invoiceAnnounced) say(phrases.invoiceFromText)
@@ -608,7 +634,8 @@ class PaymentFlow(
       say(phrases.voiceConfirmed)
     } else {
       _state.value = FlowState.AwaitingBiometric(request)
-      say(if (phoneAway()) phrases.pullOutPhone(request) else phrases.beforeBiometric(request))
+      val sign = if (phoneAway()) phrases.pullOutPhone(request, risk) else phrases.beforeBiometric(request, risk)
+      say(sign, private = fromQr(sign, request))
       val ta = clock()
       val authorized = authorizer.authorize(request)
       record("otisk", clock() - ta)
@@ -704,17 +731,24 @@ class PaymentFlow(
   /**
    * Po varování: „Chcete zavolat Lence?“. Stačí „ano“, ale i „zavolej Lence“, „zavolat“, „Lence“ (dřív jen „ano“ –
    * „zavolat Lence“ skončilo jako nejasné a nic se nestalo). Nejasná odpověď = jednou se zeptat znovu.
-   * true = volá se.
+   * true = vyřízeno (volá se, nebo Iris poradila zavolat bance sami) – pak už žádná závěrečná věta.
    */
   private suspend fun offerCall(contact: String): Boolean {
     var heard = listenOrButton()
     heard.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
-    if (!CallIntent.wants(heard, contact) && heard.intent == VoiceIntent.UNCLEAR && !heard.text.isNullOrBlank()) {
+    var decision = CallIntent.decide(heard, contact)
+    if (decision == CallIntent.Decision.NONE && heard.intent == VoiceIntent.UNCLEAR && !heard.text.isNullOrBlank()) {
       say(phrases.callRetry(contact))
       heard = listenOrButton()
       heard.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
+      decision = CallIntent.decide(heard, contact)
     }
-    if (!CallIntent.wants(heard, contact)) return false
+    // „Zavolej bance“: Iris bance nevolá a nevolá ani blízké osobě – poradí číslo z karty (audit #17).
+    if (decision == CallIntent.Decision.BANK) {
+      say(phrases.callBankYourself)
+      return true
+    }
+    if (decision != CallIntent.Decision.CALL) return false
     _state.value = FlowState.CallingContact(contact)
     say(phrases.calling(contact))
     actions?.callTrustedContact()
@@ -730,7 +764,7 @@ class PaymentFlow(
     repeat(MAX_TURNS) {
       val buttonsOnly = unclear >= 2
       _state.value = FlowState.Asking(request, risk, buttonsOnly)
-      say(prompt, warning = warning)
+      say(prompt, warning = warning, private = fromQr(prompt, request))
       val tl = clock()
       val heard = if (buttonsOnly) Heard(buttonAnswers.receive()) else listenOrButton()
       record("odpověď uživatele", clock() - tl)
@@ -739,7 +773,7 @@ class PaymentFlow(
         VoiceIntent.YES -> return true
         VoiceIntent.NO, VoiceIntent.CANCEL -> return false
         VoiceIntent.REPEAT -> prompt = question
-        VoiceIntent.DETAILS -> prompt = phrases.details(request) + " " + question
+        VoiceIntent.DETAILS -> prompt = phrases.details(request, risk) + " " + question
         VoiceIntent.UNCLEAR, VoiceIntent.TIMEOUT, VoiceIntent.BALANCE, VoiceIntent.SPENDING, VoiceIntent.ATM -> {
           unclear++
           prompt = if (unclear >= 2) phrases.useButtons else phrases.onlyYesNo
@@ -763,10 +797,20 @@ class PaymentFlow(
     heard
   }
 
-  private suspend fun say(text: String, slow: Boolean = false, warning: Boolean = false) {
+  /** private = text z fotky (dopis, SMS, cedule, jméno/zpráva z QR): nikdy do online hlasu (audit #34). */
+  private suspend fun say(text: String, slow: Boolean = false, warning: Boolean = false, private: Boolean = false) {
     addCaption(CaptionLine(Speaker.APP, text, warning))
-    voice.speak(text, slow)
+    if (private) voice.speakPrivate(text, slow) else voice.speak(text, slow)
   }
+
+  /** Věta obsahuje jméno nebo zprávu přečtenou z QR / faktury. */
+  private fun fromQr(text: String, request: PaymentRequest): Boolean =
+      listOfNotNull(request.recipientName, request.message).any { it.isNotBlank() && it in text }
+
+  /** U skutečného QR stačí k varování jen silný důvod – běžná faktura s odkazem na web dodavatele projde. */
+  private fun isStrongScam(v: TextVerdict): Boolean =
+      v.suspicious &&
+          (ScamReason.SAFE_ACCOUNT in v.reasons || ScamReason.LOOKALIKE_DOMAIN in v.reasons || v.score >= QR_TEXT_ML_MIN)
 
   private suspend fun fail(message: String) {
     voice.tone(Tone.ERROR)
@@ -796,5 +840,9 @@ class PaymentFlow(
     const val DOCUMENT_MIN_CHARS = 40
     /** Kontrola zůstatku v bance nesmí zdržet otázku ani varování. */
     const val FUNDS_TIMEOUT_MS = 700L
+    /** Kolik nejvýš čekat na OCR + LinkGuard textu kolem skutečného QR (běží souběžně se Strážcem). */
+    const val QR_TEXT_CHECK_MS = 900L
+    /** ML skóre, od kterého text kolem QR sám o sobě zastaví platbu. */
+    const val QR_TEXT_ML_MIN = 0.8
   }
 }

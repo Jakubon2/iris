@@ -61,6 +61,9 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
 
   fun callRetry(contactDative: String) = "Mám zavolat $contactDative? Řekněte ano, nebo ne."
 
+  /** „Zavolej bance“ po varování: Iris bance nevolá (číslo z hovoru nebo zprávy může být podvodné). */
+  val callBankYourself = "Zavolejte bance sami, na číslo ze zadní strany karty."
+
   val noLocation = "Nevím, kde jste. Povolte prosím polohu."
   val noAtm = "V okolí jsem žádný bankomat nenašla."
 
@@ -116,7 +119,10 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
     }
     return when (risk.level) {
         RiskLevel.KNOWN -> {
-          val who = req.recipientName?.let { "pro $it" } ?: "na účet, který ${ending(req)}"
+          // Jméno z QR, které nesedí s majitelem účtu, se nikdy neřekne jako příjemce (audit #7).
+          val who =
+              req.recipientName?.takeIf { risk.nameCheck?.result != NameMatch.NO_MATCH }?.let { "pro $it" }
+                  ?: "na účet, který ${ending(req)}"
           val history =
               when {
                 risk.paidMonthly -> "Tomuto účtu platíte každý měsíc."
@@ -244,19 +250,44 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
   fun readAloud(text: String, truncated: Boolean): String =
       "$readAloudIntro $text" + if (truncated) " $readAloudMore" else ""
 
-  fun details(req: PaymentRequest): String = buildString {
+  /**
+   * „Podrobnosti“: věta o jménu podle ověření (audit #8) – nesmí odporovat „Jméno odpovídá účtu“ z otázky.
+   * risk = null → jméno neověřené (dřívější věta).
+   */
+  fun details(req: PaymentRequest, risk: RiskAssessment? = null): String = buildString {
     append("Účet ${ending(req)}.")
-    req.recipientName?.let { append(" Na QR kódu je uvedeno jméno $it, banka ho ale neověřuje.") }
+    val v = risk?.verified
+    val nc = risk?.nameCheck
+    when {
+      v != null -> append(" Účet je vedený na jméno ${v.name.trimEnd('.', ' ')}, ověřila to banka.")
+      req.recipientName == null -> {}
+      nc?.result == NameMatch.MATCH -> append(" Na QR kódu je uvedeno jméno ${req.recipientName}. Jméno odpovídá majiteli účtu.")
+      nc?.result == NameMatch.CLOSE_MATCH && nc.registeredName != null ->
+          append(" Účet je vedený na jméno ${nc.registeredName.trimEnd('.', ' ')}.")
+      nc?.result == NameMatch.NO_MATCH -> append(" Jméno na QR kódu nesedí s majitelem účtu.")
+      else -> append(" Na QR kódu je uvedeno jméno ${req.recipientName}, banka ho ale neověřuje.")
+    }
     req.variableSymbol?.let { append(" Variabilní symbol ${Czech.digits(it)}.") }
     req.message?.let { append(" Zpráva: $it.") }
-    req.dueDate?.let { append(" Splatnost ${it.dayOfMonth}. ${it.monthValue}.") }
+    req.dueDate?.let { append(" Splatnost ${CzechDates.spoken(it, today())}.") }
   }
 
   /** Těsně před otiskem znovu nahlas komu a kolik (Marie displej nepřečte; podpis = to, co slyšela). */
-  fun beforeBiometric(req: PaymentRequest) = "${signing(req)} $biometric"
+  fun beforeBiometric(req: PaymentRequest, risk: RiskAssessment? = null) = "${signing(req, risk)} $biometric"
 
-  fun pullOutPhone(req: PaymentRequest) = "${signing(req)} Vytáhněte telefon a přiložte prst."
+  fun pullOutPhone(req: PaymentRequest, risk: RiskAssessment? = null) = "${signing(req, risk)} Vytáhněte telefon a přiložte prst."
 
-  private fun signing(req: PaymentRequest) =
-      "Podepisujete ${amount(req)}" + (req.recipientName?.let { " pro ${it.trimEnd('.', ' ')}." } ?: ".")
+  /**
+   * Jméno, které smí zaznít jako příjemce (audit #7): ověřený transparentní účet, nebo jméno z QR, které
+   * registr potvrdil (MATCH / CLOSE_MATCH). Jinak null – neověřené jméno z QR se jako fakt neříká.
+   */
+  fun confirmedName(req: PaymentRequest, risk: RiskAssessment?): String? =
+      risk?.verified?.name
+          ?: req.recipientName?.takeIf {
+            risk?.nameCheck?.result == NameMatch.MATCH || risk?.nameCheck?.result == NameMatch.CLOSE_MATCH
+          }
+
+  private fun signing(req: PaymentRequest, risk: RiskAssessment?) =
+      "Podepisujete ${amount(req)}" +
+          (confirmedName(req, risk)?.let { " pro ${it.trimEnd('.', ' ')}." } ?: " na účet, který ${ending(req)}.")
 }
