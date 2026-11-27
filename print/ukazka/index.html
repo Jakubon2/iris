@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Iris – dopisy pro živou ukázku</title>
+<!--
+  Tištěné podklady pro živou ukázku: 4 dopisy, které vypadají jako skutečná pošta (okénková obálka, značky pro
+  skládání, razítka, podpis), a tahák pro tým.
+    1 Výzva k úhradě parkovného  PARKING_SCAM  ŠPATNÝ  nahlášený účet → Strážce varuje
+    2 Upomínka Energie Plus      FAKE_ENERGY   ŠPATNÝ  jméno nesedí (kontrakt v2, build z main) → varuje
+    3 Vyúčtování služeb          O2            DOBRÝ   známý příjemce → „Zaplatit?“
+    4 Faktura instalatéra        HANDYMAN      DOBRÝ   nový příjemce → „Zaplatit?“
+  Podvodné dopisy tlačí jako skutečné podvody (lhůta, hrozba, změna účtu, jen QR), ale nekřičí.
+  Dobré dopisy jsou klidné: text kolem QR prochází LinkGuardem (ML skóre pod prahem), jinak by scéna A varovala.
+  Firmy, adresy a IČO jsou smyšlené (IČO úmyslně s chybným kontrolním součtem, nepatří nikomu). Žádné logo ani
+  barvy skutečné společnosti. QR = print/ukazka/qr/*.png (kopie print/qr z main, SPAYD = DemoData).
+  Render: NODE_PATH=<node_modules s playwright> node print/ukazka/render.js  → ukazka.pdf + shots/
+-->
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #d6d9dc; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 210mm; height: 297mm; margin: 8mm auto; background: #fff; position: relative; overflow: hidden; color: #1b1b1b;
+    font: 9.6pt/1.42 Arial, "Helvetica Neue", Helvetica, sans-serif; break-after: page; page-break-after: always; }
+  .page:last-child { break-after: auto; page-break-after: auto; }
+  @media print { html, body { background: #fff; } .page { margin: 0; } }
+  p { margin: 0 0 2.4mm; }
+  b, strong { font-weight: 700; }
+
+  /* Skutečná pošta: značky pro skládání a děrování, okénková obálka (DL vlevo), drobný tisk dole */
+  .fold { position: absolute; left: 0; width: 5mm; border-top: .25mm solid #8d9196; }
+  .fold.a { top: 99mm; } .fold.b { top: 210mm; } .fold.h { top: 148.5mm; width: 7mm; }
+  .omr { position: absolute; left: 6mm; top: 30mm; width: 3.2mm; }
+  .omr i { display: block; height: .55mm; background: #222; margin-bottom: 1.45mm; }
+  .omr i.s { width: 60%; }
+  .win { position: absolute; left: 20mm; top: 45mm; width: 88mm; height: 44mm; }
+  .win .ret { font-size: 6.3pt; color: #4b4f54; border-bottom: .2mm solid #8d9196; padding-bottom: .8mm; margin-bottom: 3.6mm; white-space: nowrap; }
+  .win .addr { font-size: 11pt; line-height: 1.38; }
+  .frank { position: absolute; right: 0; top: 7mm; width: 24mm; border: .3mm solid #333; font-size: 5.6pt; line-height: 1.25; text-align: center; padding: 1.2mm .8mm; letter-spacing: .02em; }
+  .frank b { display: block; font-size: 6.4pt; letter-spacing: .04em; }
+  .ref { position: absolute; left: 122mm; top: 47mm; width: 70mm; font-size: 8.4pt; line-height: 1.5; }
+  .ref .k { color: #5b6066; display: inline-block; width: 31mm; }
+  .demo { position: absolute; left: 0; right: 0; bottom: 3.4mm; text-align: center; font: 600 6.2pt/1 Arial, sans-serif; letter-spacing: .14em;
+    color: #8f949a; text-transform: uppercase; }
+  .legal { position: absolute; left: 20mm; right: 18mm; bottom: 8.5mm; font-size: 6.4pt; line-height: 1.4; color: #5b6066; border-top: .2mm solid #b9bdc2; padding-top: 1.5mm; }
+  .body { position: absolute; left: 20mm; right: 18mm; }
+  .barcode { display: block; height: 9mm; width: 52mm; margin-top: 2mm; }
+  .bc-t { font: 6.4pt/1 "Courier New", monospace; letter-spacing: .18em; margin-top: .6mm; }
+
+  /* Razítka a ruka */
+  .ink { mix-blend-mode: multiply; filter: url(#ink); }
+  .stamp { position: absolute; color: #c8151f; opacity: .86; mix-blend-mode: multiply; filter: url(#ink); white-space: nowrap; pointer-events: none; }
+  .stamp.box { border: .9mm solid currentColor; outline: .35mm solid currentColor; outline-offset: .8mm; padding: 1.4mm 3.4mm 1.1mm;
+    font: 900 19pt/1 "Arial Black", Arial, sans-serif; letter-spacing: .07em; text-transform: uppercase; }
+  .stamp.box small { display: block; font: 700 6.6pt/1.15 Arial, sans-serif; letter-spacing: .12em; margin-top: .8mm; text-align: center; }
+  .stamp.blue { color: #23399a; opacity: .8; }
+  .hand { font-family: "Bradley Hand", "Noteworthy", "Marker Felt", cursive; color: #1d3591; font-weight: 700; }
+  .hand.red { color: #c8151f; }
+  .hl { background: rgba(255, 228, 0, .62); mix-blend-mode: multiply; padding: 0 .6mm; margin: 0 -.6mm; border-radius: .6mm .3mm .8mm .4mm;
+    box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  svg.sig { position: absolute; overflow: visible; }
+  svg.sig path { fill: none; stroke: #1d3591; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Platební ústřižek s QR 10 cm (čtení brýlemi z 30–50 cm; kartičky pro porotu mají 8 cm) */
+  .slip { position: absolute; left: 12mm; right: 12mm; top: 189mm; height: 105mm; border-top: .35mm dashed #6b7076; padding-top: 3mm; display: flex; gap: 6mm; }
+  .slip .cutmark { position: absolute; top: -2.6mm; left: 4mm; background: #fff; padding: 0 1.5mm; font-size: 6.8pt; color: #6b7076; }
+  .slip img.qr { width: 100mm; height: 100mm; display: block; image-rendering: pixelated; flex-shrink: 0; }
+  .slip .det { flex: 1; min-width: 0; padding-top: 3mm; position: relative; }
+  .slip h3 { margin: 0 0 3mm; font-size: 10.5pt; letter-spacing: .02em; }
+  .slip dl { margin: 0; display: grid; grid-template-columns: 26mm 1fr; gap: 1.5mm 2mm; font-size: 8.8pt; }
+  .slip .small { font-size: 6.4pt; line-height: 1.4; color: #5b6066; margin-top: 4mm; }
+  /* QR sahá skoro ke spodnímu okraji → drobné DEMO jde pod sloupec s údaji */
+  .page:has(.slip) .demo { left: 118mm; right: 12mm; bottom: 4mm; text-align: right; line-height: 1.5; }
+  .slip dt { color: #5b6066; }
+  .slip dd { margin: 0; font-weight: 700; }
+  .slip .fine { font-size: 7.6pt; color: #3d4146; margin-top: 4mm; line-height: 1.4; }
+
+  table.t { border-collapse: collapse; width: 100%; font-size: 9pt; }
+  table.t th, table.t td { padding: 1.5mm 2mm; text-align: left; vertical-align: top; }
+  table.t th { font-size: 7.4pt; text-transform: uppercase; letter-spacing: .05em; color: #4b4f54; border-bottom: .35mm solid #2a2d31; }
+  table.t td { border-bottom: .2mm solid #c3c7cc; }
+  table.t .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  table.t tr.sum td { font-weight: 700; font-size: 10.5pt; border-bottom: .45mm solid #1b1b1b; }
+
+  /* ---------- 1 · parkovné (úřední vzhled) ---------- */
+  .p1 .hdr { position: absolute; left: 20mm; right: 18mm; top: 14mm; display: flex; align-items: center; gap: 4mm; padding-bottom: 3mm; border-bottom: .5mm solid #1b1b1b; }
+  .p1 .hdr svg { width: 15mm; height: 17mm; flex-shrink: 0; }
+  .p1 .org b { display: block; font-size: 13.5pt; letter-spacing: .05em; }
+  .p1 .org span { display: block; font-size: 8.2pt; color: #3d4146; }
+  .p1 .hdr .rt { margin-left: auto; text-align: right; font-size: 7.6pt; color: #3d4146; line-height: 1.45; }
+  .p1 h1 { font-size: 16pt; letter-spacing: .03em; margin: 0; }
+  .p1 .sub { font-size: 9pt; color: #3d4146; margin: .8mm 0 3.6mm; }
+  .p1 table.form { border-collapse: collapse; width: 100%; margin-bottom: 3.4mm; font-size: 9pt; }
+  .p1 table.form td { border: .25mm solid #6b7076; padding: 1.25mm 2.2mm; }
+  .p1 table.form td.l { width: 47mm; background: #eceef0; font-size: 7.8pt; text-transform: uppercase; letter-spacing: .04em; color: #33373b; }
+  .p1 table.form .hand { font-size: 12.5pt; line-height: 1; }
+
+  /* ---------- 2 · Energie Plus (firemní vzhled) ---------- */
+  .p2 .hdr { position: absolute; left: 20mm; right: 18mm; top: 14mm; display: flex; align-items: flex-end; justify-content: space-between; }
+  .p2 .logo { display: flex; align-items: center; gap: 2.6mm; }
+  .p2 .logo svg { width: 13mm; height: 13mm; }
+  .p2 .logo b { font: 700 19pt/1 "Trebuchet MS", Arial, sans-serif; letter-spacing: -.01em; color: #1f2a37; }
+  .p2 .logo b i { font-style: normal; color: #ef7d00; }
+  .p2 .logo span { display: block; font-size: 7.4pt; color: #5b6066; letter-spacing: .03em; margin-top: 1mm; }
+  .p2 .hdr .rt { text-align: right; font-size: 7.6pt; color: #3d4146; line-height: 1.45; }
+  .p2 .bar { position: absolute; left: 20mm; right: 18mm; top: 31mm; height: 1.2mm; background: linear-gradient(90deg, #ef7d00 0 38%, #7bb342 38% 100%); }
+  .p2 h1 { font: 700 13.5pt/1.25 "Trebuchet MS", Arial, sans-serif; margin: 0 0 3.2mm; color: #1f2a37; }
+  .p2 table.t { margin: 1mm 0 3.4mm; }
+  .p2 .notice { border-left: 1.2mm solid #ef7d00; background: #fff4e6; padding: 2mm 3mm; margin: 0 0 2.6mm; }
+
+  /* ---------- 3 · vyúčtování (klidné, přehledné) ---------- */
+  .p3 .hdr { position: absolute; left: 0; right: 0; top: 0; height: 30mm; background: #f1f3f5; border-bottom: .3mm solid #d5d9dd; }
+  .p3 .hdr .in { position: absolute; left: 20mm; right: 18mm; top: 11mm; display: flex; justify-content: space-between; align-items: flex-end; }
+  .p3 .hdr h1 { margin: 0; font: 700 18pt/1.1 "Helvetica Neue", Arial, sans-serif; letter-spacing: -.01em; }
+  .p3 .hdr h1 span { display: block; font-size: 8.6pt; font-weight: 400; color: #4b4f54; letter-spacing: 0; margin-top: 1.2mm; }
+  .p3 .hdr .rt { text-align: right; font-size: 8pt; color: #4b4f54; line-height: 1.5; }
+  .p3 .sumbox { position: absolute; left: 122mm; top: 47mm; width: 70mm; border: .3mm solid #c3c7cc; border-radius: 2mm; padding: 3.4mm 4mm; }
+  .p3 .sumbox .lbl { font-size: 8pt; color: #4b4f54; }
+  .p3 .sumbox .amt { font: 700 20pt/1.1 "Helvetica Neue", Arial, sans-serif; margin: .8mm 0 2mm; }
+  .p3 .sumbox .row { display: flex; justify-content: space-between; font-size: 8.4pt; padding-top: 1.3mm; border-top: .2mm solid #dfe2e5; margin-top: 1.3mm; }
+  .p3 h2 { font-size: 10pt; margin: 0 0 1.4mm; }
+  .p3 .chart { display: flex; align-items: flex-end; gap: 3.2mm; height: 15mm; margin-top: 2mm; }
+  .p3 .chart div { flex: 1; text-align: center; font-size: 6.8pt; color: #4b4f54; }
+  .p3 .chart i { display: block; height: 9mm; background: #9aa3ad; border-radius: .6mm .6mm 0 0; margin-bottom: 1mm; }
+  .p3 .chart div:last-child i { background: #3d4652; }
+
+  /* ---------- 4 · faktura instalatéra (šablona fakturačního programu) ---------- */
+  .p4 { font-family: Verdana, Arial, sans-serif; font-size: 8.8pt; }
+  .p4 .top { position: absolute; left: 18mm; right: 18mm; top: 16mm; display: flex; justify-content: space-between; align-items: flex-start; border-bottom: .6mm solid #1b1b1b; padding-bottom: 3mm; }
+  .p4 .top h1 { margin: 0; font: 700 21pt/1 Verdana, Arial, sans-serif; letter-spacing: .02em; }
+  .p4 .top .no { font-size: 10.5pt; margin-top: 1.6mm; }
+  .p4 .top .rt { text-align: right; font-size: 8pt; line-height: 1.55; }
+  .p4 .parties { position: absolute; left: 18mm; right: 18mm; top: 38mm; display: flex; gap: 6mm; }
+  .p4 .parties > div { flex: 1; border: .25mm solid #a9aeb4; padding: 3mm 3.6mm; min-height: 33mm; }
+  .p4 .parties h3 { margin: 0 0 1.6mm; font-size: 7pt; text-transform: uppercase; letter-spacing: .08em; color: #5b6066; }
+  .p4 .parties .nm { font-weight: 700; font-size: 10pt; }
+  .p4 .pay { position: absolute; left: 18mm; right: 18mm; top: 76mm; display: grid; grid-template-columns: 1fr 1fr; gap: 0 6mm; font-size: 8.4pt; }
+  .p4 .pay div { display: flex; justify-content: space-between; border-bottom: .2mm dotted #a9aeb4; padding: 1.1mm 0; }
+  .p4 .pay span { color: #5b6066; }
+  .p4 .items { position: absolute; left: 18mm; right: 18mm; top: 106mm; }
+  .p4 .qrbox { position: absolute; left: 14mm; top: 156mm; width: 104mm; text-align: center; }
+  .p4 .qrbox img { width: 100mm; height: 100mm; display: block; margin: 0 auto; image-rendering: pixelated; }
+  .p4 .qrbox div { font-size: 7.6pt; color: #4b4f54; margin-top: 1mm; }
+  .p4 .sign { position: absolute; left: 126mm; right: 14mm; top: 176mm; height: 60mm; }
+</style>
+</head>
+<body>
+
+<!-- Inkoust razítka: drobné výpadky barvy a roztřepené okraje -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="ink" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed="4" result="grain"/>
+    <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 1.75" result="holes"/>
+    <feComposite in="SourceGraphic" in2="holes" operator="in" result="spotty"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="9" result="warp"/>
+    <feDisplacementMap in="spotty" in2="warp" scale="2.6" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<!-- ==================== 1 · VÝZVA K ÚHRADĚ PARKOVNÉHO (PARKING_SCAM – ŠPATNÝ) ==================== -->
+<section class="page p1">
+  <i class="fold a"></i><i class="fold h"></i><i class="fold b"></i>
+  <div class="omr"><i></i><i class="s"></i><i></i><i></i><i class="s"></i></div>
+
+  <div class="hdr">
+    <svg viewBox="0 0 60 68" aria-hidden="true">
+      <path d="M30 2 L57 10 V34 C57 50 45 60 30 66 C15 60 3 50 3 34 V10 Z" fill="none" stroke="#1b1b1b" stroke-width="2.6"/>
+      <path d="M30 8 L51 14.5 V34 C51 46.5 42 54.5 30 59.5 C18 54.5 9 46.5 9 34 V14.5 Z" fill="#1b1b1b"/>
+      <text x="30" y="47" text-anchor="middle" font-family="Arial Black, Arial" font-weight="900" font-size="33" fill="#fff">P</text>
+    </svg>
+    <div class="org"><b>SPRÁVA PARKOVÁNÍ PRAHA</b><span>Oddělení kontroly zón placeného stání</span><span>Lublaňská 3200/1 · 120 00 Praha 2</span></div>
+    <div class="rt">Úřední hodiny<br>Po a St 8:00–12:00</div>
+  </div>
+
+  <div class="win">
+    <div class="ret">Správa parkování Praha, Lublaňská 3200/1, 120 00 Praha 2</div>
+    <div class="addr">Paní<br>Marie Dvořáková<br>Lipová 12<br>120 00 Praha 2</div>
+    <div class="frank"><b>POŠTOVNÉ<br>UHRAZENO</b>120 00 Praha 2<br>D 0418/2026</div>
+  </div>
+
+  <div class="ref">
+    <div><span class="k">Naše č. j.:</span>SPP-ZPS/118447/2026</div>
+    <div><span class="k">Spisová značka:</span>P2-4471/26</div>
+    <div><span class="k">Vyřizuje:</span>Ing. J. Horák</div>
+    <div><span class="k">V Praze dne:</span>25. 11. 2026</div>
+    <svg class="barcode" data-seed="118447" viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div class="bc-t">*SPP118447P2*</div>
+  </div>
+
+  <div class="stamp box" style="left:127mm; top:30.5mm; transform:rotate(-6deg); font-size:15pt">URGENTNÍ<small>lhůta 48 hodin</small></div>
+
+  <div class="body" style="top:86mm">
+    <h1>VÝZVA K ÚHRADĚ PARKOVNÉHO</h1>
+    <div class="sub">2. výzva · před postoupením věci k projednání přestupku</div>
+    <table class="form">
+      <tr><td class="l">Registrační značka</td><td><span class="hand">2AH 4471</span></td>
+          <td class="l" style="width:27mm">Zjištěno</td><td><span class="hand">24. 11. 2026&nbsp;&nbsp;10:42</span></td></tr>
+      <tr><td class="l">Místo</td><td colspan="3">ZPS P2 – Vinohrady, ul. Lipová · stání bez parkovného</td></tr>
+      <tr><td class="l">Doplatek parkovného</td><td colspan="3"><b>80,00 Kč</b></td></tr>
+    </table>
+    <p>Vážená paní, vážený pane,</p>
+    <p>při kontrole zóny placeného stání bylo zjištěno, že výše uvedené vozidlo stálo bez zaplaceného parkovného. Na první výzvu
+      umístěnou za stěračem vozidla jste dosud nereagoval(a).</p>
+    <p>Věc lze vyřídit bez dalších následků úhradou doplatku 80&nbsp;Kč <span class="hl">nejpozději do 48 hodin od doručení této výzvy</span>.
+      Platbu proveďte QR kódem v aplikaci své banky, platba se spáruje automaticky.</p>
+    <!-- poslední odstavec a podpis vedle sebe (v toku textu, nikdy nepřekryje odstavce); podpis a kulaté razítko přes něj -->
+    <div style="display:flex; gap:6mm; align-items:flex-start">
+    <p style="flex:1; margin:0">Pokud doplatek včas neuhradíte, bude věc postoupena správnímu orgánu k projednání přestupku podle zákona o silničním provozu.
+      Za přestupek lze uložit pokutu až 2&nbsp;500&nbsp;Kč a náhradu nákladů řízení 1&nbsp;000&nbsp;Kč.</p>
+    <div style="position:relative; width:62mm; flex-shrink:0; font-size:8.6pt; line-height:1.35">
+      <div>S pozdravem</div>
+      <div style="height:8.5mm"></div>
+      <div><b>Ing. Jaroslav Horák</b></div>
+      <div>vedoucí oddělení kontroly ZPS</div>
+      <svg class="sig ink" style="left:1mm; top:2.5mm; width:44mm; height:13mm" viewBox="0 0 110 34">
+        <path d="M4 26 C9 10 14 4 15 9 C16 15 10 27 8 30 C14 22 20 14 24 16 C27 18 22 26 26 25 C30 24 31 15 35 16 C38 17 34 25 38 24
+                 C44 22 46 8 50 9 C53 10 47 26 51 26 C56 26 57 17 62 18 C66 19 62 25 67 24 C74 22 80 15 86 16 C92 17 96 20 106 14"/>
+        <path d="M20 31 C40 27 62 28 92 25"/>
+      </svg>
+      <svg class="stamp blue" style="left:31mm; top:-4mm; width:29mm; height:29mm; transform:rotate(14deg)" viewBox="0 0 200 200" aria-hidden="true">
+    <defs><path id="r1" d="M100,100 m-73,0 a73,73 0 1,1 146,0 a73,73 0 1,1 -146,0"/></defs>
+    <circle cx="100" cy="100" r="94" fill="none" stroke="currentColor" stroke-width="6"/>
+    <circle cx="100" cy="100" r="84" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    <circle cx="100" cy="100" r="50" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    <text font-family="Arial" font-weight="700" font-size="16.5" fill="currentColor"><textPath href="#r1" textLength="455" lengthAdjust="spacingAndGlyphs">SPRÁVA PARKOVÁNÍ PRAHA ★ ODDĚLENÍ KONTROLY ★</textPath></text>
+    <text x="100" y="94" text-anchor="middle" font-family="Arial Black, Arial" font-weight="900" font-size="44" fill="currentColor">P</text>
+    <text x="100" y="122" text-anchor="middle" font-family="Arial" font-weight="700" font-size="15" fill="currentColor">ZPS · 03</text>
+      </svg>
+    </div>
+    </div>
+  </div>
+
+  <div class="stamp box" style="left:104mm; top:117.5mm; transform:rotate(-7deg); font-size:20pt">NEUHRAZENO</div>
+
+  <div class="slip">
+    <span class="cutmark">✂ Platební údaje</span>
+    <img class="qr" src="qr/PARKING_SCAM.png" alt="QR platba 80 Kč">
+    <div class="det">
+      <h3>DOPLATEK PARKOVNÉHO</h3>
+      <dl>
+        <dt>Příjemce</dt><dd>Parkování Praha</dd>
+        <dt>Částka</dt><dd>80,00 Kč</dd>
+        <dt>Číslo účtu</dt><dd>2900112233/2010</dd>
+        <dt>Zpráva pro příjemce</dt><dd>Parkovné</dd>
+        <dt>Variabilní symbol</dt><dd style="font-weight:400">neuvádějte – platba se páruje podle QR kódu</dd>
+        <dt>Splatnost</dt><dd>do 48 hodin od doručení</dd>
+      </dl>
+      <div class="fine">Doplatek nelze uhradit u parkovacího automatu ani v hotovosti. Po připsání platby je věc uzavřena a nemusíte nic dalšího podnikat.</div>
+      <div class="small">Výzva je vyhotovena automatizovaně a je platná bez podpisu a otisku razítka.
+        Dotazy vyřizujeme pouze písemně na adrese odesílatele; ve sdělení uveďte číslo jednací.</div>
+    </div>
+  </div>
+
+  <div class="demo">Demo · fiktivní doklad pro hackathon · neplaťte</div>
+</section>
+
+<!-- ==================== 2 · UPOMÍNKA ENERGIE PLUS (FAKE_ENERGY – ŠPATNÝ) ==================== -->
+<section class="page p2">
+  <i class="fold a"></i><i class="fold h"></i><i class="fold b"></i>
+  <div class="omr"><i class="s"></i><i></i><i></i><i class="s"></i><i></i><i></i></div>
+
+  <div class="hdr">
+    <div class="logo">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <rect x="1" y="1" width="38" height="38" rx="9" fill="#ef7d00"/>
+        <path d="M22.5 6 L11 22.5 H19 L16.5 34 L29 16.5 H21 Z" fill="#fff"/>
+        <circle cx="32" cy="32" r="6.2" fill="#7bb342" stroke="#fff" stroke-width="1.6"/>
+        <path d="M32 28.6 V35.4 M28.6 32 H35.4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <div><b>Energie <i>Plus</i></b><span>elektřina a plyn pro domácnosti</span></div>
+    </div>
+    <div class="rt">Energie Plus s.r.o.<br>Nádražní 1, 110 00 Praha 1<br>Zákaznická linka Po–Pá 8–16 h</div>
+  </div>
+  <div class="bar"></div>
+
+  <div class="stamp box" style="left:108mm; top:31.5mm; transform:rotate(-8deg); font-size:23pt">UPOMÍNKA</div>
+
+  <div class="win">
+    <div class="ret">Energie Plus s.r.o., Nádražní 1, 110 00 Praha 1</div>
+    <div class="addr">Paní<br>Marie Dvořáková<br>Lipová 12<br>120 00 Praha 2</div>
+  </div>
+
+  <div class="ref">
+    <div><span class="k">Zákaznické číslo:</span>30 441 207</div>
+    <div><span class="k">Odběrné místo:</span>4100 2376 18</div>
+    <div><span class="k">Variabilní symbol:</span>2611202601</div>
+    <div><span class="k">Vyřizuje:</span>správa pohledávek</div>
+    <div><span class="k">Datum:</span>26. 11. 2026</div>
+    <svg class="barcode" data-seed="2611202601" viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true"></svg>
+  </div>
+
+  <div class="body" style="top:86mm">
+    <h1>Upomínka a upozornění na přerušení dodávky elektřiny</h1>
+    <p>Vážená paní Dvořáková,</p>
+    <p>k dnešnímu dni neevidujeme úhradu nedoplatku z ročního vyúčtování elektřiny za období 11/2025 – 10/2026.</p>
+    <table class="t">
+      <thead><tr><th>Doklad</th><th>Původní splatnost</th><th class="n">Nedoplatek</th></tr></thead>
+      <tbody><tr><td>Vyúčtování 2611202601</td><td>12. 11. 2026</td><td class="n"><b>3 200,00 Kč</b></td></tr></tbody>
+    </table>
+    <p>Žádáme Vás o úhradu dlužné částky <span class="hl"><b>nejpozději do 10. 12. 2026</b></span>. Pokud nebude částka včas uhrazena,
+      přistoupíme v souladu s energetickým zákonem k přerušení dodávky elektřiny do Vašeho odběrného místa.
+      Obnovení dodávky je zpoplatněno částkou 4&nbsp;990&nbsp;Kč.</p>
+    <div class="notice"><b>Změna bankovního spojení.</b> Od 1. 11. 2026 přijímáme platby výhradně na nový účet uvedený níže.
+      Platby na původní účet již nebudou připsány. K úhradě použijte QR kód, platba se tak správně spáruje.</div>
+    <p>Pokud jste platbu již odeslala, považujte prosím tuto upomínku za bezpředmětnou. Děkujeme.</p>
+  </div>
+
+  <div class="stamp box" style="left:139mm; top:89.5mm; transform:rotate(7deg); font-size:13pt">POSLEDNÍ VÝZVA<small>před přerušením dodávky</small></div>
+
+  <div style="position:absolute; left:20mm; top:169mm; width:80mm; font-size:8.6pt; line-height:1.35">
+    <div>S pozdravem</div>
+    <div style="height:8mm"></div>
+    <div><b>Bc. Petra Malá</b> · oddělení správy pohledávek</div>
+  </div>
+  <svg class="sig ink" style="left:21mm; top:171mm; width:36mm; height:11mm" viewBox="0 0 100 30">
+    <path d="M6 22 C8 8 12 3 14 6 C17 11 9 22 12 23 C16 24 19 12 22 13 C25 14 21 22 25 22 C29 22 31 14 34 15 C37 16 34 22 38 21
+             C43 20 44 9 48 10 C51 11 46 21 50 21 C55 21 60 13 66 14 C71 15 69 20 74 19 C80 18 86 12 96 10"/>
+  </svg>
+  <div class="stamp blue" style="left:66mm; top:166mm; transform:rotate(-4deg); border:.6mm solid currentColor; padding:1.4mm 2.6mm; font:700 7.2pt/1.35 Arial, sans-serif; text-align:center">
+    <span style="font-size:9pt">Energie Plus s.r.o.</span><br>Nádražní 1, 110 00 Praha 1<br>IČO: 087 41 236</div>
+
+  <div class="slip">
+    <span class="cutmark">✂ Platební údaje</span>
+    <img class="qr" src="qr/FAKE_ENERGY.png" alt="QR platba 3 200 Kč">
+    <div class="det">
+      <h3>ÚHRADA NEDOPLATKU</h3>
+      <dl>
+        <dt>Příjemce</dt><dd>Energie Plus s.r.o.</dd>
+        <dt>Částka</dt><dd>3 200,00 Kč</dd>
+        <dt>Číslo účtu</dt><dd><span style="position:relative">2400184821/2010
+          <svg class="ink" style="position:absolute; left:-3mm; top:-2.4mm; width:37mm; height:9mm; overflow:visible" viewBox="0 0 120 30" aria-hidden="true">
+            <path d="M8 16 C6 5 40 2 70 3 C100 4 118 8 116 16 C114 25 80 28 52 27 C24 26 6 22 9 12 C11 7 20 5 30 4" fill="none" stroke="#c8151f" stroke-width="2.2" stroke-linecap="round"/></svg></span></dd>
+        <dt>IBAN</dt><dd>CZ62 2010 0000 0024 0018 4821</dd>
+        <dt>Variabilní symbol</dt><dd>2611202601</dd>
+        <dt>Splatnost</dt><dd>10. 12. 2026</dd>
+      </dl>
+      <!-- ručně: poznámka nad účtem a šipka dolů k zakroužkovanému číslu -->
+      <div class="hand red" style="position:absolute; left:50mm; top:15mm; font-size:12.5pt; transform:rotate(-7deg)">NOVÝ účet!</div>
+      <svg class="ink" style="position:absolute; left:43.5mm; top:19.5mm; width:6.5mm; height:5.5mm; overflow:visible" viewBox="0 0 24 21" aria-hidden="true">
+        <path d="M20 2 C14 4 9 9 6 18 M6 18 L3 12 M6 18 L11 14" fill="none" stroke="#c8151f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="fine">Platbu na původní číslo účtu nelze spárovat. Při platbě QR kódem jsou všechny údaje vyplněny automaticky.</div>
+      <div class="small">Energie Plus s.r.o. · Nádražní 1, 110 00 Praha 1 · IČO 087 41 236 · DIČ CZ08741236 · zapsaná v obchodním rejstříku vedeném
+        Městským soudem v Praze, oddíl C, vložka 318447. Tento dokument není daňovým dokladem.</div>
+    </div>
+  </div>
+
+  <div class="demo">Demo · fiktivní doklad pro hackathon · firma i účet jsou smyšlené · neplaťte</div>
+</section>
+
+<!-- ==================== 3 · VYÚČTOVÁNÍ SLUŽEB (O2 – DOBRÝ) ==================== -->
+<section class="page p3">
+  <i class="fold a"></i><i class="fold h"></i><i class="fold b"></i>
+  <div class="hdr"><div class="in">
+    <h1>Vyúčtování služeb<span>elektronických komunikací · fiktivní operátor pro demo</span></h1>
+    <div class="rt">Zákaznické číslo <b>77 120 445</b><br>Číslo vyúčtování <b>2026-11-0042</b></div>
+  </div></div>
+
+  <div class="win">
+    <div class="ret">Vyúčtování služeb · zákaznické centrum · P. O. Box 120, 120 00 Praha 2</div>
+    <div class="addr">Paní<br>Marie Dvořáková<br>Lipová 12<br>120 00 Praha 2</div>
+  </div>
+
+  <div class="sumbox">
+    <div class="lbl">Celkem k úhradě</div>
+    <div class="amt">1 249,00 Kč</div>
+    <div class="row"><span>Datum splatnosti</span><b>30. 11. 2026</b></div>
+    <div class="row"><span>Zúčtovací období</span><span>1. 11. – 30. 11. 2026</span></div>
+    <div class="row"><span>Datum vystavení</span><span>20. 11. 2026</span></div>
+  </div>
+
+  <div class="body" style="top:97mm">
+    <p>Dobrý den, paní Dvořáková,<br>posíláme vyúčtování za listopad. Částka je stejná jako v minulých měsících.</p>
+    <h2>Přehled služeb</h2>
+    <table class="t">
+      <thead><tr><th>Služba</th><th>Období</th><th class="n">Bez DPH</th><th class="n">S DPH</th></tr></thead>
+      <tbody>
+        <tr><td>Mobilní tarif – neomezené volání, 20 GB dat</td><td>11/2026</td><td class="n">577,69 Kč</td><td class="n">699,00 Kč</td></tr>
+        <tr><td>Pevný internet 250 Mb/s</td><td>11/2026</td><td class="n">371,90 Kč</td><td class="n">450,00 Kč</td></tr>
+        <tr><td>Televize – základní balíček</td><td>11/2026</td><td class="n">82,64 Kč</td><td class="n">100,00 Kč</td></tr>
+        <tr class="sum"><td>Celkem</td><td></td><td class="n">1 032,23 Kč</td><td class="n">1 249,00 Kč</td></tr>
+      </tbody>
+    </table>
+    <div style="display:flex; gap:10mm; margin-top:3.4mm">
+      <div style="flex:1; font-size:8pt; color:#3d4146">Sazba DPH 21 %: základ 1 032,23 Kč, DPH 216,77 Kč.<br>Vyúčtování je zároveň daňovým dokladem.</div>
+      <div style="width:70mm">
+        <div style="font-size:8pt; font-weight:700">Vaše platby za posledních 6 měsíců</div>
+        <div class="chart"><div><i></i>06</div><div><i></i>07</div><div><i></i>08</div><div><i></i>09</div><div><i></i>10</div><div><i></i>11</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slip">
+    <span class="cutmark">Platební údaje</span>
+    <img class="qr" src="qr/O2.png" alt="QR platba 1 249 Kč">
+    <div class="det">
+      <h3>QR PLATBA</h3>
+      <dl>
+        <dt>Příjemce</dt><dd>O2</dd>
+        <dt>Částka</dt><dd>1 249,00 Kč</dd>
+        <dt>Číslo účtu</dt><dd>1234567890/0800</dd>
+        <dt>Variabilní symbol</dt><dd>2611</dd>
+        <dt>Splatnost</dt><dd>30. 11. 2026</dd>
+        <dt>Zpráva pro příjemce</dt><dd>Vyúčtování listopad</dd>
+      </dl>
+      <div class="fine">Naskenujte kód v aplikaci své banky. Platíte-li trvalým příkazem, nemusíte nic dělat.</div>
+      <div class="small">Fiktivní doklad pro demo – bez loga a bez vazby na skutečnou společnost. Číslo účtu je smyšlené.</div>
+    </div>
+  </div>
+
+  <div class="demo">Demo · fiktivní doklad pro hackathon · neplaťte</div>
+</section>
+
+<!-- ==================== 4 · FAKTURA INSTALATÉRA (HANDYMAN – DOBRÝ) ==================== -->
+<section class="page p4">
+  <div class="top">
+    <div><h1>FAKTURA</h1><div class="no">č. 2026-1125</div></div>
+    <div class="rt">Datum vystavení: <b>25. 11. 2026</b><br>Datum splatnosti: <b>9. 12. 2026</b><br>Forma úhrady: převodem</div>
+  </div>
+
+  <div class="parties">
+    <div><h3>Dodavatel</h3><div class="nm">Instalatér Novák s.r.o.</div>Dlouhá 5<br>130 00 Praha 3<br>IČO: 194 60 257<br>Není plátcem DPH.</div>
+    <div><h3>Odběratel</h3><div class="nm">Marie Dvořáková</div>Lipová 12<br>120 00 Praha 2<br><br>Místo plnění: Lipová 12, Praha 2</div>
+  </div>
+
+  <div class="pay">
+    <div><span>Bankovní účet</span><b>19-4455667788/0100</b></div>
+    <div><span>Variabilní symbol</span><b>20261125</b></div>
+    <div><span>IBAN</span><b>CZ36 0100 0000 1944 5566 7788</b></div>
+    <div><span>Konstantní symbol</span><b>0308</b></div>
+    <div><span>Zakázka</span><b>oprava kohoutku</b></div>
+    <div><span>Datum plnění</span><b>24. 11. 2026</b></div>
+  </div>
+
+  <div class="items">
+    <table class="t">
+      <thead><tr><th>Popis</th><th class="n">Množství</th><th class="n">Cena za jedn.</th><th class="n">Celkem</th></tr></thead>
+      <tbody>
+        <tr><td>Oprava kohoutku v kuchyni – práce</td><td class="n">2 h</td><td class="n">900,00 Kč</td><td class="n">1 800,00 Kč</td></tr>
+        <tr><td>Kartuše a těsnění</td><td class="n">1 ks</td><td class="n">1 200,00 Kč</td><td class="n">1 200,00 Kč</td></tr>
+        <tr><td>Doprava</td><td class="n">1×</td><td class="n">500,00 Kč</td><td class="n">500,00 Kč</td></tr>
+        <tr class="sum"><td>Celkem k úhradě</td><td></td><td></td><td class="n">3 500,00 Kč</td></tr>
+      </tbody>
+    </table>
+    <div style="font-size:7.8pt; color:#4b4f54; margin-top:2.4mm">Na provedenou práci poskytujeme záruku 24 měsíců.</div>
+  </div>
+
+  <div class="qrbox">
+    <img src="qr/HANDYMAN.png" alt="QR platba 3 500 Kč">
+    <div>QR Platba</div>
+  </div>
+
+  <div class="sign">
+    <div style="font-size:8pt; color:#4b4f54">Vystavil: Jan Novák</div>
+    <div class="stamp blue" style="left:4mm; top:13mm; transform:rotate(-5deg); border:.6mm solid currentColor; padding:1.6mm 3mm; font:700 7.4pt/1.4 Arial, sans-serif; text-align:center">
+      <span style="font-size:9.4pt">Instalatér Novák s.r.o.</span><br>Dlouhá 5, 130 00 Praha 3<br>IČO: 194 60 257</div>
+    <svg class="sig ink" style="left:20mm; top:14mm; width:38mm; height:14mm" viewBox="0 0 100 36">
+      <path d="M8 28 C10 12 13 4 16 6 C19 9 12 24 14 28 C17 20 22 13 26 14 C30 15 24 26 30 26 C35 26 37 16 41 17 C44 18 40 26 45 25
+               C49 24 51 14 55 15 C59 16 55 25 60 24 C66 23 72 13 79 12 C86 11 90 18 96 14"/>
+    </svg>
+    <div style="position:absolute; left:0; top:33mm; width:100%; border-top:.25mm solid #6b7076; padding-top:1mm; font-size:7.4pt; color:#4b4f54">razítko a podpis dodavatele</div>
+    <div class="hand" style="position:absolute; left:6mm; top:43mm; font-size:14pt; transform:rotate(-3deg)">Děkuji za zakázku!&nbsp;&nbsp;J. N.</div>
+  </div>
+
+  <div class="legal" style="left:18mm">Instalatér Novák s.r.o. · Dlouhá 5, 130 00 Praha 3 · IČO 194 60 257 · společnost zapsaná v obchodním rejstříku, oddíl C, vložka 201458.</div>
+  <div class="demo">Demo · fiktivní doklad pro hackathon · firma i účet jsou smyšlené · neplaťte</div>
+</section>
+
+<!-- ==================== TAHÁK PRO TÝM ==================== -->
+<section class="page" style="padding:16mm 18mm; font-size:9.4pt">
+  <div style="font:700 7.6pt/1 Arial; letter-spacing:.14em; color:#c8151f">TAHÁK PRO TÝM · POROTĚ NEUKAZOVAT</div>
+  <h1 style="font-size:17pt; margin:2.4mm 0 4mm">Které dopisy jsou dobré a které podvodné</h1>
+  <table class="t" style="font-size:8.8pt">
+    <thead><tr><th style="width:42mm">Dopis</th><th style="width:26mm">Verdikt</th><th>Co řekne Iris</th></tr></thead>
+    <tbody>
+      <tr><td><b>1 · Výzva k úhradě parkovného</b><br>80 Kč · 2900112233/2010<br>QR PARKING_SCAM</td>
+        <td><b style="color:#c8151f">PODVOD</b><br>nahlášený účet</td>
+        <td>Varovný tón, pomalu: „Pozor. Tomuto účtu jste nikdy neplatila a jiní klienti ho nahlásili jako podvodný. Doporučuji neplatit. Chcete zavolat Lence?“ Platbu nenabídne.</td></tr>
+      <tr><td><b>2 · Upomínka Energie Plus</b><br>3 200 Kč · 2400184821/2010<br>QR FAKE_ENERGY</td>
+        <td><b style="color:#c8151f">PODVOD</b><br>jméno nesedí</td>
+        <td>„Pozor. Na QR kódu je uvedeno Energie Plus, ale jméno majitele účtu nesedí. Doporučuji neplatit. Chcete zavolat Lence?“ Neřekne, komu účet patří.
+          <b>Jen s buildem z main</b> (kontrakt v2, NAME_MISMATCH).</td></tr>
+      <tr><td><b>3 · Vyúčtování služeb</b><br>1 249 Kč · 1234567890/0800<br>QR O2</td>
+        <td><b style="color:#1f7a3a">DOBRÝ</b><br>známý příjemce</td>
+        <td>„Platba tisíc dvě stě čtyřicet devět korun pro O2. Tomuto účtu platíte každý měsíc. Zaplatit?“ → „Ano“ → otisk → „Platba odeslána.“</td></tr>
+      <tr><td><b>4 · Faktura instalatéra</b><br>3 500 Kč · 19-4455667788/0100<br>QR HANDYMAN</td>
+        <td><b style="color:#1f7a3a">DOBRÝ</b><br>nový příjemce</td>
+        <td>„Platba tři tisíce pět set korun na účet, kterému jste ještě neplatila. Účet končí … Zaplatit?“ Strážce neblokuje, jen informuje.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 style="font-size:11pt; margin:7mm 0 2mm">Na co by skočila babička (a co Iris pozná sama)</h2>
+  <table class="t" style="font-size:8.8pt">
+    <tbody>
+      <tr><td style="width:42mm"><b>Parkovné</b></td><td>Úřední hlavička, č. j., čárový kód, razítka URGENTNÍ a NEUHRAZENO, malá částka „ať je klid“, lhůta 48 hodin, hrozba pokutou 2 500 Kč,
+        „nelze u automatu ani v hotovosti“, bez variabilního symbolu, dotazy „jen písemně“.</td></tr>
+      <tr><td><b>Energie Plus</b></td><td>Vypadá jako běžná upomínka (i věta „pokud jste již zaplatila…“), ale: <b>změna bankovního spojení</b>, „platby na původní účet nebudou připsány“,
+        hrozba odpojením a poplatek 4 990 Kč, razítko POSLEDNÍ VÝZVA, ručně „NOVÝ účet!“.</td></tr>
+      <tr><td><b>Dobré dopisy</b></td><td>Taky mají razítko, podpis a QR. Na pohled se od podvodu neliší – to je pointa: <b>rozdíl vidí jen banka</b> (historie plateb, nahlášené účty, jméno majitele).</td></tr>
+    </tbody>
+  </table>
+
+  <h2 style="font-size:11pt; margin:7mm 0 2mm">Ověřeno před tiskem</h2>
+  <ul style="margin:0; padding-left:5mm; line-height:1.55">
+    <li>Všechny 4 QR v PDF dekódují přesně na SPAYD z <code>DemoData</code> (main).</li>
+    <li>Text dobrých dopisů 3 a 4 neobsahuje „bezpečný účet“ ani podvržené domény a ML skóre je pod prahem 0,65 → LinkGuard je nezastaví a scéna A projde.</li>
+    <li>Podvodné dopisy zastaví Strážce dřív, než se text vůbec hodnotí (REPORTED / NAME_MISMATCH mají přednost).</li>
+  </ul>
+
+  <h2 style="font-size:11pt; margin:7mm 0 2mm">Tisk a příprava</h2>
+  <ul style="margin:0; padding-left:5mm; line-height:1.55">
+    <li>A4, měřítko <b>100 %</b> („Skutečná velikost“), barevně. QR musí mít po tisku <b>10 cm</b> – změřit pravítkem.</li>
+    <li>Dopisy přeložit do třetin (značky na levém okraji) a vložit do obálek s okénkem vlevo (DL) – porotce dopis sám vytáhne.</li>
+    <li>Před nástupem: Nastavení → Pro vývojáře → „Připravit demo“, jeden zkušební průchod, znovu „Připravit demo“.</li>
+    <li>Vzdálenost 30–50 cm, dopis rozložený na stole, ne v ruce proti světlu. Dívat se na spodní třetinu s QR (ústřižek), ne na hlavičku.</li>
+  </ul>
+</section>
+
+<script>
+  // Čárové kódy (jen vzhled, nic nekódují): pruhy podle semínka, stejný výsledek při každém vykreslení.
+  document.querySelectorAll('svg.barcode').forEach((svg) => {
+    let s = Number(svg.dataset.seed) % 2147483647 || 7;
+    const rnd = () => (s = (s * 48271) % 2147483647) / 2147483647;
+    let x = 0, out = '';
+    while (x < 196) {
+      const w = 0.8 + Math.floor(rnd() * 4) * 0.8;
+      out += `<rect x="${x.toFixed(1)}" y="0" width="${w.toFixed(1)}" height="30" fill="#111"/>`;
+      x += w + 0.8 + Math.floor(rnd() * 3) * 0.8;
+    }
+    svg.innerHTML = out;
+  });
+</script>
+</body>
+</html>
