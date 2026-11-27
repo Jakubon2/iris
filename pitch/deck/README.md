@@ -39,6 +39,9 @@ screenu obrazovka aplikace „Neplaťte“ (scénář FAKE_ENERGY: Energie Plus,
 z `IrisMotion.kt` a od 22,15 s hlas „platba zamítnuta“. Novou verzi ulož pod stejným jménem; když soubor chybí,
 slide 2 je prázdný a klik ho přeskočí.
 
+Video běží přes celé okno (na plátně, které není 16:9, se trochu ořízne po stranách – žádné pruhy) a dole ukazuje
+tenká limetková linka, kolik z něj uběhlo. Zatemnění **B** taky kryje celé okno.
+
 ## Před pitchem zkontrolovat
 
 - **Slide 1 a 5:** 1,34 mld Kč je **vlastní výpočet týmu**, ne číslo ČBA. Zpráva ČBA „E-šmejdi útočili na

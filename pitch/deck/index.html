@@ -27,12 +27,14 @@ html, body { margin:0; height:100%; background:#fff; overflow:hidden; }
 body { font-family:'Geist',system-ui,sans-serif; -webkit-font-smoothing:antialiased; color:var(--ink); }
 body.idle { cursor:none; }
 
-#deck { position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:0 0; overflow:hidden; background:var(--bg); }
-.slide { position:absolute; inset:0; overflow:hidden; background:var(--bg); color:var(--ink);
+/* Okno jiného poměru než 16:9: obsah zůstává 1920×1080 uprostřed, pozadí (kruhy, záře, brýle) přesahuje o --ox/--oy
+   až k okraji okna (nastavuje fit()), takže nahoře/dole ani po stranách nezůstanou prázdné pruhy. */
+#deck { position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:0 0; overflow:visible; background:var(--bg); }
+.slide { position:absolute; inset:0; overflow:visible; background:var(--bg); color:var(--ink);
   opacity:0; visibility:hidden; transition:opacity .5s ease, visibility 0s linear .5s; }
 .slide.on { opacity:1; visibility:visible; transition:opacity .5s ease; z-index:1; }
 .instant *, .instant *::before, .instant *::after { transition:none !important; animation:none !important; }
-#black { position:absolute; inset:0; background:#000; z-index:50; opacity:0; pointer-events:none; transition:opacity .3s; }
+#black { position:fixed; inset:0; background:#000; z-index:100; opacity:0; pointer-events:none; transition:opacity .3s; }   /* přes celé okno */
 #black.on { opacity:1; }
 
 /* Náběh prvků: na viditelném slidu vyjedou (zpoždění --d), po odchodu se potichu vrátí až po doznění přechodu. */
@@ -40,7 +42,7 @@ body.idle { cursor:none; }
 .slide.on .rise { opacity:1; transform:none; transition:opacity .7s ease var(--d,0s), transform 1s var(--ease) var(--d,0s); }
 
 /* Motiv kruhů z rohu (světlá varianta) */
-.rings { position:absolute; inset:0; pointer-events:none; transform-origin:100% 0; background:
+.rings { position:absolute; inset:calc(-1 * var(--oy, 0px)) calc(-1 * var(--ox, 0px)); pointer-events:none; transform-origin:100% 0; background:
     radial-gradient(circle at 100% 0%, rgba(198,255,26,.55) 0, rgba(198,255,26,.18) 260px, rgba(198,255,26,0) 560px),
     repeating-radial-gradient(circle at 100% 0%, rgba(15,17,19,.07) 0 1.5px, transparent 1.5px 32px);
   -webkit-mask:radial-gradient(circle at 100% 0%, #000 0 340px, transparent 980px);
@@ -67,16 +69,23 @@ body.idle { cursor:none; }
 #s5 .lbar { top:792px; width:560px; height:18px; border-radius:9px; }
 
 /* ---------- 2 · video ---------- */
+/* Video je mimo #deck přes celé okno (cover): na plátně, které není 16:9 (MacBook 16:10), nezůstanou bílé pruhy. */
 #s2 { background:#0F1113; }
-#s2 video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#0F1113; }
 #s2.novideo { background:var(--bg); }
 #s2 .missing { position:absolute; left:0; right:0; bottom:60px; text-align:center; margin:0; font-size:22px; color:var(--off); display:none; }
 #s2.novideo .missing { display:block; }
-#s2.novideo video { display:none; }
+#vidwrap { position:fixed; inset:0; z-index:10; background:#0F1113; opacity:0; visibility:hidden; transition:opacity .5s ease, visibility 0s linear .5s; }
+body.vid #vidwrap { opacity:1; visibility:visible; transition:opacity .5s ease; }
+#vid { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+/* Průběh: tenká limetková linka u spodního okraje, objeví se až po spuštění. */
+#vbar { position:absolute; left:0; right:0; bottom:0; height:3px; background:rgba(255,255,255,.10); opacity:0; transition:opacity .6s ease; }
+#vbar i { position:absolute; inset:0; background:var(--lime); opacity:.85; transform-origin:0 50%; transform:scaleX(0); }
+#vidwrap.run #vbar { opacity:1; }
 
 /* ---------- 3 · funkce + brýle ---------- */
-#gl3 { position:absolute; left:0; top:0; width:1020px; height:1080px;   /* při přiblížení se brýle u seznamu ztrácejí do bílé */
-  -webkit-mask-image:linear-gradient(90deg, #000 0, #000 86%, transparent 100%); mask-image:linear-gradient(90deg, #000 0, #000 86%, transparent 100%); }
+#gl3 { position:absolute; left:calc(-1 * var(--ox, 0px)); top:calc(-1 * var(--oy, 0px));   /* při přiblížení se brýle u seznamu ztrácejí do bílé */
+  width:calc(1020px + var(--ox, 0px)); height:calc(1080px + 2 * var(--oy, 0px));
+  -webkit-mask-image:linear-gradient(90deg, #000 0, #000 calc(100% - 143px), transparent 100%); mask-image:linear-gradient(90deg, #000 0, #000 calc(100% - 143px), transparent 100%); }
 .feats { position:absolute; left:1040px; right:112px; top:50%; transform:translateY(-50%); list-style:none; margin:0; padding:0; }
 .feats li { display:flex; align-items:center; gap:34px; padding:40px 0; border-top:1.5px solid var(--line); color:var(--off);
   transition:color .55s ease; }
@@ -102,14 +111,16 @@ body.idle { cursor:none; }
 .ln.in .mark { background-size:100% 100%; }
 
 /* ---------- 6 · logo + brýle ---------- */
-#s6 .halo { position:absolute; inset:0; pointer-events:none; background:
-    radial-gradient(circle at 90% 52%, rgba(198,255,26,.62) 0, rgba(198,255,26,.22) 300px, rgba(198,255,26,0) 640px),
-    repeating-radial-gradient(circle at 90% 52%, rgba(15,17,19,.065) 0 1.5px, transparent 1.5px 34px);
-  -webkit-mask:radial-gradient(circle at 90% 52%, #000 0 460px, transparent 1250px);
-          mask:radial-gradient(circle at 90% 52%, #000 0 460px, transparent 1250px);
-  opacity:0; transform:scale(.85); transform-origin:90% 52%; transition:opacity 0s .5s, transform 0s .5s; }
+/* střed záře = 90 % × 52 % slidu 1920×1080 (1728, 561.6 px), posunutý o přesah */
+#s6 .halo { --hc:calc(1728px + var(--ox, 0px)) calc(561.6px + var(--oy, 0px));
+  position:absolute; inset:calc(-1 * var(--oy, 0px)) calc(-1 * var(--ox, 0px)); pointer-events:none; background:
+    radial-gradient(circle at var(--hc), rgba(198,255,26,.62) 0, rgba(198,255,26,.22) 300px, rgba(198,255,26,0) 640px),
+    repeating-radial-gradient(circle at var(--hc), rgba(15,17,19,.065) 0 1.5px, transparent 1.5px 34px);
+  -webkit-mask:radial-gradient(circle at var(--hc), #000 0 460px, transparent 1250px);
+          mask:radial-gradient(circle at var(--hc), #000 0 460px, transparent 1250px);
+  opacity:0; transform:scale(.85); transform-origin:var(--hc); transition:opacity 0s .5s, transform 0s .5s; }
 #s6.on .halo { opacity:1; transform:none; transition:opacity 1.4s ease .2s, transform 2.2s var(--ease) .2s; }
-#gl6 { position:absolute; inset:0; }
+#gl6 { position:absolute; inset:calc(-1 * var(--oy, 0px)) calc(-1 * var(--ox, 0px)); }
 .logo6 { position:absolute; left:128px; top:361px; width:600px; height:auto; --d:.15s; }
 
 /* ---------- 7 · technika (schéma) ---------- */
@@ -174,7 +185,6 @@ body.idle { cursor:none; }
 
   <!-- 2 · video (Poppy a Krab) -->
   <section class="slide" id="s2">
-    <video id="vid" src="video/iris.mp4" preload="auto" playsinline></video>
     <p class="missing">video/iris.mp4</p>
   </section>
 
@@ -255,8 +265,11 @@ body.idle { cursor:none; }
     </ul>
   </section>
 
-  <div id="black"></div>
+
 </div>
+<!-- video slidu 2 a zatemnění (B) přes celé okno, mimo zmenšovaný #deck -->
+<div id="vidwrap"><video id="vid" src="video/iris.mp4" preload="auto" playsinline></video><div id="vbar"><i></i></div></div>
+<div id="black"></div>
 
 <script src="vendor/three-r158.min.js"></script>
 <script src="glasses.js"></script>
@@ -274,7 +287,13 @@ body.idle { cursor:none; }
   function fit() {
     const s = Math.min(innerWidth / 1920, innerHeight / 1080);
     deckEl.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px, ${(innerHeight - 1080 * s) / 2}px) scale(${s})`;
+    // Přesah pozadí k okrajům okna (px slidu): 16:10 → nahoře a dole, širší okno → po stranách.
+    const ox = Math.max(0, (innerWidth / s - 1920) / 2), oy = Math.max(0, (innerHeight / s - 1080) / 2);
+    deckEl.style.setProperty('--ox', ox + 'px'); deckEl.style.setProperty('--oy', oy + 'px');
+    if (g3) { g3.bleed = { l: ox, t: oy, r: 0, b: oy }; g3.resize(); }
+    if (g6) { g6.bleed = { l: ox, t: oy, r: ox, b: oy }; g6.resize(); }
   }
+  let g3 = null, g6 = null;   // 3D brýle (vytvoří se níž, fit() je pak zavolá znovu)
   addEventListener('resize', fit); fit();
 
   // ---------- čísla ----------
@@ -332,7 +351,6 @@ body.idle { cursor:none; }
     { theta: 1.78, phi: 1.44, r: 30, at: 'speaker', fx: 'speaker' },     // 3 · Odhalí falešnou zprávu: hlas do ucha
     { theta: 0.2, phi: 1.68, r: 25, at: 'mic', fx: 'mic' },              // 4 · Odpoví na otázky: mikrofon
   ];
-  let g3 = null, g6 = null;
   try {
     g3 = IrisGlasses.viewer($('#gl3'), { shadow: true, float: 0.12, pose: POSES3[0] });
     g6 = IrisGlasses.viewer($('#gl6'), {
@@ -340,12 +358,21 @@ body.idle { cursor:none; }
       screenX: 0.9, screenY: 0.52, modelRotation: [0.12, -0.45, 0.3],
     });
     if (STILL) { g3.still = true; g6.still = true; }
+    fit();   // přesah pro plátna brýlí
   } catch (e) { console.warn('3D brýle nejdou vykreslit:', e); }
 
   // ---------- video ----------
-  const s2 = $('#s2'), vid = $('#vid');
+  const s2 = $('#s2'), vid = document.getElementById('vid');
+  const vwrap = document.getElementById('vidwrap'), vfill = vwrap.querySelector('#vbar i');
   let vidOk = false, playAt = 0;
-  vid.addEventListener('loadeddata', () => { vidOk = true; s2.classList.remove('novideo'); });
+  vid.addEventListener('loadeddata', () => { vidOk = true; s2.classList.remove('novideo'); if (slides[cur] === s2) document.body.classList.add('vid'); });
+  // Průběh plynule po snímcích (timeupdate chodí jen ~4× za sekundu).
+  function vprog() {
+    vfill.style.transform = `scaleX(${vid.duration ? vid.currentTime / vid.duration : 0})`;
+    if (!vid.paused && !vid.ended) requestAnimationFrame(vprog);
+  }
+  vid.addEventListener('play', () => { vwrap.classList.add('run'); requestAnimationFrame(vprog); });
+  vid.addEventListener('pause', vprog);
   vid.addEventListener('error', () => { vidOk = false; s2.classList.add('novideo'); });
   vid.addEventListener('ended', () => { if (slides[cur] === s2) go(cur + 1, 0); });
   if (vid.error || vid.networkState === 3) s2.classList.add('novideo');
@@ -385,7 +412,8 @@ body.idle { cursor:none; }
       });
     }
     if (id === 's6' && g6) g6.enter(entering && !instant ? { x: 9, y: -1.5, ry: -0.7, rz: 0.25 } : null, entering && !instant ? 2200 : 0);
-    if (id === 's2') { vid.pause(); try { vid.currentTime = 0; } catch (e) {} }
+    document.body.classList.toggle('vid', id === 's2' && vidOk);
+    if (id === 's2') { vid.pause(); try { vid.currentTime = 0; } catch (e) {} vwrap.classList.remove('run'); vfill.style.transform = 'scaleX(0)'; }
     else if (!vid.paused) vid.pause();
 
     history.replaceState(null, '', `${location.pathname}${location.search}#${cur + 1}.${step}`);
@@ -421,7 +449,7 @@ body.idle { cursor:none; }
     else if (k === 'Home') go(0, 0);
     else if (k === 'End') go(slides.length - 1, 0);
     else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
-    else if (k === 'b' || k === 'B' || k === '.') $('#black').classList.toggle('on');
+    else if (k === 'b' || k === 'B' || k === '.') document.getElementById('black').classList.toggle('on');
     else if (/^[1-8]$/.test(k)) go(+k - 1, 0);
   });
   addEventListener('click', (e) => { if (e.button === 0) next(); });

@@ -427,12 +427,18 @@
       },
       setFx(name) { fxOn = name || null; },
       enter(f, ms) { enterFrom = ms ? f : null; e0 = performance.now(); eDur = ms || 0; },
+      // Přesah (px rozvržení): prvek je o tolik větší než základní záběr, aby na okně jiného poměru než 16:9 brýle
+      // nekončily před okrajem. Základní záběr zůstává stejný (velikost i poloha brýlí), projekce se jen prodlouží.
+      bleed: { l: 0, t: 0, r: 0, b: 0 },
       resize() {
         const r = el.getBoundingClientRect(), dpr = Math.min(global.devicePixelRatio || 1, 2);
         const w = Math.max(2, Math.round(r.width * dpr)), h = Math.max(2, Math.round(r.height * dpr));
         renderer.setSize(w, h, false);
-        camera.aspect = w / h;
-        if (cfg.screenX != null) camera.setViewOffset(w, h, Math.round(w * (0.5 - cfg.screenX)), Math.round(h * (0.5 - (cfg.screenY != null ? cfg.screenY : 0.5))), w, h);
+        const k = el.offsetWidth ? w / el.offsetWidth : 1, b = v.bleed;
+        const fw = Math.max(2, w - (b.l + b.r) * k), fh = Math.max(2, h - (b.t + b.b) * k);
+        const sx = cfg.screenX != null ? cfg.screenX : 0.5, sy = cfg.screenY != null ? cfg.screenY : 0.5;
+        camera.aspect = fw / fh;
+        camera.setViewOffset(fw, fh, Math.round(fw * (0.5 - sx) - b.l * k), Math.round(fh * (0.5 - sy) - b.t * k), w, h);
         camera.updateProjectionMatrix();
       },
       frame(now) {
