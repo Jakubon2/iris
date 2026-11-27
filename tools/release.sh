@@ -22,7 +22,7 @@ mkdir -p releases
 
 if [[ -z "${VERSION:-}" ]]; then
   last=$( { grep -ohE '(druhe-oci|iris)-v[0-9]+' docs/PROGRESS.md docs/HANDOFF.md 2>/dev/null || true
-            ls releases 2>/dev/null || true
+            ls releases 2>/dev/null | grep -oE '(druhe-oci|iris)-v[0-9]+' || true
             grep -ohE 'APK v[0-9]+' docs/PROGRESS.md docs/HANDOFF.md 2>/dev/null || true; } \
           | grep -oE '[0-9]+$' | sort -n | tail -1)
   VERSION=$(( ${last:-0} + 1 ))
