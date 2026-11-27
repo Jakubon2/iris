@@ -1,8 +1,9 @@
 /*
-  Iris pitch – 3D chytré brýle: wayfarer ve stylu Ray-Ban Meta (černý lesklý acetát, čirá skla, kamera a kontrolka
-  v rozích, silné nožičky s reproduktory, mikrofon v mostu), bez log. Model je procedurální v three.js r158
-  (klasický skript window.THREE) → deck běží i z file:// bez serveru, bez souboru s modelem a bez internetu.
-  Jednotky: centimetry (šířka 14,4; sklo 4,6 × 4; most 2,1). Přední strana míří na +Z, nahoře je +Y.
+  Iris pitch – 3D chytré brýle podle Ray-Ban Meta Wayfarer: černý lesklý acetát, čirá skla, hranatá křidélka s velkou
+  kamerou a kontrolkou, pevný roh obruby s kovovým pantem, vysoké nožičky s pádlem u ucha, spoušť nahoře na pravé
+  nožičce, reproduktory zespodu, mikrofon v mostu. Bez log. Model je procedurální v three.js r158 (klasický skript
+  window.THREE) → deck běží i z file:// bez serveru, bez souboru s modelem a bez internetu.
+  Jednotky: centimetry (šířka 14,6; sklo 4,8 × 3,9; most 2,4; nožička 15). Přední strana míří na +Z, nahoře je +Y.
 
   IrisGlasses.viewer(el, cfg) vrací prohlížeč:
     setPose({theta, phi, r, at}, ms)  kamera na oběžné dráze kolem bodu `at` (azimut, polární úhel, vzdálenost);
@@ -21,13 +22,13 @@
   const DEPTH = 0.3;                     // tloušťka obruby bez zaoblení
   const BEVEL_T = 0.16, BEVEL_S = 0.12;  // zaoblené hrany acetátu
   const Z_FRONT = DEPTH + BEVEL_T, Z_BACK = -BEVEL_T;
-  const LIME = 0xC6FF1A, INK = 0x0F1113;
+  const LIME = 0xC6FF1A;
 
   // ---------- obrysy (cm, pohled zepředu; pravá polovina, levá je zrcadlová) ----------
 
   // Otvor pro pravé sklo: lichoběžník wayfareru jako superelipsa – nahoře širší a hranatější, dole užší a oblá,
   // lehce natočená (horní linka stoupá ke spánku). th = 0 u spánku, π/2 nahoře, π u nosu, −π/2 dole.
-  const LENS = { cx: 3.74, cy: -0.06, a: 2.3, b: 2.02, nTop: 4.2, nBot: 2.6, taper: 0.07, rot: 0.04 };
+  const LENS = { cx: 3.62, cy: -0.04, a: 2.44, b: 1.88, nTop: 5, nBot: 3.1, taper: 0.11, rot: 0.055 };
   function lensPt(th, grow) {
     const c = Math.cos(th), s = Math.sin(th), n = s >= 0 ? LENS.nTop : LENS.nBot;
     const y0 = (LENS.b + grow) * Math.sign(s) * Math.pow(Math.abs(s), 2 / n);
@@ -39,19 +40,24 @@
   // pro sklo je o BEVEL_S menší a vnější okraj o BEVEL_S větší. (Čelo se trianguluje přesně na svém obrysu –
   // se záporným bevelOffset by úhlopříčky čela zasahovaly do otvoru.)
   const HOLE_R = Array.from({ length: 72 }, (_, i) => lensPt(i / 72 * Math.PI * 2, BEVEL_S));
-  // Vnější obrys (pravá polovina, po směru hodin): rovná horní linka, křidélko s pantem, pak kolem skla
-  // ve stálé vzdálenosti (obruba 0,5 cm) až k nosu a obloukem pod most.
-  const RIM = 0.5;
-  const OUTLINE_R = [[0, 2.22], [1.3, 2.26], [3.7, 2.38], [5.9, 2.5], [6.78, 2.54], [7.04, 2.3], [7.06, 1.6], [6.94, 0.94], [6.62, 0.3]]
+  // Vnější obrys (pravá polovina, po směru hodin): skoro rovná horní linka, hranaté křidélko (v něm je kamera),
+  // pak kolem skla ve stálé vzdálenosti až k nosu a obloukem pod most.
+  const RIM = 0.44;
+  const OUTLINE_R = [[0, 2.24], [1.3, 2.27], [3.6, 2.38], [5.8, 2.5], [6.85, 2.54], [7.1, 2.46], [7.18, 2.2], [7.18, 1.5],
+    [7.12, 1.08], [6.92, 0.74], [6.6, 0.28]]
     .concat(Array.from({ length: 19 }, (_, i) => lensPt(-0.1 - i / 18 * (Math.PI - 0.1 + 0.12), RIM - BEVEL_S)))
-    .concat([[0.6, 0.96], [0, 1.2]]);
-  // Nožička z boku (u = dozadu od pantu, v = výška): u pantu silná (elektronika), u ucha ohyb dolů.
-  const TEMPLE = [[0, 0.75], [9.6, 0.55], [12.9, -0.25], [14.7, -2.05], [14.15, -2.3], [12.4, -0.8], [9.4, -0.42], [0, -0.72]];
-  const TEMPLE_R = [0.32, 2.6, 1.5, 0.38, 0.38, 1.5, 2.6, 0.32];
-  const TH = 0.52, TB = 0.1, T_OUT = TH + TB;       // tloušťka nožičky u pantu
-  const WING_X = 7.18;                               // vnější okraj křidélka (tělo obruby)
-  const CAM = { x: 6.62, y: 2.14, r: 0.3 };          // kamera vpravo při pohledu zepředu (levá strana nositele)
-  const TAP_U = 4.2, SPEAKER_U = 8.46;               // dotyková plocha a reproduktor: vzdálenost od pantu
+    .concat([[0.62, 1.0], [0, 1.22]]);
+  const WING_X = 7.3;                                // vnější okraj křidélka (tělo obruby)
+  const CAM = { x: 6.7, y: 2.0, r: 0.4 };            // kamera vpravo při pohledu zepředu (levá strana nositele)
+
+  // Boční profily (u = dozadu, v = výška). Roh obruby je pevný kus za křidélkem, za ním pant a nožička:
+  // u pantu vysoká (elektronika), k uchu se zužuje a končí pádlem ohnutým dolů.
+  const TH = 0.56, TB = 0.1, T_OUT = TH + TB;        // tloušťka rohu a nožičky u pantu
+  const CORNER_L = 1.45, SEAM = 0.035;
+  const CORNER = [[0, 0.78], [CORNER_L, 0.78], [CORNER_L, -0.78], [0, -0.78]], CORNER_RAD = [0.03, 0.05, 0.05, 0.03];
+  const TEMPLE = [[0, 0.78], [9.4, 0.62], [11.9, -0.2], [13.9, -2.35], [13.1, -2.85], [11.1, -0.95], [8.9, -0.42], [0, -0.78]];
+  const TEMPLE_RAD = [0.05, 2.3, 1.5, 0.36, 0.36, 1.7, 2.5, 0.05];   // poloměry rohů čela (vypuklé −TB, vyduté +TB)
+  const TAP_U = 3.4, SPEAKER_U = 7.3;                // dotyková plocha a reproduktor: vzdálenost od pantu
 
   // Uzavřená hladká křivka skrz body (dostředivý Catmull-Rom nepřestřeluje v rozích).
   function loopPts(points, n) {
@@ -81,6 +87,33 @@
       s.quadraticCurveTo(pts[i][0], pts[i][1], outP[i][0], outP[i][1]);
     }
     return s;
+  }
+  // Zmenší mnohoúhelník o d (každou hranu posune dovnitř a sousední hrany znovu protne).
+  function inset(pts, d) {
+    let area = 0;
+    for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; area += a[0] * b[1] - b[0] * a[1]; }
+    const sgn = area > 0 ? 1 : -1, n = pts.length, lines = [];
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const nx = -(b[1] - a[1]) / l * sgn, ny = (b[0] - a[0]) / l * sgn;      // normála dovnitř
+      lines.push([a[0] + nx * d, a[1] + ny * d, b[0] - a[0], b[1] - a[1]]);
+    }
+    return pts.map((_, i) => {
+      const p = lines[(i - 1 + n) % n], q = lines[i], den = p[2] * q[3] - p[3] * q[2];
+      const t = ((q[0] - p[0]) * q[3] - (q[1] - p[1]) * q[2]) / den;
+      return [p[0] + p[2] * t, p[1] + p[3] * t];
+    });
+  }
+  // Výška horní nebo dolní hrany uzavřeného obrysu v místě u.
+  function edgeAt(pts, u, bottom) {
+    let best = bottom ? Infinity : -Infinity;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      if (a.x === b.x || (a.x - u) * (b.x - u) > 0) continue;
+      const v = a.y + (b.y - a.y) * (u - a.x) / (b.x - a.x);
+      best = bottom ? Math.min(best, v) : Math.max(best, v);
+    }
+    return best;
   }
 
   // ---------- geometrie ----------
@@ -116,6 +149,14 @@
   }
 
   const EXTRUDE = { bevelEnabled: true, bevelSegments: 8, curveSegments: 12 };
+  // Boční díl (roh, nožička): profil vytažený do tloušťky a otočený tak, že u → −Z, v → Y, tloušťka → +X.
+  function sidePiece(shape, warp) {
+    const g = finish(new T.ExtrudeGeometry(shape, Object.assign({
+      depth: TH, bevelThickness: TB, bevelSize: TB,
+    }, EXTRUDE)), TH + TB, -TB, 0, warp);
+    g.rotateY(Math.PI / 2);
+    return g;
+  }
   const fxMat = (color) => new T.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide, toneMapped: false });
 
   // Kruhy rozbíhající se po povrchu (ťuknutí, kamera). Leží v rovině XY skupiny.
@@ -127,12 +168,12 @@
     group.visible = false;
     return { kind: 'ripple', group, rings, dot, r0, r1 };
   }
-  // Zvukové vlny: tři oblouky kolem středu skupiny, mířící směrem `aim` (úhel v rovině XY skupiny).
+  // Zvukové vlny v barvě Iris: tři oblouky kolem středu skupiny, mířící směrem `aim` (úhel v rovině XY skupiny).
   // dir = +1 zvuk ven (reproduktor), −1 dovnitř (mikrofon).
   function waves(aim, dir) {
     const group = new T.Group(), arcs = [];
     [0.48, 0.88, 1.28].forEach((r) => {
-      const m = new T.Mesh(new T.RingGeometry(r - 0.036, r + 0.036, 64, 1, aim - 0.62, 1.24), fxMat(INK));
+      const m = new T.Mesh(new T.RingGeometry(r - 0.055, r + 0.055, 64, 1, aim - 0.62, 1.24), fxMat(LIME));
       m.renderOrder = 10; group.add(m); arcs.push(m);
     });
     group.visible = false;
@@ -151,7 +192,7 @@
     } else {
       f.arcs.forEach((m, i) => {
         const c = Math.max(0, Math.cos(Math.PI * 2 * (t * 1.1 - f.dir * i * 0.2)));
-        m.material.opacity = w * (0.38 + 0.62 * c * c);
+        m.material.opacity = w * (0.5 + 0.5 * c * c);
       });
     }
   }
@@ -169,17 +210,22 @@
       sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>',
         '#include <dithering_fragment>\n float irisF = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.0);\n gl_FragColor.a = mix(gl_FragColor.a, 0.5, irisF);');
     };
-    const metalMat = new T.MeshStandardMaterial({ color: 0x8b939b, metalness: 1, roughness: 0.22 });
+    const metalMat = new T.MeshStandardMaterial({ color: 0xa3abb3, metalness: 1, roughness: 0.2 });
+    const bezelMat = new T.MeshStandardMaterial({ color: 0x33373c, metalness: 1, roughness: 0.3 });
     const glassMat = new T.MeshPhysicalMaterial({ color: 0x030405, roughness: 0.03, metalness: 0.3, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.8 });
     const tintMat = new T.MeshPhysicalMaterial({ color: 0x1f4a78, roughness: 0.06, metalness: 0.7, clearcoat: 1, envMapIntensity: 1.6 });
-    const ledMat = new T.MeshBasicMaterial({ color: 0xe9edf0 });
-    const grilleMat = new T.MeshStandardMaterial({ color: 0x4a5057, metalness: 0.7, roughness: 0.45 });
+    const whiteMat = new T.MeshBasicMaterial({ color: 0xe9edf0 });
+    const frostMat = new T.MeshStandardMaterial({ color: 0x8f959c, metalness: 0.1, roughness: 0.7 });
+    const greyMat = new T.MeshStandardMaterial({ color: 0x4a5057, metalness: 0.7, roughness: 0.45 });
+    const buttonMat = new T.MeshStandardMaterial({ color: 0x25282d, metalness: 0.1, roughness: 0.55 });
+    const tabMat = new T.MeshStandardMaterial({ color: 0xb4b9bf, metalness: 0.3, roughness: 0.5 });
 
     const g = new T.Group(), fx = {}, marks = {};
     const mark = (name, parent, x, y, z) => { const o = new T.Object3D(); o.position.set(x, y, z); parent.add(o); marks[name] = o; };
+    const add = (parent, geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
 
     // Obruba
-    const outline = loopPts(OUTLINE_R.concat(mirror(OUTLINE_R.slice(1, -1)).reverse()), 440);
+    const outline = loopPts(OUTLINE_R.concat(mirror(OUTLINE_R.slice(1, -1)).reverse()), 480);
     const holes = [loopPts(HOLE_R, 200), loopPts(mirror(HOLE_R), 200)];
     const shape = new T.Shape(ccw(outline));
     holes.forEach((h) => shape.holes.push(new T.Path(h)));
@@ -202,69 +248,76 @@
 
     // Nosní opěrky (součást acetátu, za obrubou u nosu).
     for (const side of [1, -1]) {
-      const pad = new T.Mesh(new T.SphereGeometry(1, 32, 24), frameMat);
+      const pad = add(g, new T.SphereGeometry(1, 32, 24), frameMat, side * 1.2, -0.75, Z_BACK - 0.14);
       pad.scale.set(0.15, 0.5, 0.24);
-      pad.position.set(side * 1.3, -0.7, Z_BACK - 0.14);
       pad.rotation.set(0.1, side * 0.45, side * 0.3);
-      g.add(pad);
     }
 
-    // Nožičky: ke špičce se ztenčují a stáčejí k hlavě. Na spodní straně u ucha mřížka reproduktoru.
-    const templeGeo = finish(new T.ExtrudeGeometry(rounded(TEMPLE, TEMPLE_R), Object.assign({
-      depth: TH, bevelThickness: TB, bevelSize: TB, bevelOffset: -TB,
-    }, EXTRUDE)), TH + TB, -TB, 0, (u, v, t) => {
-      const k = Math.min(1, Math.max(0, u / 14)), s = 1 - 0.36 * k * k * (3 - 2 * k), back = Math.max(0, u - 8.5);
-      return [u, v, T_OUT - (T_OUT - t) * s - 0.011 * back * back];
+    // Roh obruby (pevný kus za křidélkem), kovový pant se šroubkem a nožička.
+    const cornerGeo = sidePiece(rounded(inset(CORNER, TB), CORNER_RAD));
+    const templeShape = rounded(inset(TEMPLE, TB), TEMPLE_RAD), templePts = templeShape.getPoints(12);
+    const bottomAt = (u) => edgeAt(templePts, u, true) - TB, topAt = (u) => edgeAt(templePts, u, false) + TB;   // hrany těla nožičky
+    const templeGeo = sidePiece(templeShape, (u, v, t) => {
+      const k = Math.min(1, Math.max(0, u / 13.5)), s = 1 - 0.36 * k * k * (3 - 2 * k), back = Math.max(0, u - 7.6);
+      return [u, v, T_OUT - (T_OUT - t) * s - 0.012 * back * back];
     });
-    templeGeo.rotateY(Math.PI / 2);                      // u → −Z, v → Y, tloušťka → +X
-    const hinges = {};
+    const zCorner = Z_BACK - WRAP * 6.9 * 6.9 + 0.25, hinges = {};
     for (const side of [1, -1]) {
+      const corner = new T.Group();
+      corner.position.set(side * (WING_X - T_OUT), 1.74, zCorner);
+      corner.scale.x = side;                             // levá strana je zrcadlová
+      corner.add(new T.Mesh(cornerGeo, frameMat));
+      for (const v of [-0.42, 0, 0.42]) add(corner, new T.CylinderGeometry(0.09, 0.09, 0.3, 24), metalMat, -0.04, v, -(CORNER_L + SEAM / 2));
+      add(corner, new T.CylinderGeometry(0.075, 0.075, 0.03, 24), metalMat, 0.3, 0.785, -(CORNER_L - 0.2));    // šroubek pantu
+      g.add(corner);
+
       const hinge = new T.Group();
-      hinge.position.set(side * (WING_X - T_OUT), 1.68, Z_BACK - WRAP * 6.6 * 6.6);
+      hinge.position.set(side * (WING_X - T_OUT), 1.74, zCorner - CORNER_L - SEAM);
       hinge.rotation.y = -side * 0.03;
-      hinge.scale.x = side;                              // levá nožička je zrcadlová
+      hinge.scale.x = side;
       hinge.add(new T.Mesh(templeGeo, frameMat));
-      for (let i = 0; i < 5; i++) {                      // mřížka reproduktoru
-        const bar = new T.Mesh(new T.BoxGeometry(0.28, 0.014, 0.07), grilleMat);
-        bar.position.set(0.35, -0.497, -(SPEAKER_U - 0.36 + i * 0.18));
-        hinge.add(bar);
+      for (let i = 0; i < 5; i++) {                      // mřížka reproduktoru zespodu
+        const u = SPEAKER_U - 0.36 + i * 0.18;
+        add(hinge, new T.BoxGeometry(0.3, 0.014, 0.07), greyMat, 0.36, bottomAt(u) - 0.002, -u);
       }
-      for (const v of [-0.34, 0, 0.34]) {                // kovový pant
-        const barrel = new T.Mesh(new T.CylinderGeometry(0.075, 0.075, 0.24, 24), metalMat);
-        barrel.position.set(0.04, v, 0.03);
-        hinge.add(barrel);
-      }
+      const tab = add(hinge, new T.CapsuleGeometry(0.2, 0.42, 8, 20), tabMat, -TB - 0.004, 0.1, -0.95);      // šedá ploška uvnitř u pantu
+      tab.rotation.x = Math.PI / 2; tab.scale.set(0.12, 1, 1);
       g.add(hinge);
       hinges[side] = hinge;
     }
+    // Spoušť nahoře na pravé nožičce nositele (−X).
+    const button = add(hinges[-1], new T.CapsuleGeometry(0.11, 0.72, 8, 20), buttonMat, 0.33, topAt(1.2) + 0.004, -1.2);
+    button.rotation.x = Math.PI / 2; button.scale.set(1, 1, 0.4);
 
     // Ťuknutí: dotyková plocha na vnější straně pravé nožičky nositele (−X).
-    fx.tap = ripple(0.15, 0.6, true);
-    fx.tap.group.position.set(T_OUT + 0.012, 0.02, -TAP_U);
+    fx.tap = ripple(0.15, 0.62, true);
+    fx.tap.group.position.set(T_OUT + 0.012, 0, -TAP_U);
     fx.tap.group.rotation.y = Math.PI / 2;
     hinges[-1].add(fx.tap.group);
     mark('tap', hinges[-1], T_OUT, 0, -TAP_U);
 
     // Reproduktor: zvuk jde ze spodní strany nožičky dolů a dozadu k uchu.
+    const vSpeaker = bottomAt(SPEAKER_U);
     fx.speaker = waves(-Math.PI / 2 + 0.3, 1);
-    fx.speaker.group.position.set(0.35, -0.5, -SPEAKER_U);
+    fx.speaker.group.position.set(0.36, vSpeaker - 0.02, -SPEAKER_U);
     fx.speaker.group.rotation.y = Math.PI / 2;           // rovina oblouků = bok nožičky
     hinges[1].add(fx.speaker.group);
-    mark('speaker', hinges[1], 0.35, -0.95, -SPEAKER_U - 0.2);
+    mark('speaker', hinges[1], 0.36, vSpeaker - 0.5, -SPEAKER_U - 0.2);
 
-    // Kamera (levá strana nositele) a kontrolka (pravá) v rozích obruby.
+    // Kamera (levá strana nositele) a kontrolka (pravá): velká kruhová okénka v křidélkách.
     [[1, true], [-1, false]].forEach(([side, isCamera]) => {
       const u = new T.Group(), x = side * CAM.x;
-      const cyl = (r1, r2, h, mat, z) => { const m = new T.Mesh(new T.CylinderGeometry(r1, r2, h, 64), mat); m.rotation.x = Math.PI / 2; m.position.z = z; u.add(m); };
-      const disc = (r, mat, z, dx, dy) => { const m = new T.Mesh(new T.CircleGeometry(r, 48), mat); m.position.set(dx || 0, dy || 0, z); u.add(m); };
-      cyl(CAM.r, CAM.r + 0.015, 0.05, metalMat, 0);
-      cyl(CAM.r - 0.04, CAM.r - 0.04, 0.06, glassMat, 0.005);
+      const cyl = (r, h, mat, z) => { const m = new T.Mesh(new T.CylinderGeometry(r, r, h, 72), mat); m.rotation.x = Math.PI / 2; m.position.z = z; u.add(m); };
+      const disc = (r, mat, z, dx, dy) => { const m = new T.Mesh(new T.CircleGeometry(r, 64), mat); m.position.set(dx || 0, dy || 0, z); u.add(m); };
+      cyl(CAM.r, 0.05, bezelMat, 0);
+      cyl(CAM.r - 0.035, 0.06, glassMat, 0.005);
       if (isCamera) {
-        disc(0.13, tintMat, 0.04); disc(0.06, glassMat, 0.042); disc(0.018, ledMat, 0.044, 0.045, 0.05);
-        fx.camera = ripple(CAM.r, 0.74, false);
-        fx.camera.group.position.z = 0.03;
+        disc(0.25, bezelMat, 0.037); disc(0.2, glassMat, 0.039); disc(0.15, tintMat, 0.041); disc(0.07, glassMat, 0.043);
+        disc(0.022, whiteMat, 0.045, 0.06, 0.07);
+        fx.camera = ripple(CAM.r, 0.88, false);
+        fx.camera.group.position.z = 0.05;
         u.add(fx.camera.group);
-      } else disc(0.035, ledMat, 0.04);
+      } else { disc(0.15, frostMat, 0.037); disc(0.04, whiteMat, 0.039); }
       u.position.set(x, CAM.y, Z_FRONT - WRAP * x * x + 0.012);
       u.rotation.y = Math.atan(2 * WRAP * x);
       g.add(u);
@@ -273,9 +326,9 @@
 
     // Mikrofon v mostu: hlas přichází zdola.
     const mic = new T.Group();
-    const micRing = new T.Mesh(new T.RingGeometry(0.05, 0.075, 32), metalMat); mic.add(micRing);
-    const micHole = new T.Mesh(new T.CircleGeometry(0.05, 32), grilleMat); mic.add(micHole);
-    mic.position.set(0, 1.66, Z_FRONT + 0.006);
+    mic.add(new T.Mesh(new T.RingGeometry(0.05, 0.075, 32), metalMat));
+    mic.add(new T.Mesh(new T.CircleGeometry(0.05, 32), greyMat));
+    mic.position.set(0, 1.72, Z_FRONT + 0.006);
     g.add(mic);
     fx.mic = waves(-Math.PI / 2, -1);
     fx.mic.group.position.set(0, 1.0, Z_FRONT + 0.25);
@@ -306,7 +359,7 @@
     panel(4, 9, 0xffffff, 2.6, [-14, 1, 4]);         // levý pruh
     panel(4, 9, 0xffffff, 1.8, [14, 1, -3]);         // pravý pruh
     panel(7, 2.5, 0xffffff, 0.8, [0, 5, 14]);        // přední výplň shora
-    panel(22, 3, 0xffffff, 1.5, [0, -6.5, 12]);     // odraz od stolu: jemný lesk na čele obruby
+    panel(22, 3, 0xffffff, 1.5, [0, -6.5, 12]);      // odraz od stolu: jemný lesk na čele obruby
     panel(6, 3, 0xffffff, 1.2, [0, 3, -14.5]);       // zadní světlo: hrany nožiček
     if (cfg.accent) {                                // limetkový odlesk zezadu
       panel(5, 12, cfg.accent, 3.0, [11, 2, -11]);

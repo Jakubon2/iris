@@ -9,7 +9,7 @@
   Ovládání: klik / → / mezerník / PageDown = další krok · ← / PageUp = zpět · F celá obrazovka · B černá · 1–8 skok
   Kroky: 1 (prázdný → klik: číslo naběhne od 0) · 2 video (klik = přehrát, po konci samo dál) · 3 čtyři funkce
          + 3D brýle (4 kliky, každý přiblíží jednu část brýlí) · 4 Meta / Google / Spořitelna (přechod = řádek 1,
-         pak 2 kliky) · 5 odpočet 1,5 mld → 0 Kč (sám) · 6 logo + brýle · 7 technika · 8 další funkce.
+         pak 2 kliky) · 5 odpočet 1,34 mld → 0 Kč (sám) · 6 logo + brýle · 7 technika · 8 další funkce.
   Záloha PDF: NODE_PATH=… node pitch/deck/render.js → deck.pdf
 -->
 <style>
@@ -164,12 +164,12 @@ body.idle { cursor:none; }
 
 <div id="deck">
 
-  <!-- 1 · 1 500 000 000 Kč – klik: číslo naběhne od nuly -->
+  <!-- 1 · 1 340 000 000 Kč – klik: číslo naběhne od nuly -->
   <section class="slide" id="s1" data-steps="1">
     <div class="rings big"></div>
     <p class="num" id="n1"></p>
     <div class="lbar"></div>
-    <p class="src">Odhad z&nbsp;dat ČBA, leden–září 2026 · bez falešných bankéřů po telefonu</p>
+    <p class="src">Vlastní výpočet podle: ČBA, E-šmejdi útočili na 11,8&nbsp;mld. korun (cit. Budín, 2026)</p>
   </section>
 
   <!-- 2 · video (Poppy a Krab) -->
@@ -278,9 +278,10 @@ body.idle { cursor:none; }
   addEventListener('resize', fit); fit();
 
   // ---------- čísla ----------
-  // 1,5 mld Kč = škoda klientů bank za leden–září 2026 podle ČBA (přes 2,2 mld) bez podvodných telefonátů
-  // falešných bankéřů (zhruba 35 %), které Iris neřeší. Jedno číslo pro slide 1 i odpočet na slidu 5.
-  const BIG = 1500000000;
+  // 1,34 mld Kč = vlastní výpočet týmu ze zprávy ČBA „E-šmejdi útočili na 11,8 mld. korun“ (leden–září 2026,
+  // škoda klientů přes 2,2 mld Kč) bez podvodných telefonátů falešných bankéřů, které Iris neřeší.
+  // Jedno číslo pro slide 1 i odpočet na slidu 5.
+  const BIG = 1340000000;
   const groups = (n) => {
     const s = String(n), out = [];
     for (let i = s.length; i > 0; i -= 3) out.unshift(s.slice(Math.max(0, i - 3), i));
