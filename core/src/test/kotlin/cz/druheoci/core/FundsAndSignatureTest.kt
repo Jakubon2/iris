@@ -108,7 +108,7 @@ class FundsAndSignatureTest {
     assertEquals(1, bank.signatureRequested)
     val i = voice.spoken.indexOf("Potvrďte prosím platbu v Georgi.")
     assertTrue(i >= 0)
-    assertEquals("Platba odeslána. Najdete ji v Georgi.", voice.spoken.last())
+    assertEquals("Platba odeslána.", voice.spoken.last())
     assertTrue(i < voice.spoken.lastIndex)
   }
 

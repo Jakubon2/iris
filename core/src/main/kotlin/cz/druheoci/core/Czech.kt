@@ -11,9 +11,14 @@ object Czech {
   private val HUNDREDS =
       listOf("", "sto", "dvě stě", "tři sta", "čtyři sta", "pět set", "šest set", "sedm set", "osm set", "devět set")
 
-  enum class Gender { MASCULINE, FEMININE }
+  enum class Gender { MASCULINE, FEMININE, NEUTER }
 
-  /** 0..999 999 999 slovy. Rod ovlivňuje jen poslední 1 a 2 (jedna/dvě koruny, jeden/dva haléře). */
+  /**
+   * 0..999 999 999 999 slovy. Rod ovlivňuje jen poslední jednotku:
+   * samostatně „jedna/jedno, dvě“ (jedna koruna, dvě koruny, jedno euro), ve složené číslovce
+   * typu dvacet dva se pojí s 2. pádem a zní „jedna, dva“ pro ženský i střední rod
+   * (dvacet jedna korun, dvacet dva korun, dvacet dva eur); mužský rod „dvacet jeden, dvacet dva“.
+   */
   fun number(n: Long, gender: Gender = Gender.MASCULINE): String {
     // Sandbox ČS má testovací účty s desítkami milionů – rozsah do bilionu, záporná čísla „minus …“.
     if (n < 0) return "minus " + number(-n, gender)
@@ -25,13 +30,13 @@ object Czech {
     val thousands = (n / 1000) % 1000
     val rest = n % 1000
     if (billions > 0) {
-      parts += if (billions == 1L) "miliarda" else "${below1000(billions, Gender.FEMININE)} ${plural(billions, "miliardy", "miliard")}"
+      parts += if (billions == 1L) "miliarda" else "${below1000(billions, Gender.FEMININE)} ${form(billions, "miliarda", "miliardy", "miliard")}"
     }
     if (millions > 0) {
-      parts += if (millions == 1L) "milion" else "${below1000(millions, Gender.MASCULINE)} ${plural(millions, "miliony", "milionů")}"
+      parts += if (millions == 1L) "milion" else "${below1000(millions, Gender.MASCULINE)} ${form(millions, "milion", "miliony", "milionů")}"
     }
     if (thousands > 0) {
-      parts += if (thousands == 1L) "tisíc" else "${below1000(thousands, Gender.MASCULINE)} ${plural(thousands, "tisíce", "tisíc")}"
+      parts += if (thousands == 1L) "tisíc" else "${below1000(thousands, Gender.MASCULINE)} ${form(thousands, "tisíc", "tisíce", "tisíc")}"
     }
     if (rest > 0) parts += below1000(rest, gender)
     return parts.joinToString(" ")
@@ -44,47 +49,86 @@ object Czech {
     if (h > 0) out += HUNDREDS[h]
     when {
       t == 0 -> {}
-      t < 10 -> out += unit(t, gender)
+      t < 10 -> out += unit(t, gender, compound = false)
       t < 20 -> out += TEENS[t - 10]
       else -> {
         out += TENS[t / 10]
-        if (t % 10 != 0) out += unit(t % 10, gender)
+        if (t % 10 != 0) out += unit(t % 10, gender, compound = true)
       }
     }
     return out.joinToString(" ")
   }
 
-  private fun unit(d: Int, gender: Gender): String =
+  private fun unit(d: Int, gender: Gender, compound: Boolean): String =
       when {
-        gender == Gender.FEMININE && d == 1 -> "jedna"
-        gender == Gender.FEMININE && d == 2 -> "dvě"
+        gender == Gender.MASCULINE -> ONES_M[d]
+        // „dvacet jedna korun“, „dvacet dva korun / eur“ – s 2. pádem množného čísla.
+        compound && d == 1 -> "jedna"
+        compound -> ONES_M[d]
+        d == 1 -> if (gender == Gender.FEMININE) "jedna" else "jedno"
+        d == 2 -> "dvě"
         else -> ONES_M[d]
       }
 
-  /** 2–4 → few, jinak many (stačí pro tisíce a miliony nad 1). */
-  private fun plural(n: Long, few: String, many: String): String = if (n % 100 in 2..4) few else many
+  /**
+   * Tvar podstatného jména podle čísla (podle posledních dvou číslic):
+   * 1, 101, 1 001 → one (koruna); 2–4, 102–104 → few (koruny);
+   * 0, 5–20, 25–99 a složené 21–24, 121… (dvacet dva korun) → many (korun).
+   */
+  fun form(n: Long, one: String, few: String, many: String): String {
+    val a = if (n < 0) -n else n
+    val t = a % 100
+    return when {
+      t == 1L -> one
+      t in 2L..4L -> few
+      else -> many
+    }
+  }
 
-  /** Tvar podle čísla: 1 koruna, 2–4 koruny, 0 a 5+ korun. */
-  fun form(n: Long, one: String, few: String, many: String): String =
-      when (n) {
-        1L -> one
-        in 2L..4L -> few
-        else -> many
-      }
+  private class Currency(
+      val gender: Gender,
+      val one: String,
+      val few: String,
+      val many: String,
+      val minorGender: Gender,
+      val minorOne: String,
+      val minorFew: String,
+      val minorMany: String,
+  )
 
-  /** 124900 → „tisíc dvě stě čtyřicet devět korun“; 4550 → „čtyřicet pět korun padesát haléřů“. */
+  private val CURRENCIES =
+      mapOf(
+          "CZK" to Currency(Gender.FEMININE, "koruna", "koruny", "korun", Gender.MASCULINE, "haléř", "haléře", "haléřů"),
+          "EUR" to Currency(Gender.NEUTER, "euro", "eura", "eur", Gender.MASCULINE, "cent", "centy", "centů"),
+          "USD" to Currency(Gender.MASCULINE, "dolar", "dolary", "dolarů", Gender.MASCULINE, "cent", "centy", "centů"),
+          "GBP" to Currency(Gender.FEMININE, "libra", "libry", "liber", Gender.FEMININE, "pence", "pence", "pencí"),
+          "CHF" to Currency(Gender.MASCULINE, "frank", "franky", "franků", Gender.MASCULINE, "centim", "centimy", "centimů"),
+          "PLN" to Currency(Gender.MASCULINE, "zlotý", "zloté", "zlotých", Gender.MASCULINE, "groš", "groše", "grošů"),
+          "HUF" to Currency(Gender.MASCULINE, "forint", "forinty", "forintů", Gender.MASCULINE, "fillér", "filléry", "fillérů"),
+      )
+
+  /** Číslo + podstatné jméno ve správném tvaru: (22, FEMININE, koruna…) → „dvacet dva korun“. */
+  private fun counted(n: Long, gender: Gender, one: String, few: String, many: String): String =
+      "${number(n, gender)} ${form(n, one, few, many)}"
+
+  /**
+   * 124900 → „tisíc dvě stě čtyřicet devět korun“; 4550 → „čtyřicet pět korun padesát haléřů“;
+   * 2200 → „dvacet dva korun“; EUR 100 → „jedno euro“, 250 → „dvě eura padesát centů“.
+   */
   fun amount(amountMinor: Long, currency: String = "CZK"): String {
     if (amountMinor < 0) return "minus " + amount(-amountMinor, currency)
     val whole = amountMinor / 100
     val cents = amountMinor % 100
-    if (currency != "CZK") {
+    val c = CURRENCIES[currency.uppercase()]
+    if (c == null) {
+      // Neznámá měna: kód se nehláskuje („U S D“), řekne se jako slovo – jen u měn bez tabulky.
       val num = number(whole)
-      val c = if (currency == "EUR") "eur" else currency.toList().joinToString(" ")
-      return if (cents == 0L) "$num $c" else "$num $c ${number(cents)} centů"
+      return if (cents == 0L) "$num $currency" else "$num $currency ${counted(cents, Gender.FEMININE, "setina", "setiny", "setin")}"
     }
-    val k = "${number(whole, Gender.FEMININE)} ${form(whole, "koruna", "koruny", "korun")}"
-    if (cents == 0L) return k
-    return "$k ${number(cents)} ${form(cents, "haléř", "haléře", "haléřů")}"
+    val main = counted(whole, c.gender, c.one, c.few, c.many)
+    if (cents == 0L) return main
+    val minor = counted(cents, c.minorGender, c.minorOne, c.minorFew, c.minorMany)
+    return if (whole == 0L) minor else "$main $minor"
   }
 
   /** „5399“ → „pět tři devět devět“ – čísla účtu se čtou po číslicích. */

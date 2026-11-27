@@ -22,7 +22,11 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
   val voiceConfirmed = "Malá platba známému příjemci, potvrzeno hlasem."
   val biometric = "Přiložte prst k telefonu."
   // Banka říká „odesláno“, ne „zaplaceno“ (připsání u příjemce nezaručujeme).
-  val paid = "Platba odeslána. Najdete ji v Georgi."
+  // V demu platí FakeBank – v Georgi nic není, tak o Georgi mluví jen platba, kterou poslala Spořitelna (ID „ČS-…“).
+  val paid = "Platba odeslána."
+  val paidInGeorge = "Platba odeslána. Najdete ji v Georgi."
+
+  fun paid(transactionId: String) = if (transactionId.startsWith("ČS-")) paidInGeorge else paid
   val cancelled = "Platba zrušena."
   val notConfirmed = "Platba nebyla potvrzena. Nic se nezaplatilo."
   val onlyYesNo = "Řekněte prosím jen ano, nebo ne."
@@ -239,7 +243,7 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
           ScamReason.ASKS_LOGIN in v.reasons -> "Banka po vás nikdy nechce heslo, PIN ani údaje z karty přes odkaz ve zprávě."
           ScamReason.SHORT_LINK in v.reasons -> "Odkaz je zkrácený, nejde poznat, kam vede."
           ScamReason.URGENCY in v.reasons -> "Tlačí na vás spěchem a posílá odkaz na neznámou stránku."
-          else -> "Je napsaná jako podvodné zprávy."
+          else -> "Je napsaná stejně jako podvodné zprávy."
         }
     val sure = if (user.feminine) "jistá" else "jistý"
     val way =

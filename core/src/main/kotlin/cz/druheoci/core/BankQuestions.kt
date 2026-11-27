@@ -108,6 +108,9 @@ object BankQuestionParser {
       linkedMapOf(
           "o2" to "O2",
           "o dva" to "O2",
+          // Běžně se říká „O dvojka“ – „kolik platím O dvojce“, „ó dvojku“.
+          "o dvojk" to "O2",
+          "o dvojc" to "O2",
           "t mobile" to "T-Mobile",
           "tmobile" to "T-Mobile",
           "vodafone" to "Vodafone",
@@ -470,12 +473,17 @@ class BankAnswers(private val user: UserProfile, private val today: () -> LocalD
             .filter { it.amountMinor < 0 }
             .filter { tx -> if (q.counterparty != null) matchesCounterparty(tx, q.counterparty) else categoryOf(tx) == q.category }
             .sortedByDescending { it.date }
-    val target = q.counterparty ?: q.category?.phrase ?: "tomuto příjemci"
-    val last = matches.firstOrNull() ?: return "Platbu $target jsem v historii nenašla."
+    // Jméno příjemce se neskloňuje: „Naposledy jste platila: Albert, včera, …“, ne „platila Albert“.
+    val cp = q.counterparty
+    val last =
+        matches.firstOrNull()
+            ?: return if (cp != null) "Platbu pro příjemce $cp jsem v historii nenašla."
+            else "Platbu ${q.category?.phrase ?: "tomuto příjemci"} jsem v historii nenašla."
     val inPeriod = matches.filter { !it.date.isBefore(p.from) && !it.date.isAfter(p.to) }
     val total =
         if (inPeriod.size > 1) " ${p.label} celkem ${Czech.amount(-inPeriod.sumOf { it.amountMinor })}, ${Czech.number(inPeriod.size.toLong(), Czech.Gender.FEMININE)} ${Czech.form(inPeriod.size.toLong(), "platba", "platby", "plateb")}." else ""
-    return "Naposledy jste $platila $target ${dateWords(last.date, t)}, ${Czech.amount(-last.amountMinor)}.$total"
+    if (cp != null) return "Naposledy jste $platila: $cp, ${dateWords(last.date, t)}, ${Czech.amount(-last.amountMinor)}.$total"
+    return "Naposledy jste $platila ${q.category?.phrase ?: ""} ${dateWords(last.date, t)}, ${Czech.amount(-last.amountMinor)}.$total".replace("  ", " ")
   }
 
   /** Pravidelné platby (aspoň 2 různé měsíce) → kdy obvykle přijdou na řadu. */

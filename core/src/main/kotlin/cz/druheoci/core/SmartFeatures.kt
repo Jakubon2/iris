@@ -60,11 +60,47 @@ object LetterSummarizer {
       val payment: PaymentRequest?,
   )
 
+  /** Známý odesílatel: jak ho poznat v textu a jak ho říct po „od“ (2. pád). */
+  private class Sender(val name: String, val genitive: String, val pattern: Regex)
+
+  /** Zkratka jen jako celé slovo a velkými písmeny – „PRE“ nesmí najít „preventivní“. */
+  private fun acronym(name: String, genitive: String) =
+      Sender(name, genitive, Regex("""(?<![\p{L}\d])${Regex.escape(name)}(?![\p{L}\d])"""))
+
+  /** Delší název bez ohledu na velikost písmen, ale taky jen od začátku slova. */
+  private fun named(name: String, genitive: String) =
+      Sender(name, genitive, Regex("""(?<![\p{L}\d])${Regex.escape(name)}""", RegexOption.IGNORE_CASE))
+
   private val KNOWN_SENDERS =
       listOf(
-          "ČEZ", "PRE", "innogy", "E.ON", "Pražská plynárenská", "Pražské vodovody", "O2", "T-Mobile", "Vodafone",
-          "ČSSZ", "Česká správa sociálního zabezpečení", "Finanční úřad", "VZP", "Všeobecná zdravotní pojišťovna",
-          "Česká spořitelna", "Česká pošta", "Úřad práce", "Magistrát", "Městský úřad", "Exekutorský úřad")
+          acronym("ČEZ", "ČEZu"),
+          acronym("PRE", "PRE"),
+          named("innogy", "innogy"),
+          acronym("E.ON", "E.ON"),
+          named("Pražská plynárenská", "Pražské plynárenské"),
+          named("Pražské vodovody", "Pražských vodovodů"),
+          acronym("O2", "O2"),
+          named("T-Mobile", "T-Mobilu"),
+          named("Vodafone", "Vodafonu"),
+          acronym("ČSSZ", "České správy sociálního zabezpečení"),
+          named("Česká správa sociálního zabezpečení", "České správy sociálního zabezpečení"),
+          named("Finanční úřad", "finančního úřadu"),
+          acronym("VZP", "VZP"),
+          named("Všeobecná zdravotní pojišťovna", "Všeobecné zdravotní pojišťovny"),
+          named("Česká spořitelna", "České spořitelny"),
+          named("Česká pošta", "České pošty"),
+          named("Úřad práce", "úřadu práce"),
+          named("Magistrát", "magistrátu"),
+          named("Městský úřad", "městského úřadu"),
+          named("Exekutorský úřad", "exekutorského úřadu"),
+      )
+
+  private fun known(text: String): Sender? = KNOWN_SENDERS.firstOrNull { it.pattern.containsMatchIn(text) }
+
+  /** „Dopis od ČEZu“ u známého odesílatele, jinak „Dopis od odesílatele X“ – jméno se neskloňuje. */
+  fun fromWho(sender: String): String =
+      KNOWN_SENDERS.firstOrNull { it.name.equals(sender, ignoreCase = true) }?.let { "od ${it.genitive}" }
+          ?: "od odesílatele ${sender.trimEnd('.', ',', ':', ' ')}"
 
   private val KINDS =
       linkedMapOf(
@@ -89,6 +125,8 @@ object LetterSummarizer {
     // Dopis musí aspoň něco říct: odesílatel + typ, nebo částka.
     if (kind == null && amount == null) return null
     if (sender == null && kind == null) return null
+    // Oznámení / cedule bez odesílatele i bez částky: „Dopis: oznámení.“ nic neříká – ať ho přečte ReadAloud.
+    if (sender == null && amount == null) return null
     return Letter(sender, kind, amount, due, vs, payment)
   }
 
@@ -96,7 +134,7 @@ object LetterSummarizer {
   fun summarize(text: String?, today: LocalDate = LocalDate.now()): String? = parse(text)?.let { describe(it, today) }
 
   fun describe(l: Letter, today: LocalDate): String = buildString {
-    append(if (l.sender != null) "Dopis od ${l.sender}" else "Dopis")
+    append(if (l.sender != null) "Dopis ${fromWho(l.sender)}" else "Dopis")
     val parts = mutableListOf<String>()
     l.kind?.let { parts += it }
     l.amountMinor?.let {
@@ -111,7 +149,7 @@ object LetterSummarizer {
 
   private fun senderOf(lines: List<String>): String? {
     val head = lines.take(8).joinToString("\n")
-    KNOWN_SENDERS.firstOrNull { head.contains(it, ignoreCase = true) }?.let { return it }
+    known(head)?.let { return it.name }
     for ((i, l) in lines.withIndex()) {
       val low = l.lowercase()
       if (low.startsWith("odesílatel") || low.startsWith("odesilatel") || low.startsWith("dodavatel")) {
@@ -120,10 +158,28 @@ object LetterSummarizer {
         lines.getOrNull(i + 1)?.let { return it.take(40) }
       }
     }
-    KNOWN_SENDERS.firstOrNull { lines.joinToString(" ").contains(it, ignoreCase = true) }?.let { return it }
-    // První řádek, který vypadá jako název (písmena, ne adresa ani datum).
-    return lines.take(3).firstOrNull { l -> l.count { it.isLetter() } >= 3 && l.none { it.isDigit() } && l.length <= 40 }
+    known(lines.joinToString(" "))?.let { return it.name }
+    // První řádek, který vypadá jako název (písmena, ne adresa ani datum) – nadpis „Oznámení“ / „Faktura“ to není.
+    return lines.take(3).firstOrNull { l ->
+      l.count { it.isLetter() } >= 3 && l.none { it.isDigit() } && l.length <= 40 && !isKindHeading(l) && !isSentence(l)
+    }
   }
+
+  /** „Děkujeme za pochopení.“ je věta, ne odesílatel; „Teplárna Jih a.s.“ odesílatel být může. */
+  private fun isSentence(line: String): Boolean {
+    val t = line.trim()
+    if (t.endsWith("!") || t.endsWith("?")) return true
+    return t.endsWith(".") && !Regex("""(?i)(a\.\s?s|s\.\s?r\.\s?o|spol|v\.\s?o\.\s?s|k\.\s?s)\.$""").containsMatchIn(t)
+  }
+
+  /** Řádek je jen druh dokumentu („Oznámení“, „FAKTURA – daňový doklad“), ne jméno odesílatele. */
+  private fun isKindHeading(line: String): Boolean {
+    val low = line.lowercase().trim().trimEnd('.', ':', '!')
+    if (KINDS.keys.any { low.startsWith(it) || low.startsWith(IntentClassifier.normalize(it)) }) return true
+    return KINDS.values.flatten().any { low == it } || low in HEADINGS
+  }
+
+  private val HEADINGS = setOf("upozornění", "upozorneni", "informace", "důležité", "dulezite", "vážení zákazníci", "vazeni zakaznici")
 
   private val AMOUNT_NEAR =
       Regex("""(?i)(k\s*úhradě|k\s*uhrade|doplatek|částka|castka|celkem)[^0-9]{0,30}(\d{1,3}(?:[ . ]\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*(kč|czk|,-)?""")
