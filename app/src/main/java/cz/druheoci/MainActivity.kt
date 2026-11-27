@@ -11,6 +11,7 @@ import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.meta.wearable.dat.core.Wearables
@@ -18,7 +19,12 @@ import com.meta.wearable.dat.core.types.Permission
 import com.meta.wearable.dat.core.types.PermissionStatus
 import cz.druheoci.flow.MainViewModel
 import cz.druheoci.glasses.GlassesIssue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import cz.druheoci.ui.AppCallbacks
+import cz.druheoci.ui.CameraPermissionDialog
+import cz.druheoci.ui.PhoneCameraOverlay
 import cz.druheoci.ui.MainScreen
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellableContinuation
@@ -43,6 +49,25 @@ class MainActivity : FragmentActivity() {
         grantedPermissions.value = grantedNow()
         if (result[Manifest.permission.BLUETOOTH_CONNECT] != false) initWearables()
       }
+
+  /** Kamera telefonu (režim „Kamera telefonu“): vysvětlení v aplikaci, pak systémový dotaz. */
+  private val showCameraRationale = MutableStateFlow(false)
+  private val cameraPermission =
+      registerForActivityResult(RequestPermission()) { granted ->
+        Log.i(TAG, "oprávnění kamery: $granted")
+        grantedPermissions.value = grantedNow()
+        // Trvale zamítnuto (systém už se nezeptá) → otevřít nastavení aplikace, ať to jde povolit ručně.
+        if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) {
+          runCatching {
+            startActivity(
+                Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                    .setData(android.net.Uri.fromParts("package", packageName, null)))
+          }
+        }
+      }
+
+  private fun cameraGranted(): Boolean =
+      ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
   // Oprávnění brýlí (kamera) se povoluje v aplikaci Meta AI.
   private var wearablesContinuation: CancellableContinuation<PermissionStatus>? = null
@@ -124,7 +149,36 @@ class MainActivity : FragmentActivity() {
             openActivity = { i -> runCatching { startActivity(i) } },
             setBackgroundService = { on -> vm.setBackgroundService(on) },
         )
-    setContent { MainScreen(vm = vm, callbacks = callbacks) }
+    setContent {
+      androidx.compose.foundation.layout.Box {
+        MainScreen(vm = vm, callbacks = callbacks)
+        PhoneCameraLayer()
+      }
+    }
+  }
+
+  /** Náhled kamery telefonu nad celou aplikací + žádost o oprávnění kamery (jen kamera, MainScreen se nemění). */
+  @androidx.compose.runtime.Composable
+  private fun PhoneCameraLayer() {
+    val profile by vm.profile.collectAsState()
+    val settings by vm.settings.collectAsState()
+    val rationale by showCameraRationale.collectAsState()
+    // Ťuknutí bez oprávnění, nebo přepnutí na Kamera telefonu bez oprávnění → vysvětlit a požádat.
+    LaunchedEffect(Unit) { vm.phoneCamera.permissionRequests.collect { showCameraRationale.value = true } }
+    LaunchedEffect(settings.camera) {
+      if (settings.camera == cz.druheoci.flow.CameraMode.PHONE_CAMERA && !cameraGranted()) showCameraRationale.value = true
+    }
+    PhoneCameraOverlay(camera = vm.phoneCamera, largeText = profile.largeText, onCancel = { vm.stop() })
+    if (rationale) {
+      CameraPermissionDialog(
+          largeText = profile.largeText,
+          onAllow = {
+            showCameraRationale.value = false
+            cameraPermission.launch(Manifest.permission.CAMERA)
+          },
+          onDismiss = { showCameraRationale.value = false },
+      )
+    }
   }
 
   private fun fixGlasses(issue: GlassesIssue) {

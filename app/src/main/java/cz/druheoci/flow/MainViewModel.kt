@@ -169,7 +169,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     )
   }
   private val mock = MockGlasses(app)
-  private val phoneCamera = PhoneCameraPhotoSource(app) { activityRef?.get() }
+  /**
+   * Kamera telefonu: zapne se opravdu (náhled `PhoneCameraOverlay` nad aplikací), jen s aktivitou na
+   * obrazovce. Když fotit nejde (pozadí, oprávnění), řekne to česky – až po poslechu, ať to rozpoznávač neslyší.
+   */
+  val phoneCamera: PhoneCameraPhotoSource =
+      PhoneCameraPhotoSource(app, lifecycleOwner = { activityRef?.get() }, onUnavailable = { reason -> sayCameraUnavailable(reason) })
+
+  private fun sayCameraUnavailable(reason: cz.druheoci.camera.PhoneCameraPolicy.Unavailable) {
+    if (!_settings.value.voice) return
+    viewModelScope.launch {
+      runCatching {
+        // Poslech chytrého ťuknutí běží souběžně s fotkou: počkat, až začne a skončí, pak mluvit.
+        kotlinx.coroutines.withTimeoutOrNull(1_500) { androidVoice.listenState.first { it != ListenState.IDLE } }
+        kotlinx.coroutines.withTimeoutOrNull(8_000) { androidVoice.listenState.first { it == ListenState.IDLE } }
+        androidVoice.speak(cz.druheoci.camera.PhoneCameraPolicy.sentence(reason), profile.value.slowSpeech)
+      }
+    }
+  }
   val button = ButtonTrigger()
   private val recordedVoice by lazy {
     cz.druheoci.voice.RecordedVoice(app, BuildConfig.ELEVENLABS_API_KEY, BuildConfig.ELEVENLABS_VOICE_ID, BuildConfig.ELEVENLABS_MODEL)

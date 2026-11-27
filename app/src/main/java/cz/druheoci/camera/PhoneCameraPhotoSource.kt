@@ -1,103 +1,231 @@
 package cz.druheoci.camera
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.util.Log
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
+import androidx.camera.core.Preview
+import androidx.camera.core.SurfaceOrientedMeteringPointFactory
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
+import com.google.mlkit.vision.barcode.BarcodeScanner
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.common.InputImage
+import cz.druheoci.camera.PhoneCameraPolicy.Status
+import cz.druheoci.camera.PhoneCameraPolicy.Unavailable
 import cz.druheoci.core.GlassesState
 import cz.druheoci.core.Photo
 import cz.druheoci.core.PhotoSource
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Zadní kamera telefonu přes CameraX ImageCapture (bez náhledu). Fotka na pokyn, JPEG + rotace.
- * Slouží jako režim „Kamera telefonu“ (ukázka „zítra v Georgi“) a jako záloha, když brýle nejsou připojené.
- * Kamera se naváže na životní cyklus aktivity při první fotce; s koncem aktivity se uvolní sama.
+ * Zadní kamera telefonu přes CameraX – kamera se při každé fotce opravdu zapne a uživatel vidí náhled
+ * ([active] → `PhoneCameraOverlay`). Postup: Preview + ImageCapture + ImageAnalysis (hledá QR kód) →
+ * zaostření na střed → fotka po [PhoneCameraPolicy.FOCUS_MS], nebo hned, když náhled uvidí QR kód →
+ * kamera se vypne.
+ *
+ * Dřív se ImageCapture navázal bez náhledu a fotil hned po startu kamery: nezaostřená, tmavá fotka
+ * (expozice ještě nedoběhla), na obrazovce nic, a jedna chyba nechala zdroj trvale v ERROR (tok pak hlásil
+ * „Brýle nejsou připojené“). Teď zdroj zůstává READY a každá fotka je nový pokus.
+ *
+ * Slouží jako režim „Kamera telefonu“ a jako záloha, když brýle nevyfotí. Kamera jde jen s aktivitou
+ * na obrazovce – jinak [onUnavailable] (řekne českou větu) a null.
  */
 class PhoneCameraPhotoSource(
     private val context: Context,
     private val lifecycleOwner: () -> LifecycleOwner?,
+    private val onUnavailable: (Unavailable) -> Unit = {},
 ) : PhotoSource {
   private val _state = MutableStateFlow(GlassesState.READY)
   override val state: StateFlow<GlassesState> = _state.asStateFlow()
 
-  private var imageCapture: ImageCapture? = null
-  private var boundTo: LifecycleOwner? = null
+  private val _active = MutableStateFlow(false)
+  /** true = kamera je právě zapnutá a má se ukázat náhled přes celou obrazovku. */
+  val active: StateFlow<Boolean> = _active.asStateFlow()
 
-  override suspend fun capture(): Photo? =
-      withContext(Dispatchers.Main) {
-        val capture = bind() ?: return@withContext null
-        val started = System.currentTimeMillis()
-        val photo = suspendCancellableCoroutine { cont ->
-          try {
-          capture.takePicture(
-              ContextCompat.getMainExecutor(context),
-              object : ImageCapture.OnImageCapturedCallback() {
-                override fun onCaptureSuccess(image: ImageProxy) {
-                  // Výjimka v callbacku by běžela na hlavním vlákně mimo korutinu = pád aplikace.
-                  val p =
-                      try {
-                        toPhoto(image)
-                      } catch (e: Exception) {
-                        Log.w(TAG, "Fotku telefonem nelze přečíst", e)
-                        null
-                      } finally {
-                        image.close()
-                      }
-                  if (cont.isActive) cont.resume(p)
-                }
+  private val _status = MutableStateFlow(Status.OPENING)
+  val status: StateFlow<Status> = _status.asStateFlow()
 
-                override fun onError(exception: ImageCaptureException) {
-                  Log.w(TAG, "Fotka telefonem selhala", exception)
-                  if (cont.isActive) cont.resume(null)
-                }
-              })
-          } catch (e: Exception) {
-            Log.w(TAG, "takePicture: ${e.javaClass.simpleName}")
-            if (cont.isActive) cont.resume(null)
-          }
-        }
-        Log.i(TAG, "LATENCE fotka telefonem: ${System.currentTimeMillis() - started} ms")
-        photo
-      }
+  private val _permissionRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+  /** Aktivita má požádat o oprávnění CAMERA (s vysvětlením). */
+  val permissionRequests: SharedFlow<Unit> = _permissionRequests.asSharedFlow()
 
-  private suspend fun bind(): ImageCapture? {
-    val owner = lifecycleOwner() ?: return null.also { _state.value = GlassesState.ERROR }
-    // Aktivita na pozadí (služba, zamčený telefon): CameraX by kameru neotevřel a fotka by visela
-    // až do timeoutu. Rovnou null → tok to ohlásí.
-    if (!owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
-      Log.i(TAG, "Kamera telefonu: aplikace není na obrazovce")
+  private var surfaceProvider: Preview.SurfaceProvider? = null
+  private var preview: Preview? = null
+
+  private val scanner: BarcodeScanner by lazy {
+    BarcodeScanning.getClient(BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build())
+  }
+
+  fun hasPermission(): Boolean =
+      ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+  /** Náhled z UI (PreviewView). Volat na hlavním vlákně; null = náhled zmizel. */
+  fun attachPreview(provider: Preview.SurfaceProvider?) {
+    surfaceProvider = provider
+    preview?.let { p -> runCatching { p.setSurfaceProvider(provider) } }
+  }
+
+  override suspend fun capture(): Photo? {
+    val owner = withContext(Dispatchers.Main) { lifecycleOwner() }
+    val inForeground =
+        withContext(Dispatchers.Main) { owner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == true }
+    PhoneCameraPolicy.unavailable(hasPermission(), inForeground)?.let { reason ->
+      Log.i(TAG, "Kamera telefonu nefotí: $reason")
+      if (reason == Unavailable.NO_PERMISSION && inForeground) _permissionRequests.tryEmit(Unit)
+      onUnavailable(reason)
       return null
     }
-    imageCapture?.let { if (boundTo === owner) return it }
-    val provider = providerFuture()
+    return withContext(Dispatchers.Main) {
+      val started = System.currentTimeMillis()
+      _status.value = Status.OPENING
+      _active.value = true
+      val analysisExecutor = Executors.newSingleThreadExecutor()
+      var provider: ProcessCameraProvider? = null
+      try {
+        provider = providerFuture()
+        val photo = shoot(provider, owner!!, analysisExecutor)
+        if (photo == null) onUnavailable(Unavailable.FAILED)
+        Log.i(TAG, "LATENCE fotka telefonem: ${System.currentTimeMillis() - started} ms (${if (photo != null) "ok" else "bez fotky"})")
+        photo
+      } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Log.w(TAG, "Kamera telefonu: ${e.javaClass.simpleName}")
+        onUnavailable(Unavailable.FAILED)
+        null
+      } finally {
+        // Kamera se po každé fotce vypne (i při zrušení ťuknutím).
+        runCatching { provider?.unbindAll() }
+        preview = null
+        analysisExecutor.shutdown()
+        _active.value = false
+      }
+    }
+  }
+
+  /** Na hlavním vlákně: navázat kameru, zaostřit, počkat na QR nebo [PhoneCameraPolicy.FOCUS_MS], vyfotit. */
+  private suspend fun shoot(provider: ProcessCameraProvider, owner: LifecycleOwner, executor: ExecutorService): Photo? {
+    val firstFrame = CompletableDeferred<Unit>()
+    val qrSeen = CompletableDeferred<Unit>()
+    val p = Preview.Builder().build()
+    surfaceProvider?.let { p.setSurfaceProvider(it) }
+    preview = p
     val ic =
         ImageCapture.Builder()
             .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
             .setJpegQuality(92)
             .build()
-    return try {
-      provider.unbindAll()
-      provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, ic)
-      imageCapture = ic
-      boundTo = owner
-      _state.value = GlassesState.READY
-      ic
+    val analysis =
+        ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build().also {
+          it.setAnalyzer(executor, qrAnalyzer(firstFrame, qrSeen))
+        }
+    provider.unbindAll()
+    val camera =
+        try {
+          provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, p, ic, analysis)
+        } catch (e: Exception) {
+          // Některé telefony neunesou tři use case najednou – bez hledání QR v náhledu.
+          Log.i(TAG, "Kamera telefonu bez analýzy: ${e.javaClass.simpleName}")
+          provider.unbindAll()
+          try {
+            provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, p, ic).also { firstFrame.complete(Unit) }
+          } catch (e2: Exception) {
+            Log.w(TAG, "Kameru telefonu nelze spustit: ${e2.javaClass.simpleName}")
+            return null
+          }
+        }
+    if (firstFrame.isCompleted) delay(PhoneCameraPolicy.NO_ANALYSIS_WARMUP_MS)
+    else withTimeoutOrNull(PhoneCameraPolicy.FIRST_FRAME_MS) { firstFrame.await() }
+    _status.value = Status.FOCUSING
+    runCatching {
+      val center = SurfaceOrientedMeteringPointFactory(1f, 1f).createPoint(0.5f, 0.5f)
+      camera.cameraControl.startFocusAndMetering(FocusMeteringAction.Builder(center).build())
+    }
+    val sawQr = withTimeoutOrNull(PhoneCameraPolicy.FOCUS_MS) { qrSeen.await() } != null
+    _status.value = if (sawQr) Status.QR_SEEN else Status.SHOOTING
+    return takePicture(ic)
+  }
+
+  /** Hledá QR kód v náhledu, aby se fotilo hned, jak je kód vidět. Každý snímek se musí zavřít. */
+  @SuppressLint("UnsafeOptInUsageError")
+  private fun qrAnalyzer(firstFrame: CompletableDeferred<Unit>, qrSeen: CompletableDeferred<Unit>): ImageAnalysis.Analyzer {
+    val busy = AtomicBoolean(false)
+    return ImageAnalysis.Analyzer { proxy ->
+      firstFrame.complete(Unit)
+      val media = proxy.image
+      if (media == null || qrSeen.isCompleted || !busy.compareAndSet(false, true)) {
+        proxy.close()
+        return@Analyzer
+      }
+      try {
+        scanner
+            .process(InputImage.fromMediaImage(media, proxy.imageInfo.rotationDegrees))
+            .addOnSuccessListener { codes -> if (codes.isNotEmpty()) qrSeen.complete(Unit) }
+            .addOnCompleteListener {
+              proxy.close()
+              busy.set(false)
+            }
+      } catch (e: Exception) {
+        proxy.close()
+        busy.set(false)
+      }
+    }
+  }
+
+  private suspend fun takePicture(capture: ImageCapture): Photo? = suspendCancellableCoroutine { cont ->
+    try {
+      capture.takePicture(
+          ContextCompat.getMainExecutor(context),
+          object : ImageCapture.OnImageCapturedCallback() {
+            override fun onCaptureSuccess(image: ImageProxy) {
+              // Výjimka v callbacku by běžela na hlavním vlákně mimo korutinu = pád aplikace.
+              val p =
+                  try {
+                    toPhoto(image)
+                  } catch (e: Exception) {
+                    Log.w(TAG, "Fotku telefonem nelze přečíst: ${e.javaClass.simpleName}")
+                    null
+                  } finally {
+                    image.close()
+                  }
+              if (cont.isActive) cont.resume(p)
+            }
+
+            override fun onError(exception: ImageCaptureException) {
+              Log.w(TAG, "Fotka telefonem selhala: ${exception.imageCaptureError}")
+              if (cont.isActive) cont.resume(null)
+            }
+          })
     } catch (e: Exception) {
-      Log.w(TAG, "Kameru telefonu nelze spustit", e)
-      _state.value = GlassesState.ERROR
-      null
+      Log.w(TAG, "takePicture: ${e.javaClass.simpleName}")
+      if (cont.isActive) cont.resume(null)
     }
   }
 
