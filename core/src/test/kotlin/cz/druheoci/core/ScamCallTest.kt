@@ -36,7 +36,11 @@ class ScamCallTest {
           "mám převést peníze na bezpečný účet",
       )
 
-  private val negatives = listOf("zavolej Lence", "kolik jsem utratila za telefon", "zůstatek", "kolik mám na účtu")
+  private val negatives =
+      listOf("zavolej Lence", "kolik jsem utratila za telefon", "zůstatek", "kolik mám na účtu",
+          // audit #11, #19: uživatel volá sám, mění PIN, bankomat chce PIN
+          "potřebuju volat do banky", "volala jsem do spořitelny kvůli kartě", "bankomat chce PIN", "chtěla bych změnit PIN",
+          "jaký je telefon do banky, chci volat", "volala jsem do banky", "kolik mám na bezpečnostním účtu")
 
   @Test
   fun `rozpozna podvodny hovor`() {

@@ -107,7 +107,8 @@ class SmartFeaturesTest {
     val p = PriceTag.find("Pizza Margherita 24,90 €")!!
     assertEquals(PriceTag.Price("EUR", 2_490), p)
     // 24,90 € × 24,30 Kč = 605 Kč → zaokrouhleno na desítky
-    assertEquals("To je asi šest set deset korun.", PriceTag.sentence(p, 2_430))
+    // Cena z cenovky zazní taky (audit #51).
+    assertEquals("Cena dvacet čtyři eur devadesát, to je asi šest set deset korun.", PriceTag.sentence(p, 2_430))
   }
 
   @Test
@@ -154,7 +155,8 @@ class SmartFeaturesTest {
   fun `ranni prehled`() = runTest {
     val text = Briefing.build(UserProfile(), now, FakeAccountData { today }, stoppedThisWeek = 2)
     assertTrue(text.startsWith("Dobré ráno, Marie."), text)
-    assertTrue(text.contains("Iris tento týden zastavila dvě podezřelé platby."), text)
+    // Iris mluví v první osobě jako všude jinde (audit #53).
+    assertTrue(text.contains("Tento týden jsem zastavila dvě podezřelé platby."), text)
     assertTrue(text.contains("Na účtu máte"), text)
   }
 
@@ -241,7 +243,7 @@ class SmartFeaturesTest {
     val f = flow(ScriptedVoice(ArrayDeque()), noQr, "Espresso 2,50 €")
     f.smart()
     val s = assertIs<FlowState.Spoken>(f.state.value)
-    assertTrue(s.text.startsWith("To je asi"), s.text)
+    assertTrue(s.text.contains("to je asi"), s.text)
   }
 
   @Test

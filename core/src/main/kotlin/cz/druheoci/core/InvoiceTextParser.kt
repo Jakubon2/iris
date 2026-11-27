@@ -27,13 +27,23 @@ object InvoiceTextParser {
   private val DATE = Regex("""(\d{1,2})\s*\.\s*(\d{1,2})\s*\.\s*(\d{4})""")
 
   /** Klíčová slova pro částku v pořadí priority (bez diakritiky, malá písmena). */
-  private val AMOUNT_KEYS = listOf("k uhrade", "castka k uhrade", "castka", "celkem")
+  private val AMOUNT_KEYS = listOf("k uhrade", "castka k uhrade", "doplatek", "castka", "celkem")
+
+  /** Klíče, u kterých nula znamená „nic neplatíte“ – pak se NEsmí sáhnout po „Celkem“ (zaplaceno zálohami). */
+  private val ZERO_MEANS_NOTHING = listOf("k uhrade", "castka k uhrade", "doplatek", "zbiva uhradit", "zbyva uhradit")
+
+  private val NOT_A_BILL = listOf("preplatek", "vratime", "vratit vam", "bude vracen", "vypis z uctu", "vypis z bezneho uctu")
 
   fun parse(text: String): PaymentRequest? {
     if (text.isBlank()) return null
     val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
     val norm = lines.map { IntentClassifier.normalize(it) }
     val fixed = lines.map(::fixOcrDigits)
+
+    // Přeplatek, vrácení peněz a výpis z účtu nejsou nic k zaplacení (audit #5).
+    val all = norm.joinToString("\n")
+    if (NOT_A_BILL.any { all.contains(it) }) return null
+    if (all.contains("zustatek") && (all.contains("prijm") || all.contains("vydaj"))) return null
 
     val iban = findIban(fixed) ?: findAccount(fixed) ?: return null
     val amount = findAmount(norm, fixed) ?: return null
@@ -85,6 +95,17 @@ object InvoiceTextParser {
   }
 
   private fun findAmount(norm: List<String>, fixed: List<String>): Long? {
+    // „K úhradě: 0,00 Kč“ = zaplaceno (zálohami) – žádný pád na „Celkem“.
+    for ((i, n) in norm.withIndex()) {
+      for (key in ZERO_MEANS_NOTHING) {
+        val at = n.indexOf(key)
+        if (at < 0) continue
+        val rest = n.substring(at + key.length)
+        val next = norm.getOrNull(i + 1).orEmpty()
+        val zero = Regex("""^[\s:.]*0(?:[,.]0{1,2}|,-)?(?:\s*(kc|czk))?\s*$""")
+        if (zero.containsMatchIn(rest) || (rest.isBlank() && zero.containsMatchIn(next))) return null
+      }
+    }
     for (key in AMOUNT_KEYS) {
       for ((i, n) in norm.withIndex()) {
         val at = n.indexOf(key)

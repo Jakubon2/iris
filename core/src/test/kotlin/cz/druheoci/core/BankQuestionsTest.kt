@@ -69,7 +69,9 @@ class BankQuestionsTest {
     assertEquals(SpendCategory.FOOD, assertIs<Spending>(q("kolik mě stály nákupy")).category)
     assertEquals(SpendCategory.TRANSPORT, assertIs<Spending>(q("kolik jsem dala za benzín")).category)
     assertEquals(SpendCategory.HEALTH, assertIs<Spending>(q("kolik jsem utratila v lékárně")).category)
-    assertEquals(SpendCategory.ENERGY, assertIs<Spending>(q("kolik platím za elektřinu")).category)
+    // „platím“ = zvyk → kdy a kolik naposledy, ne „tento měsíc nic“ (audit #43)
+    assertEquals(SpendCategory.ENERGY, assertIs<PaymentsTo>(q("kolik platím za elektřinu")).category)
+    assertEquals(SpendCategory.ENERGY, assertIs<Spending>(q("kolik jsem zaplatila za elektřinu")).category)
     assertEquals(SpendCategory.HOUSING, assertIs<Spending>(q("kolik jsem zaplatila za nájem letos")).category)
     assertEquals(SpendCategory.FUN, assertIs<Spending>(q("kolik jsem utratila za zábavu")).category)
   }

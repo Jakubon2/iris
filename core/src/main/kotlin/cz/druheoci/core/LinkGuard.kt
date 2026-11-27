@@ -21,6 +21,10 @@ object LinkGuard {
           "csas.cz", "erstegroup.com",
           "kb.cz", "csob.cz", "moneta.cz", "airbank.cz", "fio.cz", "rb.cz", "mbank.cz", "unicreditbank.cz",
           "cnb.cz", "gov.cz", "policie.cz", "ceskaposta.cz", "postaonline.cz", "zasilkovna.cz", "ppl.cz", "dpd.cz",
+          // Běžné instituce a firmy, které posílají skutečné SMS s odkazem (audit #21). Jen dlouhé názvy nebo celé domény –
+          // krátké („benu“, „alza“) by přes „o jedno písmeno vedle“ dělaly z cizích domén podvržené.
+          "mojedatovaschranka.cz", "vzp.cz", "cez.cz", "eon.cz", "pre.cz", "o2.cz", "t-mobile.cz", "vodafone.cz",
+          "drmax.cz", "seznam.cz", "cssz.cz", "mpsv.cz", "financnisprava.cz", "uradprace.cz",
       )
 
   /** Jména značek, za které se podvodníci vydávají. Doména se značkou, která není oficiální = podvržená. */
@@ -66,6 +70,22 @@ object LinkGuard {
           "doplatte", "uhradte poplatek",
       )
 
+  /**
+   * Opravdu citlivé údaje. Obecné „ověřte“ / „přihlaste se“ s neznámým odkazem posílá i lékárna nebo datová schránka –
+   * samo o sobě to podvod nedělá (audit #21).
+   */
+  private val CREDENTIALS =
+      listOf("pin", "heslo", "cislo karty", "cvv", "udaje karty", "udaje z karty", "prihlasovaci", "potvrdte udaje",
+          "doplatte", "uhradte poplatek")
+
+  /** Výhra (audit #45): s neznámým odkazem podvod i bez ML modelu. */
+  private val PRIZE = listOf("vyhral", "gratulujeme", "vyzvednete si", "vyhru", "vyherce")
+
+  /** Telefonní číslo ve zprávě („zavolejte na linku 777 123 456“) – podvod přes zpětné volání (audit #45). */
+  private val PHONE = Regex("""(?<!\d)(?:\+?420\s?)?\d{3}\s?\d{3}\s?\d{3}(?!\d)""")
+  private val CALLBACK_TOPIC = listOf("bank", "polici", "uct", "kart", "transakc", "sporitel")
+  private val CALL_WORDS = listOf("zavolejte", "volejte", "kontaktujte", "linku", "lince", "volat")
+
   /** Krátké výrazy jen jako celé slovo: „pin“ není „pinzeta“, „cvv“ není součást jiného slova. */
   private val WHOLE_WORD = setOf("pin", "cvv")
 
@@ -102,9 +122,16 @@ object LinkGuard {
     }
 
     val urgency = URGENCY.any { it in plain }
-    val login = ASKS_LOGIN.any { Regex(if (it in WHOLE_WORD) """(?<![a-z])${Regex.escape(it)}(?![a-z])""" else """(?<![a-z])${Regex.escape(it)}""").containsMatchIn(plain) }
+    fun mentions(word: String) =
+        Regex(if (word in WHOLE_WORD) """(?<![a-z])${Regex.escape(word)}(?![a-z])""" else """(?<![a-z])${Regex.escape(word)}""").containsMatchIn(plain)
+    val login = ASKS_LOGIN.any(::mentions)
+    val credentials = CREDENTIALS.any(::mentions)
+    // „Na vašem účtu proběhla podezřelá transakce. Neprodleně kontaktujte naši linku 777 123 456.“
+    val prize = PRIZE.any { it in plain }
+    val callback =
+        domains.isEmpty() && urgency && PHONE.containsMatchIn(plain) && CALL_WORDS.any { it in plain } && CALLBACK_TOPIC.any { it in plain }
     val safeAccount = SAFE_ACCOUNT.any { it in plain }
-    if (urgency) reasons += ScamReason.URGENCY
+    if (urgency || (prize && ScamReason.UNKNOWN_LINK in reasons)) reasons += ScamReason.URGENCY
     if (login) reasons += ScamReason.ASKS_LOGIN
     if (safeAccount) reasons += ScamReason.SAFE_ACCOUNT
 
@@ -116,7 +143,8 @@ object LinkGuard {
         ScamReason.LOOKALIKE_DOMAIN in reasons ||
             ScamReason.SHORT_LINK in reasons && (urgency || login || ml >= ML_SUPPORT) ||
             safeAccount ||
-            unknownLink && (urgency || login) ||
+            unknownLink && (urgency || credentials || prize) ||
+            callback ||
             urgency && login && domains.none { isOfficial(it) } ||
             ml >= ML_ALONE ||
             ml >= ML_SUPPORT && (unknownLink || urgency || login)

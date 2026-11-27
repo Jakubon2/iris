@@ -519,8 +519,18 @@ class PaymentFlow(
       // (jinak by „kolik mám zaplatit“ skončilo u plateb, které čekají na účtu).
       val terminal = TerminalAmount.find(text)
       if (terminal != null && TerminalAmount.isQuestion(heard?.text)) return@coroutineScope speakTerminal(terminal, t0, text)
-      val question = heard?.let { understand(it, today) } ?: BankQuestion.Unknown
-      if (question != BankQuestion.Unknown) {
+      // Co fotka umí říct sama (vše lokálně): bankomat, terminál, dopis/účtenka, cenovka, čitelný text.
+      val atm = AtmScreen.find(text)
+      val letter = LetterSummarizer.parse(text)
+      val prices = PriceTag.findAll(text).let { all -> all.filter { it.price.currency == all.firstOrNull()?.price?.currency } }
+      val readable = ReadAloud.prepare(text)?.takeIf { verdict?.domain == null }
+      val photoAnswers = atm != null || terminal != null || letter != null || prices.isNotEmpty() || readable != null
+      // „Přečti mi to“, „co je to za dopis“, „kolik to stojí“ s textem na fotce: odpoví fotka, ne LLM (audit #1).
+      val texts = heard?.let { (listOfNotNull(it.text) + it.alternatives).distinct() }.orEmpty()
+      val aboutPhoto = !text.isNullOrBlank() && PhotoQuestion.matches(texts, today)
+      val question = if (aboutPhoto) BankQuestion.Unknown else heard?.let { understand(it, today) } ?: BankQuestion.Unknown
+      // „Mimo téma“ (od pravidel i od LLM) nesmí přebít fotku, na které je co říct.
+      if (question != BankQuestion.Unknown && !(question == BankQuestion.OffTopic && photoAnswers)) {
         record("ťuknutí → odpověď", clock() - t0)
         answerQuestion(question)
         return@coroutineScope
@@ -530,20 +540,35 @@ class PaymentFlow(
       if (qr is QrResult.NotPayment) return@coroutineScope fail(phrases.notPayment)
       if (qr is QrResult.Invalid) return@coroutineScope fail(phrases.invalid)
 
-      // 3) Terminál s pokynem („Přiložte kartu“, PIN) před dopisem – dopis by z pokynu udělal odesílatele.
+      // 3) Bankomat (nabídka, poplatek) – jinak by z nabídky byl „dopis“ a z poplatku „terminál“ (audit #27).
+      // Obecnou nabídku bez částek přečte ReadAloud („Je tam napsáno…“); bankomat ji řekne, jen když by z ní byl „dopis“
+      // nebo je na přečtení moc krátká („Vložte kartu“).
+      atm?.takeIf { it !is AtmScreen.Reading.Menu || letter != null || readable == null }?.let { a ->
+        val sentence =
+            when (a) {
+              is AtmScreen.Reading.Fee -> phrases.atmFee(a.amountMinor, a.asksContinue)
+              is AtmScreen.Reading.Amounts -> phrases.atmAmounts(a.amountsMinor, a.other)
+              is AtmScreen.Reading.Menu -> phrases.atmMenu(a.items)
+            }
+        _state.value = FlowState.Spoken("Bankomat", sentence)
+        voice.tone(Tone.GOT_IT)
+        say(sentence)
+        return@coroutineScope
+      }
+      // 4) Terminál s pokynem („Přiložte kartu“, PIN) před dopisem – dopis by z pokynu udělal odesílatele.
       if (terminal?.cardCue == true) return@coroutineScope speakTerminal(terminal, t0, text)
-      // 4) Dopis / dokument, 5) částka na pokladně bez pokynu (až po dopisu), 6) cenovka v cizí měně, 7) přečtení textu.
-      LetterSummarizer.parse(text)?.let { l ->
+      // 5) Dopis / dokument / účtenka, 6) částka na pokladně bez pokynu (až po dopisu), 7) cenovka v cizí měně, 8) přečtení textu.
+      letter?.let { l ->
         val summary = LetterSummarizer.describe(l, today)
-        _state.value = FlowState.Spoken("Dopis", summary)
+        _state.value = FlowState.Spoken(if (l.receipt) "Účtenka" else "Dopis", summary)
         voice.tone(Tone.GOT_IT)
         say(summary, private = true)
         return@coroutineScope
       }
       if (terminal != null) return@coroutineScope speakTerminal(terminal, t0, text)
-      PriceTag.find(text)?.let { price ->
-        val rate = runCatching { rates?.czkFor(price.currency) }.getOrNull()
-        val sentence = PriceTag.sentence(price, rate)
+      if (prices.isNotEmpty()) {
+        val rate = runCatching { rates?.czkFor(prices.first().price.currency) }.getOrNull()
+        val sentence = PriceTag.sentence(prices, rate)
         _state.value = FlowState.Spoken("Cena v korunách", sentence)
         voice.tone(Tone.GOT_IT)
         say(sentence, private = true)
@@ -551,14 +576,12 @@ class PaymentFlow(
       }
       if (photo == null && heard == null) return@coroutineScope fail(phrases.noPhoto)
       // 5) Přečti mi to: čitelný text bez odkazu (cedule, displej bankomatu, návod) Iris přečte. Jen lokálně.
-      if (verdict?.domain == null) {
-        ReadAloud.prepare(text)?.let { r ->
-          val sentence = phrases.readAloud(r.text, r.truncated)
-          _state.value = FlowState.Spoken("Přečteno", sentence)
-          voice.tone(Tone.GOT_IT)
-          say(sentence, private = true)
-          return@coroutineScope
-        }
+      readable?.let { r ->
+        val sentence = phrases.readAloud(r.text, r.truncated)
+        _state.value = FlowState.Spoken("Přečteno", sentence)
+        voice.tone(Tone.GOT_IT)
+        say(sentence, private = true)
+        return@coroutineScope
       }
       // Odkaz bez podezřelých znaků: nikdy „je to bezpečné“, jen „nic podezřelého“.
       if (verdict?.domain != null) {
