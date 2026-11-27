@@ -1,6 +1,6 @@
+Až budete připravená, řekněte ano, nebo ne.
 Banka ani policie po vás nikdy nechce převést peníze, říct PIN ani kód z SMS.
 Banka platbu odmítla.
-Banka po vás nikdy nechce heslo, PIN ani údaje z karty přes odkaz ve zprávě.
 Banka po vás nikdy nechce převádět peníze na bezpečný účet.
 Banka se vás nikdy nezeptá na PIN, heslo ani na kód z SMS.
 Bezpečný účet neexistuje.
@@ -11,27 +11,32 @@ Bývá na faktuře.
 Běžná platba může trvat déle, hlavně o víkendu a ve svátek.
 Celkem sedm plateb.
 Chcete zavolat Lence?
+Do banky zavolejte na číslo ze zadní strany karty nebo z webu banky.
+Dobře, počkám.
 Dobře.
 Doporučuji neplatit.
 Dál je toho víc, ukažte mi to blíž.
 Dívám se.
 Děkuji, účet jsem nahlásila bance.
 Faktura nemá QR kód, údaje jsem přečetla z textu.
+Hlasem platby neposílám.
 Hlavně nikomu nic neposílejte a nic neříkejte.
+Hned zablokujte kartu v aplikaci banky a zavolejte bance na číslo ze zadní strany karty.
 IBAN je číslo účtu v mezinárodním tvaru.
-Iris tento týden zastavila jednu podezřelou platbu.
-Iris tento týden zastavila tři podezřelé platby.
-Je napsaná jako podvodné zprávy.
+Je napsaná stejně jako podvodné zprávy.
 Je tam napsáno:
-Jeden americký dolar je teď za dvacet dvě korun padesát haléřů.
+Jeden americký dolar je teď za dvacet dva korun padesát haléřů.
 Jedno euro je teď za dvacet čtyři korun třicet haléřů.
-Jestli peníze přišly, se můžete zeptat mě.
+Jestli peníze přišly, můžete se zeptat mě.
 Jméno na QR kódu nesedí s majitelem účtu, kterému jste už platila.
+Jméno na QR kódu nesedí s majitelem účtu.
+Jméno odpovídá majiteli účtu.
 Jméno odpovídá účtu.
 Kartu hned zablokujte v aplikaci banky, v nastavení karty.
 Kdo to chce, je podvodník.
 Kdo vás žádá, ať peníze převedete na bezpečný účet, je podvodník.
 Když ho nezadáte, platbu nemusí spárovat.
+Když ho zapomenete, zavolejte na číslo ze zadní strany karty.
 Když si nejste jistá, zavolejte do banky na číslo z karty.
 Když si nejste jistí, ukažte mi zprávu, nebo zavolejte bance sami.
 Když volá někdo z banky nebo z policie a chce peníze nebo údaje, zavěste.
@@ -50,30 +55,31 @@ Na QR kódu je uvedeno Instalatér Novák, ale jméno majitele účtu nesedí.
 Na QR kódu je uvedeno Nadační fond Evy Matějkové, ale jméno majitele účtu nesedí.
 Na QR kódu je uvedeno O2, ale jméno majitele účtu nesedí.
 Na QR kódu je uvedeno Parkování Praha, ale jméno majitele účtu nesedí.
-Na QR kódu je uvedeno jméno Energie Plus, banka ho ale neověřuje.
-Na QR kódu je uvedeno jméno Energie Praha, banka ho ale neověřuje.
-Na QR kódu je uvedeno jméno Instalatér Novák, banka ho ale neověřuje.
-Na QR kódu je uvedeno jméno Nadační fond Evy Matějkové, banka ho ale neověřuje.
-Na QR kódu je uvedeno jméno O2, banka ho ale neověřuje.
+Na QR kódu je uvedeno jméno Energie Praha.
+Na QR kódu je uvedeno jméno Instalatér Novák.
+Na QR kódu je uvedeno jméno O2.
 Na QR kódu je uvedeno jméno Parkování Praha, banka ho ale neověřuje.
 Na odkaz neklikejte a nic nevyplňujte.
 Na odkaz neklikejte.
+Na zprávu neodpovídejte, nic v ní neotvírejte a smažte ji.
 Na účtu máte dvacet tři tisíc čtyři sta korun.
 Na účtu nemáte na tuto platbu dost peněz.
 Najdete ho v aplikaci banky u svého účtu.
 Najdete ji v Georgi.
 Nebo zavolejte na linku banky, číslo je na zadní straně karty a na webu banky.
 Nejbližší bankomat pro nevidomé je asi dvě stě padesát metrů, Brandejsovo náměstí 496/8, Praha 6.
-Nejvíc Albert, tisíc osmdesát devět korun.
-Nejvíc Benzina, tisíc dvě stě padesát korun.
+Nejvíc Albert, čtyřikrát, dohromady tři tisíce sedm set pět korun padesát haléřů.
 Nejvíc Nájem, devět tisíc osm set korun.
 Nenašla jsem v tom nic podezřelého.
 Nerozuměla jsem.
+Neslyšela jsem odpověď.
 Nevím, kde jste.
 Nic jsem nenašla.
 Nic jsem nezaplatila.
 Nic neposílejte a zavolejte bance sami.
+Nic neposílejte.
 Nic se nezaplatilo.
+Nikdo by po vás neměl chtít heslo, PIN ani údaje z karty přes odkaz ve zprávě.
 Nikomu je neříkejte a zavěste.
 Něco se pokazilo.
 Odeslanou platbu většinou sami zrušit nejde.
@@ -84,19 +90,25 @@ Okamžitá platba mezi bankami u nás dorazí obvykle do pár sekund.
 Opravdu zaplatit znovu?
 Opravdu zaplatit?
 Otevřeno nonstop.
+PIN karty si změníte v aplikaci banky, v nastavení karty.
+PIN nikomu neříkejte.
+Pak to oznamte policii.
 Pak zavolejte bance sami, na číslo ze zadní strany karty.
+Platba byla zamítnuta.
+Platba je schválená.
 Platba nebyla potvrzena.
 Platba odeslána.
 Platba pět set korun na transparentní účet Nadační fond Evy Matějkové.
 Platba tisíc dvě stě čtyřicet devět korun pro O2.
 Platba tři tisíce pět set korun na účet, kterému jste ještě neplatila.
 Platba zrušena.
+Platbu jsem zrušila, nic se nezaplatilo.
 Po tónu řekněte ano.
 Podepisujete dvanáct tisíc korun pro Energie Praha.
-Podepisujete osmdesát korun pro Parkování Praha.
+Podepisujete osmdesát korun na účet, který končí dva dva tři tři.
 Podepisujete pět set korun pro Nadační fond Evy Matějkové.
 Podepisujete tisíc dvě stě čtyřicet devět korun pro O2.
-Podepisujete tři tisíce dvě stě korun pro Energie Plus.
+Podepisujete tři tisíce dvě stě korun na účet, který končí čtyři osm dva jeden.
 Podepisujete tři tisíce pět set korun pro Instalatér Novák.
 Podržte papír blíž, asi na délku dlaně.
 Podvodná zpráva obvykle spěchá, straší zablokováním účtu a obsahuje odkaz nebo žádá přihlášení.
@@ -106,6 +118,7 @@ Poslouchám.
 Potvrďte prosím platbu v Georgi.
 Povolte prosím polohu.
 Pozor, tahle zpráva vypadá jako podvod.
+Pozor, takhle začíná častý podvod.
 Pozor.
 Právě vám přišla zpráva.
 Ptejte se.
@@ -118,9 +131,11 @@ Připojte je v aplikaci, nebo použijte kameru telefonu.
 QR kód neobsahuje částku.
 QR kód nevidím.
 QR platba je čtvereček na faktuře, ve kterém je číslo účtu, částka a symboly.
+Rozliším jídlo, dopravu, energie, telefon, zdraví, bydlení a zábavu.
 S tím vám neporadím, jsem tu na peníze a platby.
-Splatnost 10. 12.
 Tento QR kód je poškozený.
+Tento týden jsem zastavila jednu podezřelou platbu.
+Tento týden jsem zastavila tři podezřelé platby.
 Tlačí na vás spěchem a posílá odkaz na neznámou stránku.
 Tohle je dvanáct tisíc korun.
 Tohle není platební QR kód.
@@ -138,9 +153,12 @@ Variabilní symbol osm osm nula nula jeden jeden.
 Volám Lence.
 Vytáhněte telefon a přiložte prst.
 Vyzkoušíme hlas.
+Zaplatit umím jen z QR kódu nebo z faktury: podívejte se na ni a ťukněte na brýle.
 Zaplatit?
 Zaplaťte prosím v Georgi.
+Zavolejte bance sami, na číslo ze zadní strany karty.
 Zavolejte hned bance, čím dřív, tím líp.
+Zavolejte tomu člověku sami, na číslo, které znáte.
 Zavěste.
 Zeptejte se třeba, kolik máte na účtu.
 Zeptejte se, kolik máte na účtu, kolik jste tento měsíc utratila, nebo kde je bankomat.
@@ -150,12 +168,15 @@ Zpráva: Oprava kohoutku.
 Zpráva: Parkovné.
 Zpráva: Vyúčtování elektřiny 2026.
 Zpráva: Vyúčtování listopad.
+Účet je vedený na jméno Nadační fond Evy Matějkové, ověřila to banka.
 Účet končí devět čtyři dva dva.
 Účet končí dva dva tři tři.
 Účet končí nula nula jeden jeden.
 Účet končí sedm osm devět nula.
 Účet končí sedm sedm osm osm.
 Účet končí čtyři osm dva jeden.
+Čím dřív, tím líp.
+Číslo ze SMS nebo z e-mailu nepoužívejte.
 Řekněte ano, nebo ne.
 Řekněte prosím jen ano, nebo ne.
 Ťukněte a zkuste to znovu.
