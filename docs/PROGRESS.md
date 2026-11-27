@@ -4,6 +4,8 @@ Záznam toho, co se dělalo, zatímco byl tým pryč. Nejnovější nahoře.
 
 ## Pá 27. 11. – noc
 
+- **APK v35** (`iris-v35.apk`, sha256 začíná `0eb4d531e4c1b318`, commit `2a606a3`) – výdaje: součet za obchod, za co nejvíc utrácím Nainstalováno: Pixel 10.
+
 - **APK v34** (`iris-v34.apk`, sha256 začíná `c83315b5d5e80ec6`, commit `c5a5af4`) – Přečti mi to, částka na terminálu, Volá mi banka – varování a hovor Lence Nainstalováno: Pixel 10.
 
 - **APK v33** (`iris-v33.apk`, sha256 začíná `cd075d6addecf155`, commit `6b28976`) – hovor Lence hlasem, hlas Jana i po Připravit demo, QR až 3 fotky Nainstalováno: Pixel 10.
