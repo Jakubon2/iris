@@ -81,6 +81,8 @@ class MainActivity : FragmentActivity() {
             add(Manifest.permission.ACCESS_COARSE_LOCATION)
             add(Manifest.permission.ACCESS_FINE_LOCATION)
             if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+            // Poppy: varování před podvodnou SMS (sms/SmsScamReceiver).
+            add(Manifest.permission.RECEIVE_SMS)
           }
           .toTypedArray()
 

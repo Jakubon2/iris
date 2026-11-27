@@ -39,6 +39,12 @@ class RecordedVoice(
   /** Nastavuje MainViewModel: přepínač „Hlas ElevenLabs (online)“ a demo účet. */
   @Volatile var cloudAllowed: () -> Boolean = { false }
 
+  /**
+   * Smí se při mluvení čekat na ElevenLabs (až [ONLINE_TIMEOUT_MS])? Po „Připravit demo“ ne: na pódiu hraje jen
+   * nahrávka nebo cache, jinak hned místní hlas – žádné ticho navíc kvůli síti v sále. Předehřátí to neomezuje.
+   */
+  @Volatile var liveOnline: () -> Boolean = { true }
+
   private val index: VoiceIndex by lazy {
     runCatching {
           val json = JSONObject(context.assets.open("voice/index.json").bufferedReader().use { it.readText() })
@@ -69,7 +75,10 @@ class RecordedVoice(
     if (sentences.isEmpty()) return null
     val known = sentences.map { local(it) }
     if (known.all { it != null }) return known.filterNotNull()
-    if (!cloudAllowed() || apiKey.isBlank() || voiceId.isBlank()) return null
+    if (!cloudAllowed() || !liveOnline() || apiKey.isBlank() || voiceId.isBlank()) {
+      Log.i(TAG, "hlas: ${sentences.size - known.count { it != null }} vět bez nahrávky – mluví místní hlas")
+      return null
+    }
     val t0 = System.currentTimeMillis()
     val fetched =
         withTimeoutOrNull(ONLINE_TIMEOUT_MS) {

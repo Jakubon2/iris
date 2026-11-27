@@ -150,6 +150,6 @@ class NameCheckTest {
     assertTrue(bank.payments.isEmpty())
     assertEquals(1, actions.calls)
     assertTrue(Tone.WARNING in voice.tones)
-    assertTrue(voice.spoken.any { "patří někomu jinému" in it })
+    assertTrue(voice.spoken.any { "jméno majitele účtu nesedí" in it })
   }
 }

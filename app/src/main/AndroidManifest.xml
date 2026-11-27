@@ -28,7 +28,11 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
+    <!-- Poppy: varování před podvodnou SMS hned po doručení (sms/SmsScamReceiver). Text SMS neopouští telefon. -->
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <!-- Android 11+: viditelnost služeb pro rozpoznávání řeči a TTS -->
     <queries>
@@ -81,5 +85,14 @@
             android:name=".service.IrisService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice|microphone" />
+        <!-- Poppy: příchozí SMS → LinkGuard → hlas jen u podezřelé zprávy. BROADCAST_SMS = posílat smí jen systém. -->
+        <receiver
+            android:name=".sms.SmsScamReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

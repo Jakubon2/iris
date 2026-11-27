@@ -1,7 +1,13 @@
 Banka platbu odmítla.
+Banka po vás nikdy nechce heslo, PIN ani údaje z karty přes odkaz ve zprávě.
+Banka po vás nikdy nechce převádět peníze na bezpečný účet.
+Banka se vás nikdy nezeptá na PIN, heslo ani na kód z SMS.
+Bezpečný účet neexistuje.
 Brýle nejsou připojené, fotím telefonem.
 Brýle nejsou připojené.
 Brýle nepořídily fotku.
+Bývá na faktuře.
+Běžná platba může trvat déle, hlavně o víkendu a ve svátek.
 Celkem sedm plateb.
 Chcete zavolat Lence?
 Dobře.
@@ -9,45 +15,68 @@ Doporučuji neplatit.
 Dívám se.
 Děkuji, účet jsem nahlásila bance.
 Faktura nemá QR kód, údaje jsem přečetla z textu.
+IBAN je číslo účtu v mezinárodním tvaru.
 Iris tento týden zastavila jednu podezřelou platbu.
 Iris tento týden zastavila tři podezřelé platby.
+Je napsaná jako podvodné zprávy.
 Jeden americký dolar je teď za dvacet dvě korun padesát haléřů.
 Jedno euro je teď za dvacet čtyři korun třicet haléřů.
+Jestli peníze přišly, se můžete zeptat mě.
 Jméno odpovídá účtu.
+Kartu hned zablokujte v aplikaci banky, v nastavení karty.
+Kdo to chce, je podvodník.
+Kdo vás žádá, ať peníze převedete na bezpečný účet, je podvodník.
+Když ho nezadáte, platbu nemusí spárovat.
+Když si nejste jistá, zavolejte do banky na číslo z karty.
+Když si nejste jistí, ukažte mi zprávu, nebo zavolejte bance sami.
+Když volá někdo z banky nebo z policie a chce peníze nebo údaje, zavěste.
+Když šlo o podvod, oznamte to i policii.
 Majitele účtu ověřila banka.
 Malá platba známému příjemci, potvrzeno hlasem.
 Minulý měsíc jste za jídlo utratila čtyři tisíce osm set třicet devět korun padesát haléřů.
 Můžete se mě zeptat třeba: kolik mám na účtu, kolik jsem minulý měsíc utratila za jídlo, co jsem naposledy platila, jestli přišel důchod, co mě čeká k zaplacení, nebo kde je nejbližší bankomat.
 Můžete se zeptat třeba: kolik mám na účtu, kolik jsem minulý měsíc utratila za jídlo, nebo co jsem naposledy platila.
-Na QR kódu je uvedeno Energie Plus, ale účet patří někomu jinému.
-Na QR kódu je uvedeno Energie Praha, ale účet patří někomu jinému.
-Na QR kódu je uvedeno Instalatér Novák, ale účet patří někomu jinému.
-Na QR kódu je uvedeno Nadační fond Evy Matějkové, ale účet patří někomu jinému.
-Na QR kódu je uvedeno O2, ale účet patří někomu jinému.
-Na QR kódu je uvedeno Parkování Praha, ale účet patří někomu jinému.
+Na QR kódu je uvedeno Energie Plus, ale jméno majitele účtu nesedí.
+Na QR kódu je uvedeno Energie Praha, ale jméno majitele účtu nesedí.
+Na QR kódu je uvedeno Instalatér Novák, ale jméno majitele účtu nesedí.
+Na QR kódu je uvedeno Nadační fond Evy Matějkové, ale jméno majitele účtu nesedí.
+Na QR kódu je uvedeno O2, ale jméno majitele účtu nesedí.
+Na QR kódu je uvedeno Parkování Praha, ale jméno majitele účtu nesedí.
 Na QR kódu je uvedeno jméno Energie Plus, banka ho ale neověřuje.
 Na QR kódu je uvedeno jméno Energie Praha, banka ho ale neověřuje.
 Na QR kódu je uvedeno jméno Instalatér Novák, banka ho ale neověřuje.
 Na QR kódu je uvedeno jméno Nadační fond Evy Matějkové, banka ho ale neověřuje.
 Na QR kódu je uvedeno jméno O2, banka ho ale neověřuje.
 Na QR kódu je uvedeno jméno Parkování Praha, banka ho ale neověřuje.
+Na odkaz neklikejte a nic nevyplňujte.
+Na odkaz neklikejte.
 Na účtu máte dvacet tři tisíc čtyři sta korun.
 Na účtu nemáte na tuto platbu dost peněz.
+Najdete ho v aplikaci banky u svého účtu.
 Najdete to v Georgi.
+Nebo zavolejte na linku banky, číslo je na zadní straně karty a na webu banky.
 Nejbližší bankomat pro nevidomé je asi dvě stě padesát metrů, Brandejsovo náměstí 496/8, Praha 6.
 Nejvíc Albert, tisíc osmdesát devět korun.
 Nejvíc Benzina, tisíc dvě stě padesát korun.
 Nejvíc Nájem, devět tisíc osm set korun.
+Nenašla jsem v tom nic podezřelého.
 Nerozuměla jsem.
 Nevím, kde jste.
 Nic jsem nenašla.
 Nic jsem nezaplatila.
+Nic neposílejte a zavolejte bance sami.
 Nic se nezaplatilo.
+Nikomu je neříkejte a zavěste.
 Něco se pokazilo.
+Odeslanou platbu většinou sami zrušit nejde.
+Odkaz je zkrácený, nejde poznat, kam vede.
+Odkaz se tváří jako banka nebo úřad, ale vede na cizí stránku.
 Odpovězte prosím tlačítkem v telefonu.
+Okamžitá platba mezi bankami u nás dorazí obvykle do pár sekund.
 Opravdu zaplatit znovu?
 Opravdu zaplatit?
 Otevřeno nonstop.
+Pak zavolejte bance sami, na číslo ze zadní strany karty.
 Platba dvanáct tisíc korun.
 Platba nebyla potvrzena.
 Platba osmdesát korun.
@@ -61,31 +90,42 @@ Platba tři tisíce pět set korun.
 Platba zrušena.
 Po tónu řekněte ano.
 Podržte papír blíž, asi na délku dlaně.
+Podvodná zpráva obvykle spěchá, straší zablokováním účtu a obsahuje odkaz nebo žádá přihlášení.
 Podívejte se na QR kód, nebo se zeptejte.
+Podívejte se na něj a ťukněte na brýle.
 Poslouchám.
 Potvrďte prosím platbu v Georgi.
 Povolte prosím polohu.
+Pozor, tahle zpráva vypadá jako podvod.
 Pozor.
+Právě vám přišla zpráva.
 Ptejte se.
 Přehled účtu teď není k dispozici.
 Překročen denní limit.
+Přesto na odkazy ve zprávách raději neklikejte.
+Přečtu vám částku, ověřím příjemce podle vašich plateb a zeptám se, jestli zaplatit.
 Přiložte prst k telefonu.
 Připojte je v aplikaci, nebo použijte kameru telefonu.
 QR kód neobsahuje částku.
 QR kód nevidím.
+QR platba je čtvereček na faktuře, ve kterém je číslo účtu, částka a symboly.
+S tím vám neporadím, jsem tu na peníze a platby.
 Splatnost 10. 12.
 Tento QR kód je poškozený.
+Tlačí na vás spěchem a posílá odkaz na neznámou stránku.
 Tohle je dvanáct tisíc korun.
 Tohle není platební QR kód.
 Tomu nerozumím.
 Tomuto účtu jste nikdy neplatila a jiní klienti ho nahlásili jako podvodný.
 Tomuto účtu obvykle platíte kolem tisíc dvě stě pět korun.
 Tomuto účtu platíte každý měsíc.
+U nás začíná písmeny CZ.
 Uvidíte tam stejnou částku.
 V okolí jsem žádný bankomat nenašla.
 Variabilní symbol dva nula dva šest jeden jeden dva pět.
 Variabilní symbol dva šest jeden jeden dva nula dva šest nula jeden.
 Variabilní symbol dva šest jeden jeden.
+Variabilní symbol je číslo, podle kterého příjemce pozná, kdo a za co platí.
 Variabilní symbol osm osm nula nula jeden jeden.
 Volám Lence.
 Vytáhněte telefon a přiložte prst.
@@ -93,6 +133,8 @@ Vyzkoušíme hlas.
 Zaplaceno.
 Zaplatit?
 Zaplaťte prosím v Georgi.
+Zavolejte hned bance, čím dřív, tím líp.
+Zeptejte se třeba, kolik máte na účtu.
 Zeptejte se, kolik máte na účtu, kolik jste tento měsíc utratila, nebo kde je bankomat.
 Zkuste to prosím znovu.
 Zpráva: Dar.

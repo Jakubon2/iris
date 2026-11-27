@@ -110,6 +110,12 @@ class PaymentFlow(
     private val phoneAway: () -> Boolean = { false },
     /** Jak dlouho při chytrém ťuknutí poslouchat otázku souběžně s focením. */
     private val smartListenMs: Long = 4_000,
+    /** AI asistent (kontrakt v2): jen když pravidla vrátí Unknown; dostane jen text otázky. null = bez LLM. */
+    private val questionRouter: QuestionRouter? = null,
+    /** Kolik nejvýš čekat na [questionRouter], pak zůstane Unknown. */
+    private val routerTimeoutMs: Long = 2_500,
+    /** ML skóre podvodných textů (JayJay) pro LinkGuard; výchozí nic nehodnotí. */
+    private val scamScorer: ScamTextScorer = ScamTextScorer.NONE,
     /** Diagnostika: výjimky, které skončí obecnou hláškou (do logcatu v :app). */
     private val onError: (String, Throwable) -> Unit = { _, _ -> },
 ) {
@@ -227,6 +233,21 @@ class PaymentFlow(
     }
   }
 
+  /** Příchozí SMS (app/.../sms/): jen posouzení, nic neříká. Varovat pak přes [warnIncomingText]. */
+  fun checkText(text: String): TextVerdict = LinkGuard.check(text, scamScorer)
+
+  /** Podezřelá příchozí SMS: „Právě vám přišla zpráva.“ + varování a nabídka zavolat. Nikdy nevede k platbě. */
+  suspend fun warnIncomingText(verdict: TextVerdict) = interaction {
+    try {
+      say(phrases.incomingSms)
+      warnScamText(verdict)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      onError("sms", e)
+    }
+  }
+
   private suspend fun interaction(block: suspend () -> Unit) {
     activeJob = coroutineContext[Job]
     _captions.value = emptyList()
@@ -290,16 +311,37 @@ class PaymentFlow(
   private val bankAnswers by lazy { BankAnswers(phrases.profile) { now().toLocalDate() } }
 
   /** Text (všechny hypotézy) → otázka; když text nic neříká, záložně podle hrubého záměru z klasifikátoru. */
-  private fun understand(heard: Heard, today: java.time.LocalDate): BankQuestion {
+  private suspend fun understand(heard: Heard, today: java.time.LocalDate): BankQuestion {
     val texts = (listOfNotNull(heard.text) + heard.alternatives).distinct()
     val q = BankQuestionParser.parseBest(texts, today)
     if (q != BankQuestion.Unknown) return q
-    return when (heard.intent) {
-      VoiceIntent.BALANCE -> BankQuestion.Balance
-      VoiceIntent.SPENDING -> BankQuestion.Spending(null)
-      VoiceIntent.ATM -> BankQuestion.Atm
-      else -> BankQuestion.Unknown
-    }
+    val coarse =
+        when (heard.intent) {
+          VoiceIntent.BALANCE -> BankQuestion.Balance
+          VoiceIntent.SPENDING -> BankQuestion.Spending(null)
+          VoiceIntent.ATM -> BankQuestion.Atm
+          else -> BankQuestion.Unknown
+        }
+    if (coarse != BankQuestion.Unknown) return coarse
+    return routeWithLlm(texts.firstOrNull { it.isNotBlank() }, today)
+  }
+
+  /** LLM jen při Unknown a neprázdném textu; chyba nebo timeout → Unknown. Do LLM jde jen přepis otázky. */
+  private suspend fun routeWithLlm(text: String?, today: java.time.LocalDate): BankQuestion {
+    val router = questionRouter ?: return BankQuestion.Unknown
+    if (text.isNullOrBlank()) return BankQuestion.Unknown
+    val t = clock()
+    val routed =
+        try {
+          withTimeoutOrNull(routerTimeoutMs) { router.route(text, today) }
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          onError("LLM otázka", e)
+          null
+        }
+    record("LLM otázka", clock() - t)
+    return routed ?: BankQuestion.Unknown
   }
 
   /** „Kde je bankomat?“ – preferuje bankomat pro nevidomé (persona), data z ČS Places API. */
@@ -404,9 +446,19 @@ class PaymentFlow(
         return@coroutineScope
       }
 
-      // 2) Otázka na banku.
+      // Text z fotky (OCR) souběžně s doposloucháním – pro falešné odkazy, dopisy a cenovky.
+      val textJob = async { photo?.let { p -> runCatching { textReader?.text(p) }.getOrNull() } }
+
+      // 2) Otázka na banku. Podezřelá zpráva na fotce má ale přednost („Je to pravda?“ u falešné SMS).
       val heard = listening.await()
       heard?.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
+      val text = textJob.await()
+      val verdict = text?.takeIf { it.isNotBlank() }?.let { runCatching { LinkGuard.check(it, scamScorer) }.getOrNull() }
+      if (verdict?.suspicious == true) {
+        record("ťuknutí → varování SMS", clock() - t0)
+        warnScamText(verdict)
+        return@coroutineScope
+      }
       val question = heard?.let { understand(it, today) } ?: BankQuestion.Unknown
       if (question != BankQuestion.Unknown) {
         record("ťuknutí → odpověď", clock() - t0)
@@ -419,7 +471,6 @@ class PaymentFlow(
       if (qr is QrResult.Invalid) return@coroutineScope fail(phrases.invalid)
 
       // 3) Dopis / dokument, 4) cenovka v cizí měně.
-      val text = photo?.let { p -> runCatching { textReader?.text(p) }.getOrNull() }
       LetterSummarizer.parse(text)?.let { l ->
         val summary = LetterSummarizer.describe(l, today)
         _state.value = FlowState.Spoken("Dopis", summary)
@@ -436,6 +487,12 @@ class PaymentFlow(
         return@coroutineScope
       }
       if (photo == null && heard == null) return@coroutineScope fail(phrases.noPhoto)
+      // Odkaz bez podezřelých znaků: nikdy „je to bezpečné“, jen „nic podezřelého“.
+      if (verdict?.domain != null) {
+        _state.value = FlowState.Spoken("Zpráva bez varování", phrases.textNothingSuspicious)
+        say(phrases.textNothingSuspicious)
+        return@coroutineScope
+      }
       _state.value = FlowState.Spoken("Nic nenalezeno", phrases.nothingFound)
       say(phrases.nothingFound)
     }
@@ -563,6 +620,22 @@ class PaymentFlow(
       actions?.callTrustedContact()
     } else {
       say(phrases.noPaymentMade)
+    }
+  }
+
+  /** Podezřelá zpráva (LinkGuard): varování pomalu, nabídka zavolat blízké osobě. Nikdy nevede k platbě. */
+  private suspend fun warnScamText(verdict: TextVerdict) {
+    val text = phrases.scamText(verdict)
+    _state.value = FlowState.ScamText(verdict, text)
+    voice.tone(Tone.WARNING)
+    say(text, slow = true, warning = true)
+    val contact = phrases.trustedContactDative ?: return
+    val heard = listenOrButton()
+    heard.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
+    if (heard.intent == VoiceIntent.YES) {
+      _state.value = FlowState.CallingContact(contact)
+      say(phrases.calling(contact))
+      actions?.callTrustedContact()
     }
   }
 

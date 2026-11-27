@@ -77,6 +77,13 @@ class VoicePhrasesExport {
     texts += phrases.warning()
     user.trustedContactDative?.let { texts += phrases.calling(it) }
     texts += BankAnswers(user) { today }.help
+    // Podvodná zpráva (LinkGuard): varování pro každý důvod, s blízkou osobou i bez ní. Časté otázky (BankFaq).
+    for (r in ScamReason.entries) {
+      val v = TextVerdict(true, listOf(r), "example.cz", 0.9)
+      texts += phrases.scamText(v)
+      texts += Phrases(UserProfile(trustedContactDative = null)) { today }.scamText(v)
+    }
+    texts += BankFaq.entries.map { it.answer }
 
     for (s in DemoData.Scenario.entries) {
       val req = DemoData.request(s, today)

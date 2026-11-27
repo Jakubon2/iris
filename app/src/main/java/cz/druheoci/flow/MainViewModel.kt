@@ -174,8 +174,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   val button = ButtonTrigger()
   private val recordedVoice by lazy {
     cz.druheoci.voice.RecordedVoice(app, BuildConfig.ELEVENLABS_API_KEY, BuildConfig.ELEVENLABS_VOICE_ID, BuildConfig.ELEVENLABS_MODEL)
-        .apply { cloudAllowed = { cloudVoiceAllowed() } }
+        .apply {
+          cloudAllowed = { cloudVoiceAllowed() }
+          liveOnline = { !stageVoiceOffline }
+        }
   }
+
+  /** Po „Připravit demo“: věty jen z nahrávek a cache, za běhu se na ElevenLabs nečeká (síť v sále). Do restartu. */
+  @Volatile private var stageVoiceOffline = false
 
   private val androidVoice by lazy { AndroidVoiceIO(app).also { it.recorded = recordedVoice } }
 
@@ -421,6 +427,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     _flow.value = buildFlow(new)
   }
 
+  /** AI asistent: jen s klíčem v local.properties (anthropic.apiKey); bez něj jen pravidla. Jedna instance (OkHttp). */
+  private val questionRouter: cz.druheoci.ai.ClaudeQuestionRouter? by lazy {
+    BuildConfig.ANTHROPIC_API_KEY.takeIf { it.isNotBlank() }?.let { cz.druheoci.ai.ClaudeQuestionRouter(it, cz.druheoci.core.BankFaq.descriptions) }
+  }
+
   private fun buildFlow(s: Settings, practice: Boolean = false): PaymentFlow {
     // Cvičení (Co Iris umí): vždy jen vzorový obrázek, demo banka a demo data, oddělená historie.
     if (practice) return buildPracticeFlow(s)
@@ -468,6 +479,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         textReader = reader as? cz.druheoci.core.TextReader,
         confirmPolicy = cz.druheoci.core.ConfirmPolicy(s.voiceOnlyLimitKc.coerceAtLeast(0) * 100L),
         phoneAway = { !_foreground.value },
+        questionRouter = questionRouter,
+        // ML skóre podvodných textů (JayJay) jako doplněk pravidel LinkGuard; offline v telefonu.
+        scamScorer = cz.druheoci.core.ScamTextModel.loadDefault(),
         onError = { where, e -> Log.w(TAG, "chyba ($where): ${e.javaClass.simpleName}: ${e.message}") },
     )
   }
@@ -600,7 +614,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
     val cam = _settings.value.camera
     if (!inPractice && (cam == CameraMode.GLASSES || cam == CameraMode.MOCK_GLASSES)) glasses.prewarm()
+    questionRouter?.let { r -> safeScope.launch { r.keepWarm() } }
     launchInteraction { it.smart() }
+  }
+
+  /**
+   * Příchozí SMS (sms/SmsScamReceiver): LinkGuard offline v telefonu, varovat jen u podezřelé zprávy.
+   * Probíhající platbu ani otázku nepřerušit – počkat, až doběhne (nejvýš minutu). Obsah SMS se neloguje.
+   */
+  fun onIncomingSms(text: String) {
+    val verdict = runCatching { _flow.value.checkText(text) }.getOrNull() ?: return
+    Log.i(TAG, "SMS: ${if (verdict.suspicious) "podezřelá ${verdict.reasons}" else "bez varování"}")
+    if (!verdict.suspicious) return
+    safeScope.launch {
+      kotlinx.coroutines.withTimeoutOrNull(60_000) { while (job?.isActive == true) kotlinx.coroutines.delay(500) }
+      if (job?.isActive == true) return@launch
+      launchInteraction { it.warnIncomingText(verdict) }
+    }
   }
 
   /** Dvojí ťuknutí: během otázky „Zaplatit?“ = zopakuj, mimo interakci = zeptat se banky (jen poslech). */
@@ -758,13 +788,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
           voiceOnlyLimitKc = 0,
           glassesMic = false,
           morningBriefing = false,
-          demoMode = false,
+          // Demo režim (projektor + záchrana tlačítky hlasitosti) se tu nemění: „Připravit demo“ se mačká
+          // těsně před nástupem a nesmí vypnout titulky na projektoru.
           // Neověřené Payments API ČS na pódiu ne – platí demo banka.
           payViaCsas = false,
       )
     }
     androidVoice.useGlassesMic = false
     Log.i(TAG, "Demo připraveno: platby, Přehled a nahlášené účty vynulovány")
+    stageVoiceOffline = true
     prewarmVoice()
   }
 
@@ -793,13 +825,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         attemptKind
             ?: when (st) {
               is FlowState.Done, is FlowState.AwaitingBiometric, is FlowState.Paying -> cz.druheoci.stats.AttemptKind.PAYMENT
-              is FlowState.Warned, is FlowState.Reported, is FlowState.CallingContact -> cz.druheoci.stats.AttemptKind.WARNING
+              is FlowState.Warned, is FlowState.ScamText, is FlowState.Reported, is FlowState.CallingContact -> cz.druheoci.stats.AttemptKind.WARNING
               is FlowState.BankAnswer -> cz.druheoci.stats.AttemptKind.BANK
               else -> cz.druheoci.stats.AttemptKind.OTHER
             }
     val outcome =
         when (st) {
-          is FlowState.Done, is FlowState.Warned, is FlowState.Reported, is FlowState.CallingContact, is FlowState.BankAnswer ->
+          is FlowState.Done, is FlowState.Warned, is FlowState.ScamText, is FlowState.Reported, is FlowState.CallingContact,
+          is FlowState.BankAnswer ->
               cz.druheoci.stats.AttemptOutcome.SUCCESS
           is FlowState.Spoken -> if (st.title == "Nic nenalezeno") cz.druheoci.stats.AttemptOutcome.FAIL else cz.druheoci.stats.AttemptOutcome.SUCCESS
           // Zrušeno: když kvůli nepochopení, je to neúspěch; „ne“ od uživatele je v pořádku.
@@ -993,6 +1026,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         family.notifyContact(p, text)
         lastRisk = null
       }
+      is FlowState.ScamText -> family.vibrate(p, FamilyAlerts.Haptic.WARNING)
       is FlowState.Reported -> {
         event(EventType.REPORTED, st.request)
         family.notifyContact(p, "${p.userName} nahlásila bance podezřelý účet končící ${Iban.last4(st.request.iban)}.")
@@ -1076,6 +1110,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // Předem načíst veřejná data ČS, ať jsou odpovědi do ucha okamžité.
     safeScope.launch { transparent?.warmUp() }
     safeScope.launch { csasAtms?.warmUp() }
+    // AI asistent: zkompilovat schéma na serveru a otevřít spojení, ať první otázka stihne 2,5 s.
+    safeScope.launch { questionRouter?.warmUp() }
     // Ranní přehled: první připojení brýlí za den.
     safeScope.launch {
       glasses.state.collect {

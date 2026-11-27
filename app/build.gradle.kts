@@ -40,6 +40,8 @@ android {
     buildConfigField("String", "ELEVENLABS_API_KEY", "\"${local.getProperty("elevenlabs.apiKey", "")}\"")
     buildConfigField("String", "ELEVENLABS_VOICE_ID", "\"${local.getProperty("elevenlabs.voiceId", "")}\"")
     buildConfigField("String", "ELEVENLABS_MODEL", "\"${local.getProperty("elevenlabs.liveModel", "eleven_flash_v2_5")}\"")
+    // AI asistent (QuestionRouter): klíč jen v local.properties, nikdy v repu ani v logu.
+    buildConfigField("String", "ANTHROPIC_API_KEY", "\"${local.getProperty("anthropic.apiKey", "")}\"")
 
     ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
   }
@@ -100,4 +102,5 @@ dependencies {
   implementation(libs.mwdat.camera)
   implementation(libs.mwdat.mockdevice)
   implementation(libs.mwdat.inputs) // Inputs (beta): dvojí ťuknutí na dotykové ploše = InputEvent.Select
+  implementation(libs.anthropic.java)
 }
