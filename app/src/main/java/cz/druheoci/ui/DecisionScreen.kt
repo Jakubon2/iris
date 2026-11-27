@@ -266,7 +266,7 @@ private fun decisionOf(state: FlowState, lastRisk: RiskAssessment?, contact: Str
               sheetTitle = "Potvrzení", reasons = emptyList(), payee = state.request)
       is FlowState.Done ->
           Decision(Hue.LIME, Icons.Outlined.Check, "Platba odeslána", irisAmount(state.request.amountMinor, state.request.currency),
-              sheetTitle = "Doklad", reasons = listOf(Reason(Icons.Outlined.Email, "Doklad ${state.transactionId}. Najdete ji v Georgi.")),
+              sheetTitle = "Doklad", reasons = listOf(Reason(Icons.Outlined.Email, if (state.transactionId.startsWith("ČS-")) "Doklad ${state.transactionId}. Platbu najdete v Georgi." else "Doklad ${state.transactionId}. Platbu najdete v Aktivitě.")),
               payee = state.request)
       is FlowState.Warned ->
           riskReasons(state.request, lastRisk?.takeIf { it.level == RiskLevel.REPORTED || it.level == RiskLevel.NAME_MISMATCH } ?: warnedFallback, feminine)

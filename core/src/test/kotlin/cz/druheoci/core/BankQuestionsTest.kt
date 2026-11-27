@@ -140,10 +140,10 @@ class BankQuestionsTest {
     assertTrue("Nejvíc" in jidlo, jidlo)
 
     val posledni = answers.answer(q("co jsem naposledy platila"), data)
-    assertTrue(posledni.startsWith("Naposledy jste platila: Albert šest set čtyřicet dvě korun padesát haléřů, včera"), posledni)
+    assertTrue(posledni.startsWith("Naposledy jste platila: Albert šest set čtyřicet dva korun padesát haléřů, včera"), posledni)
 
     val o2 = answers.answer(q("kdy jsem naposledy platila O2"), data)
-    assertTrue(o2.startsWith("Naposledy jste platila O2 15. října, tisíc dvě stě čtyřicet devět korun."), o2)
+    assertTrue(o2.startsWith("Naposledy jste platila: O2, 15. října, tisíc dvě stě čtyřicet devět korun."), o2)
 
     val duchod = answers.answer(q("přišel mi důchod?"), data)
     assertTrue(duchod.startsWith("Ano. 10. listopadu vám přišlo osmnáct tisíc pět set korun, Důchod ČSSZ."), duchod)

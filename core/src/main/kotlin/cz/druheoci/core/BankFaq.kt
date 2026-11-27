@@ -116,7 +116,7 @@ object BankFaq {
               "instant_payment",
               "kdy dorazí platba, co je okamžitá platba",
               "Okamžitá platba mezi bankami u nás dorazí obvykle do pár sekund. Běžná platba může trvat déle, " +
-                  "hlavně o víkendu a ve svátek. Jestli peníze přišly, se můžete zeptat mě.",
+                  "hlavně o víkendu a ve svátek. Jestli peníze přišly, můžete se zeptat mě.",
               listOf("okamzita platba", "okamzitou platbu", "kdi dorazi platba", "kdi prijde platba", "jak dlouho trva platba"),
               listOf(listOf("okamzit"), listOf("platb"))),
       )

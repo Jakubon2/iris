@@ -74,7 +74,7 @@ class GuardianAndPhrasesTest {
     assertEquals("dvacet dva tisíc korun", Czech.amount(2_200_000))
     assertEquals("dva miliony korun", Czech.amount(200_000_000))
     assertEquals("čtyřicet pět korun padesát haléřů", Czech.amount(4_550))
-    assertEquals("nula korun jeden haléř", Czech.amount(1))
+    assertEquals("jeden haléř", Czech.amount(1))
     assertEquals("sto jedenáct korun dva haléře", Czech.amount(11_102))
   }
 

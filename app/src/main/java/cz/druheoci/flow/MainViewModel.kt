@@ -1026,7 +1026,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       }
       is FlowState.Reported -> {
         event(EventType.REPORTED, st.request)
-        family.notifyContact(p, "${p.userName} nahlásila bance podezřelý účet končící ${Iban.last4(st.request.iban)}.")
+        // Rod podle profilu; bez jména mluví Iris za sebe (ne „Uživatel nahlásila“).
+        val who = p.userName.trim().ifBlank { null }?.let { "$it nahlásil${if (p.feminine) "a" else ""}" } ?: "Iris nahlásila"
+        family.notifyContact(p, "$who bance podezřelý účet končící ${Iban.last4(st.request.iban)}.")
       }
       FlowState.Cancelled -> {
         val req = lastRequest
@@ -1067,9 +1069,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   private fun alertText(req: PaymentRequest, nameMismatch: Boolean = false): String {
     val amount = Czech.amountForDisplay(req.amountMinor ?: 0, req.currency)
     val who = req.recipientName?.let { " („$it“)" } ?: ""
-    val name = profile.value.userName.ifBlank { "Uživatel" }
+    val p = profile.value
     val account = if (nameMismatch) "účet s nesedícím jménem" else "nahlášený účet"
-    return "Iris zastavila platbu $amount na $account končící ${Iban.last4(req.iban)}$who. $name nic nezaplatila."
+    // Rod podle profilu („Petr nic nezaplatil“); bez jména neutrálně.
+    val nothing = p.userName.trim().ifBlank { null }?.let { "$it nic nezaplatil${if (p.feminine) "a" else ""}." } ?: "Nic se nezaplatilo."
+    return "Iris zastavila platbu $amount na $account končící ${Iban.last4(req.iban)}$who. $nothing"
   }
 
   /** Připravená SMS blízké osobě s posledním upozorněním (null = chybí číslo). */

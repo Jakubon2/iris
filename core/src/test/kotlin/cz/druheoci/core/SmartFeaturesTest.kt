@@ -41,7 +41,7 @@ class SmartFeaturesTest {
   @Test
   fun `dopis od CEZ - odesilatel typ castka splatnost`() {
     val s = LetterSummarizer.summarize(cezLetter, today)!!
-    assertTrue(s.startsWith("Dopis od ČEZ: vyúčtování, doplatek tisíc dvě stě korun, splatnost patnáctého prosince."), s)
+    assertTrue(s.startsWith("Dopis od ČEZu: vyúčtování, doplatek tisíc dvě stě korun, splatnost patnáctého prosince."), s)
   }
 
   @Test
@@ -64,7 +64,7 @@ class SmartFeaturesTest {
   fun `oznameni bez castky`() {
     val text = "Česká správa sociálního zabezpečení\nOznámení o zvýšení důchodu\nSdělujeme Vám, že od ledna se Váš důchod zvyšuje."
     val s = LetterSummarizer.summarize(text, today)!!
-    assertTrue(s.startsWith("Dopis od Česká správa sociálního zabezpečení: oznámení."), s)
+    assertTrue(s.startsWith("Dopis od České správy sociálního zabezpečení: oznámení."), s)
   }
 
   @Test

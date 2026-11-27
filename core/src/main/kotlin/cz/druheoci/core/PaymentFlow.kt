@@ -640,7 +640,7 @@ class PaymentFlow(
                 time = at.toLocalTime().withSecond(0).withNano(0),
             ))
         voice.tone(Tone.SUCCESS)
-        say(phrases.paid)
+        say(phrases.paid(result.transactionId))
         _state.value = FlowState.Done(request, result.transactionId)
       }
       is PaymentResult.Rejected -> fail(phrases.rejected(result.reason))
