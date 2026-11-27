@@ -1,4 +1,4 @@
-# Iris by Česká spořitelna – technická příloha gameplanu (pro Claude Code)
+# Iris concept by Česká spořitelna – technická příloha gameplanu (pro Claude Code)
 
 Lidská verze plánu: `docs/gameplan.html` → `docs/GAMEPLAN.pdf` (`bash tools/render_gameplan.sh`).
 Tady jsou jen věci, které potřebuje Claude Code: produkt a vizuál Iris, společný kontrakt, kdo vlastní
@@ -20,7 +20,7 @@ Kódování: **pá 27. 11. 15:00 → so 28. 11. 12:00**. Konec nových funkcí *
 
 ## Produkt a vizuál Iris
 
-Samostatná aplikace **Iris by Česká spořitelna**: vlastní značka a vzhled, za ní stojí Česká spořitelna (jako u Global
+Samostatná aplikace **Iris concept by Česká spořitelna**: vlastní značka a vzhled, za ní stojí Česká spořitelna (jako u Global
 Payments). Jako rozšíření George bychom vizuálně nevynikli. Repo `druhe-oci` a balíček `cz.druheoci` se nepřejmenovávají.
 
 - **Iris není nový George.** Žádné ruční převody, žádný přehled zůstatku ani účtu v aplikaci.
@@ -189,7 +189,7 @@ Přečti BRIEF.md, docs/DEMO.md, pitch/script.md a docs/GAMEPLAN.md.
 
 Pomoz mi s tím:
 1. Seznam otázek pro organizátory (délka a formát pitche, porota, projektor/HDMI/zvuk, smí si porotce brýle
-   nasadit, tiskárna, smíme použít „by Česká spořitelna“ – text, případně logo ČS) a pro mentory ČS
+   nasadit, tiskárna, smíme použít „concept by Česká spořitelna“ – text, případně logo ČS) a pro mentory ČS
    (ověření jména příjemce u plateb v korunách, seznam oficiálních domén banky, data o podvodech).
 2. docs/zdroje.md: 1–2 ověřená čísla o podvodech na seniory nebo přes falešné SMS/QR, každé s přesným zdrojem
    (Policie ČR, ČBA, ČNB). Číslo bez zdroje nepoužívat. Nic nevymýšlet.
@@ -211,7 +211,7 @@ Pomoz mi s tím:
 - [ ] APK na Pixel, brýle spárované, **scéna A i B projdou** (výchozí stav).
 - [ ] JayJay: kontrakt v2 v `main` do 15:30, všichni si ho stáhnou.
 - [ ] Poppy: test výslovnosti „Iris“ v TTS.
-- [ ] Krab: za organizátory (pitch, porota, tisk, smíme použít „by Česká spořitelna“).
+- [ ] Krab: za organizátory (pitch, porota, tisk, smíme použít „concept by Česká spořitelna“).
 
 ## Checkpointy
 

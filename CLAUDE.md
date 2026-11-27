@@ -1,6 +1,6 @@
-# Iris by Česká spořitelna – hlasový bankovní strážce přes Meta brýle
+# Iris concept by Česká spořitelna – hlasový bankovní strážce přes Meta brýle
 
-*(Produkt se jmenuje **Iris by Česká spořitelna**, je to samostatná aplikace. Všude v textech, třídách
+*(Produkt se jmenuje **Iris concept by Česká spořitelna**, je to samostatná aplikace. Všude v textech, třídách
 (`IrisApp`, `IrisService`, `IrisTheme`) a logu (tag `Iris`) je Iris. Repo `druhe-oci`, balíček a applicationId
 `cz.druheoci`, schéma `druheoci://` a ID kanálů oznámení zůstávají ze starého pracovního názvu a **nepřejmenovávají se**:
 jinak by se aplikace na telefonu instalovala jako nová a brýle by se musely znovu registrovat v Meta AI.)*

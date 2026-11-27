@@ -5,7 +5,7 @@ Datum: pá 27. 11. 2026, před hackathonem. Vlastník: design (soubory `app/.../
 
 ## 1. Proč a co
 
-Projekt se z rozšíření George mění na samostatnou aplikaci **Iris by Česká spořitelna**. Jako rozšíření George
+Projekt se z rozšíření George mění na samostatnou aplikaci **Iris concept by Česká spořitelna**. Jako rozšíření George
 nešel vizuálně vytáhnout. Iris má vypadat jako produkt od seniorního designéra: korporátní, seriózní, „Revolut, ale
 světlý“, ostrý. Musí přitom zůstat čitelný pro Marii (starší klientka, slabší zrak).
 
@@ -153,7 +153,7 @@ Ikony u stavu jsou dekorativní (`contentDescription = null`), význam nese text
   - Limetkový roh r 12,5 se středem v pravém horním rohu.
   - Průhledné řezy r 19 / 25,5 / 32, šířka 1,9.
   - Na světlé grafitové tělo a limetkový roh. Na tmavé limetkové tělo a roh v barvě pozadí.
-- **Lockup:** „iris“ je Geist 560 v křivkách, prostrkání −0,05 em. Podpis „by Česká spořitelna“ je přesně na šířku loga.
+- **Lockup:** „iris“ je Geist 560 v křivkách, prostrkání −0,05 em. Podpis „concept by Česká spořitelna“ je přesně na šířku loga.
 - **Ochranná zóna** = poloměr rohu.
 - **Minimální velikost:** symbol 16 px, logo 72 px, logo s podpisem 120 px.
 - **Soubory:** SVG v `docs/design/iris/assets/*.svg`, PNG v `png/ikony/` (`node docs/design/iris/render.js`).

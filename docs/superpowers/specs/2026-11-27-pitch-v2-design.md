@@ -82,7 +82,7 @@ Nikdy neříkat „jsme první na světě / v Česku“ (neověřeno; banky už 
 
 **Slide 5** „Nula korun. Tolik dnes ztratila paní Marie. Díky Iris.“ *(na „Díky Iris“ klik)*
 
-**Slide 6** „Iris by Česká spořitelna. Brýle máme tady – po pitchi si to vyzkoušejte sami.“
+**Slide 6** „Iris concept by Česká spořitelna. Brýle máme tady – po pitchi si to vyzkoušejte sami.“
 
 ## 6. Video pro Higgsfield (cíl 34 s, 16:9, 1920 × 1080, 24 fps)
 
