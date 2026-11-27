@@ -22,8 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Button
@@ -34,23 +32,30 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cz.druheoci.R
+import cz.druheoci.core.GlassesState
 import cz.druheoci.core.Timing
 import cz.druheoci.core.fake.DemoData
 import cz.druheoci.flow.CameraMode
@@ -71,10 +76,12 @@ import cz.druheoci.ui.activity.SubTopBar
 import cz.druheoci.ui.activity.SwitchRow
 import cz.druheoci.ui.theme.LocalSemantic
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 /**
  * Nastavení ve vzhledu Iris (mockup `docs/design/iris/06-nastaveni.html`): skupiny jako bílé karty s řádky,
- * přepínače, segmentové volby, profil a blízká osoba v podobrazovkách, „Pro vývojáře“ sbalené pod patičkou.
+ * přepínače, segmentové volby, profil a blízká osoba v podobrazovkách. Hlas a „Pro vývojáře“ jsou v samostatné podobrazovce
+ * za malým odkazem úplně dole – běžný uživatel je nevidí.
  */
 @Composable
 fun SettingsScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -> Unit) {
@@ -90,11 +97,26 @@ fun SettingsScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -
       ContactEdit(vm) { sub = SUB_NONE }
       return
     }
+    SUB_DEV -> {
+      BackHandler { sub = SUB_NONE }
+      DeveloperScreen(vm, callbacks) { sub = SUB_NONE }
+      return
+    }
   }
 
   val p by vm.profile.collectAsState()
   val s by vm.settings.collectAsState()
   val sem = LocalSemantic.current
+  val snackbar = remember { SnackbarHostState() }
+  val scope = rememberCoroutineScope()
+  // Krátká hláška dole (mini pop-up); TalkBack ji přečte (liveRegion).
+  val popup: (String) -> Unit = { msg ->
+    scope.launch {
+      snackbar.currentSnackbarData?.dismiss()
+      snackbar.showSnackbar(msg, duration = SnackbarDuration.Short)
+    }
+  }
+  Box(Modifier.fillMaxSize()) {
   Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
     ScreenTitle("Nastavení")
 
@@ -229,33 +251,38 @@ fun SettingsScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -
       }
       Box(Modifier.padding(horizontal = 16.dp)) { IssueBanner(vm, callbacks) }
       RowDivider()
-      SetRow("Propojit v Meta AI", glyph = Glyph.Res(R.drawable.ic_act_link), onClick = callbacks.registerGlasses) {
-        GlyphIcon(Glyph.Res(R.drawable.ic_act_open_in_new), sem.muted, 20.dp)
-      }
-      RowDivider()
-      SetRow("Připojit brýle", glyph = Glyph.Res(R.drawable.ic_act_glasses), onClick = callbacks.connectGlasses) { Chevron() }
-    }
-
-    GroupLabel("Hlas")
-    ListCard {
-      val voice by vm.voiceStatus.collectAsState()
-      SetRow(voice, glyph = Glyph.Res(R.drawable.ic_act_graphic_eq), role = null)
-      RowDivider()
-      val st by vm.settings.collectAsState()
-      SwitchRow(
-          "Hlas ElevenLabs (online)",
-          st.cloudVoice,
-          if (vm.cloudVoiceConfigured) "Přirozenější hlas pro věty bez nahrávky. Jen s demo účtem nebo sandboxem Spořitelny, jinak hlas telefonu."
-          else "V sestavení chybí klíč ElevenLabs – mluví hlas telefonu.",
-      ) { v -> vm.update { it.copy(cloudVoice = v) } }
-      RowDivider()
+      val gState by vm.glasses.state.collectAsState()
+      val regFlag by vm.glasses.isRegistered.collectAsState()
+      val connected = gState == GlassesState.READY
+      val registered = regFlag || connected || gState == GlassesState.CONNECTING
       SetRow(
-          "Nastavení rozpoznávání řeči",
-          glyph = Glyph.Res(R.drawable.ic_act_graphic_eq),
-          onClick = { callbacks.openActivity(Intent(AndroidSettings.ACTION_VOICE_INPUT_SETTINGS)) },
+          "Propojit v Meta AI",
+          if (registered) "Iris je propojená." else null,
+          Glyph.Res(R.drawable.ic_act_link),
+          onClick = {
+            if (registered) {
+              popup("Iris je už propojená v Meta AI.")
+            } else {
+              callbacks.registerGlasses()
+              popup("Otevírám aplikaci Meta AI…")
+            }
+          },
       ) {
         GlyphIcon(Glyph.Res(R.drawable.ic_act_open_in_new), sem.muted, 20.dp)
       }
+      RowDivider()
+      GlassesConnectRow(
+          connected = connected,
+          connecting = gState == GlassesState.CONNECTING,
+          onClick = {
+            if (connected) {
+              popup("Brýle jsou připojené.")
+            } else {
+              callbacks.connectGlasses()
+              popup(if (registered) "Připojuji brýle…" else "Připojuji brýle… Nejdřív ale propojte Iris v Meta AI.")
+            }
+          },
+      )
     }
 
     Text(
@@ -266,18 +293,76 @@ fun SettingsScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -
         modifier = Modifier.fillMaxWidth().padding(top = 32.dp, bottom = 16.dp, start = 8.dp, end = 8.dp),
     )
 
-    DeveloperSection(vm)
-    Spacer(Modifier.height(24.dp))
+    DeveloperLink { sub = SUB_DEV }
+    Spacer(Modifier.height(8.dp))
+  }
+  SnackbarHost(
+      snackbar,
+      Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 12.dp),
+  ) { data ->
+    Snackbar(
+        data,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+  }
   }
 }
 
 private const val SUB_NONE = 0
 private const val SUB_PROFILE = 1
 private const val SUB_CONTACT = 2
+private const val SUB_DEV = 3
 
 @Composable
 private fun Chevron() {
   Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = LocalSemantic.current.muted, modifier = Modifier.size(22.dp))
+}
+
+/** „Připojit brýle“; připojené brýle = zelená ikona brýlí a text „Brýle připojené“. */
+@Composable
+private fun GlassesConnectRow(connected: Boolean, connecting: Boolean, onClick: () -> Unit) {
+  val sem = LocalSemantic.current
+  Row(
+      Modifier.fillMaxWidth()
+          .defaultMinSize(minHeight = 56.dp)
+          .clickable(role = Role.Button, onClick = onClick)
+          .semantics(mergeDescendants = true) {}
+          .padding(horizontal = 16.dp, vertical = 14.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(14.dp),
+  ) {
+    GlyphIcon(Glyph.Res(R.drawable.ic_act_glasses), if (connected) sem.ok else MaterialTheme.colorScheme.onSurface, 21.dp)
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+      Text(
+          if (connected) "Brýle připojené" else "Připojit brýle",
+          style = MaterialTheme.typography.titleSmall,
+          color = if (connected) sem.ok else MaterialTheme.colorScheme.onSurface,
+      )
+      val hint =
+          when {
+            connected -> "Stačí ťuknout na brýle."
+            connecting -> "Připojuji…"
+            else -> null
+          }
+      hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = sem.muted) }
+    }
+    Chevron()
+  }
+}
+
+/** Nenápadný odkaz do vývojářské podobrazovky: drobný text, ale dotyková plocha 48 dp. */
+@Composable
+private fun DeveloperLink(onClick: () -> Unit) {
+  Box(
+      Modifier.fillMaxWidth()
+          .defaultMinSize(minHeight = 48.dp)
+          .clickable(role = Role.Button, onClickLabel = "Otevřít", onClick = onClick)
+          .semantics { contentDescription = "Pro vývojáře" },
+      contentAlignment = Alignment.Center,
+  ) {
+    Text("Pro vývojáře", style = MaterialTheme.typography.labelSmall, color = LocalSemantic.current.muted.copy(alpha = 0.7f))
+  }
 }
 
 // ---------- podobrazovky ----------
@@ -406,29 +491,51 @@ private fun SmallSecondary(text: String, onClick: () -> Unit) {
 
 // ---------- pro vývojáře ----------
 
+/** Podobrazovka „Pro vývojáře“: skupina Hlas a vše vývojářské (Připravit demo, scénář, latence…). */
 @Composable
-private fun DeveloperSection(vm: MainViewModel) {
-  var open by rememberSaveable { mutableStateOf(false) }
+private fun DeveloperScreen(vm: MainViewModel, callbacks: AppCallbacks, onBack: () -> Unit) {
+  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+    SubTopBar("Pro vývojáře", onBack)
+    VoiceGroup(vm, callbacks)
+    DeveloperSection(vm)
+    Spacer(Modifier.height(24.dp))
+  }
+}
+
+@Composable
+private fun VoiceGroup(vm: MainViewModel, callbacks: AppCallbacks) {
+  val sem = LocalSemantic.current
+  GroupLabel("Hlas")
   ListCard {
+    val voice by vm.voiceStatus.collectAsState()
+    SetRow(voice, glyph = Glyph.Res(R.drawable.ic_act_graphic_eq), role = null)
+    RowDivider()
+    val st by vm.settings.collectAsState()
+    SwitchRow(
+        "Hlas ElevenLabs (online)",
+        st.cloudVoice,
+        if (vm.cloudVoiceConfigured) "Přirozenější hlas pro věty bez nahrávky. Jen s demo účtem nebo sandboxem Spořitelny, jinak hlas telefonu."
+        else "V sestavení chybí klíč ElevenLabs – mluví hlas telefonu.",
+    ) { v -> vm.update { it.copy(cloudVoice = v) } }
+    RowDivider()
     SetRow(
-        "Pro vývojáře",
-        glyph = Glyph.Res(R.drawable.ic_act_code),
-        onClick = { open = !open },
+        "Nastavení rozpoznávání řeči",
+        glyph = Glyph.Res(R.drawable.ic_act_graphic_eq),
+        onClick = { callbacks.openActivity(Intent(AndroidSettings.ACTION_VOICE_INPUT_SETTINGS)) },
     ) {
-      Icon(
-          if (open) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
-          contentDescription = null,
-          tint = LocalSemantic.current.muted,
-          modifier = Modifier.size(22.dp).semantics { stateDescription = if (open) "rozbaleno" else "sbaleno" },
-      )
+      GlyphIcon(Glyph.Res(R.drawable.ic_act_open_in_new), sem.muted, 20.dp)
     }
   }
-  if (!open) return
+}
+
+@Composable
+private fun DeveloperSection(vm: MainViewModel) {
   val s by vm.settings.collectAsState()
   val timings by vm.timings.collectAsState()
   val sem = LocalSemantic.current
 
-  ListCard(Modifier.padding(top = 10.dp)) {
+  GroupLabel("Vývojářské")
+  ListCard {
     SetRow("Data účtu", role = null) { Text(vm.accountData.sourceLabel, style = MaterialTheme.typography.labelMedium, color = sem.muted) }
   }
 

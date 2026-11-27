@@ -41,7 +41,7 @@ Aplikace musí být **na obrazovce** (nebo zapnutá služba na pozadí), jinak �
 - [ ] V aplikaci: Nastavení → zdroj fotky **Skutečné brýle**, žádný červený pruh „UKÁZKOVÝ REŽIM“.
 - [ ] Účet Spořitelny připojený (čip „Spořitelna připojena“), pokud chcete ukázat sandbox.
 - [ ] Profil: jméno **Marie**, blízká osoba **Lenka**.
-- [ ] **Těsně před nástupem: Nastavení → Pro vývojáře → „Připravit demo“.** Vynuluje zaplacené platby (jinak O2 může hlásit „Tuto platbu jste už zaplatila“), Přehled a nahlášené účty, nastaví vždy otisk, mikrofon telefonu a zdroj fotky brýle. Pak **jeden zkušební průchod scény A** a znovu „Připravit demo“.
+- [ ] **Těsně před nástupem: Nastavení → úplně dole malý odkaz „Pro vývojáře“ → „Připravit demo“.** Vynuluje zaplacené platby (jinak O2 může hlásit „Tuto platbu jste už zaplatila“), Přehled a nahlášené účty, nastaví vždy otisk, mikrofon telefonu a zdroj fotky brýle. Pak **jeden zkušební průchod scény A** a znovu „Připravit demo“.
 - [ ] **Mikrofon: telefon** (čistý zvuk, žádné přepínání Bluetooth). Marie drží telefon v ruce – stejně je potřeba na otisk.
 - [ ] **Platby hlasem bez otisku: vypnuto** (Nastavení → Platby hlasem → Vždy otisk). Věta pitche „hlas je záměr, podpis je otisk“ musí platit.
 - [ ] **Platba přes Payments API ČS je vypnutá** – „Připravit demo“ ji vypíná sám (kontrola: Pro vývojáře → „Platit přes API Spořitelny“ vypnuto). V demu platí demo banka.
