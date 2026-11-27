@@ -144,9 +144,11 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
    * Znění schvaluje Poppy.
    */
   fun nameMismatchWarning(req: PaymentRequest): String {
-    val who = req.recipientName?.let { "Na QR kódu je uvedeno $it, ale účet" } ?: "Účet"
+    // Poppy: „patří někomu jinému“ → „jméno nesedí“ (registr se může mýlit, netvrdit víc, než víme).
+    val who = req.recipientName?.let { "Na QR kódu je uvedeno $it, ale jméno majitele účtu nesedí." }
+        ?: "Jméno majitele účtu nesedí."
     val call = user.trustedContactDative?.let { " Chcete zavolat $it?" } ?: ""
-    return "Pozor. $who patří někomu jinému. Doporučuji neplatit.$call"
+    return "Pozor. $who Doporučuji neplatit.$call"
   }
 
   /** Nový příjemce, jehož jméno sedí s registrem: doplněk k otázce. */

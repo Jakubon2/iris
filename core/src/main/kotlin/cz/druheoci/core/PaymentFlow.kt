@@ -279,7 +279,7 @@ class PaymentFlow(
       }
       BankQuestion.Help -> {
         val text = bankAnswers.help
-        _state.value = FlowState.BankAnswer(text, "Iris")
+        _state.value = FlowState.BankAnswer(text, "iris")
         say(text)
         return
       }

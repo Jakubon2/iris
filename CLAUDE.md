@@ -1,6 +1,6 @@
-# Iris – hlasový bankovní strážce přes Meta brýle
+# iris – hlasový bankovní strážce přes Meta brýle
 
-*(Produkt se jmenuje **Iris** – dřív Georgův pohled. Původní pracovní název Druhé oči zůstává v repu `druhe-oci`
+*(Produkt se jmenuje **iris** – vždy s malým „i“, i na začátku věty. Dřív Georgův pohled; v GAMEPLAN.md zůstává starý název. Původní pracovní název Druhé oči zůstává v repu `druhe-oci`
 a v balíčku `cz.druheoci`, ten se nepřejmenovává.)*
 
 Android aplikace pro hackathon České spořitelny. Uživatel ťukne na brýle a podívá se na QR Platbu,

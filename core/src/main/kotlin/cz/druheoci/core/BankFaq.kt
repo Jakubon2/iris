@@ -93,7 +93,7 @@ object BankFaq {
               "qr_payment",
               "co je QR platba a jak funguje placení přes QR kód",
               "QR platba je čtvereček na faktuře, ve kterém je číslo účtu, částka a symboly. " +
-                  "Podívejte se na něj a ťukněte na brýle. Řeknu vám, komu a kolik platíte, a zeptám se, jestli zaplatit.",
+                  "Podívejte se na něj a ťukněte na brýle. Přečtu vám částku, ověřím příjemce podle vašich plateb a zeptám se, jestli zaplatit.",
               listOf("qr platb", "qr kod", "kju er", "kjuer", "jak zaplatit fakturu"),
               listOf(listOf("qr", "kjuer"))),
           Entry(
