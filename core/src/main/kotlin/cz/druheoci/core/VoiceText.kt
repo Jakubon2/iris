@@ -61,7 +61,7 @@ class VoiceIndex(entries: Map<String, String>) {
 /**
  * Kdy smí hlas jít do cloudu (ElevenLabs). CLAUDE.md: žádná data účtu do externích služeb.
  * Proto jen když:
- * - účet je demo (falešná data, ne přihlášená Spořitelna),
+ * - účet je demo (falešná data nebo sandbox ČS s testovacím klientem, nikdy ostrý účet Spořitelny),
  * - uživatel má zapnuté „Hlas ElevenLabs (online)“,
  * - v BuildConfig je klíč i hlas.
  * Jinak jen nahrávky v aplikaci, cache v telefonu a místní TTS.

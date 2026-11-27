@@ -257,7 +257,7 @@ fun SettingsScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -
       SwitchRow(
           "Hlas ElevenLabs (online)",
           st.cloudVoice,
-          if (vm.cloudVoiceConfigured) "Přirozenější hlas pro věty bez nahrávky. Jen s demo účtem, jinak hlas telefonu."
+          if (vm.cloudVoiceConfigured) "Přirozenější hlas pro věty bez nahrávky. Jen s demo účtem nebo sandboxem Spořitelny, jinak hlas telefonu."
           else "V sestavení chybí klíč ElevenLabs – mluví hlas telefonu.",
       ) { v -> vm.update { it.copy(cloudVoice = v) } }
       RowDivider()

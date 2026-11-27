@@ -180,11 +180,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
   }
 
-  /** ElevenLabs smí jen s demo účtem (přihlášená Spořitelna = žádná data ven), přepínačem a klíčem. */
+  /**
+   * ElevenLabs smí s demo účtem nebo se sandboxem ČS (testovací klient, žádná skutečná data), s přepínačem a klíčem.
+   * Ostrý účet Spořitelny (csas.sandbox=false) nikdy – věty obsahují zůstatky a platby.
+   */
   private fun cloudVoiceAllowed(): Boolean =
       cz.druheoci.core.CloudVoicePolicy.allowed(
           settingOn = _settings.value.cloudVoice,
-          accountIsDemo = csas?.loggedIn?.value != true,
+          accountIsDemo = csas?.loggedIn?.value != true || BuildConfig.CSAS_SANDBOX,
           apiKey = BuildConfig.ELEVENLABS_API_KEY,
           voiceId = BuildConfig.ELEVENLABS_VOICE_ID,
       )
