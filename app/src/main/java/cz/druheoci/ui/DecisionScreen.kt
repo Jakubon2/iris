@@ -1,5 +1,10 @@
 package cz.druheoci.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -37,14 +42,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -68,13 +80,18 @@ import cz.druheoci.core.VoiceIntent
 import cz.druheoci.ui.theme.Iris
 import cz.druheoci.ui.theme.LocalSemantic
 import java.time.LocalDate
-import kotlin.math.hypot
+import kotlin.math.PI
+import kotlin.math.cos
 
 // ---------- motiv soustředných kruhů (spec §6) ----------
 
 /**
  * Soustředné kruhy z jednoho bodu ([cx], [cy] jako podíl šířky/výšky) a záře barvy stavu.
- * Kreslí se za obsahem, nehýbou se. Na obrazovce nejvýš jeden zdroj kruhů.
+ * Kreslí se za obsahem. Na obrazovce nejvýš jeden zdroj kruhů.
+ *
+ * Bez [anim] stojí. S [anim] se hýbou podle toho, co Iris dělá ([ringMotionOf], [rememberRingAnim]);
+ * hodnoty se čtou až při kreslení, animace jen překresluje. [center] (px v souřadnicích plochy) přebije
+ * [cx]/[cy], pokud nevrátí Offset.Unspecified (hero: střed znaku). [rippleFrom] = odkud vychází vlna (DONE).
  */
 fun Modifier.irisRings(
     cx: Float,
@@ -84,26 +101,12 @@ fun Modifier.irisRings(
     glow: Color? = null,
     glowAlpha: Float = 0.42f,
     glowRadius: Dp? = null,
+    anim: RingAnim? = null,
+    center: (() -> Offset)? = null,
+    rippleFrom: Dp = 0.dp,
 ): Modifier = drawBehind {
-  val c = Offset(size.width * cx, size.height * cy)
-  val far =
-      listOf(Offset.Zero, Offset(size.width, 0f), Offset(0f, size.height), Offset(size.width, size.height))
-          .maxOf { hypot(it.x - c.x, it.y - c.y) }
-  if (glow != null) {
-    val r = glowRadius?.toPx() ?: (far * 0.58f)
-    drawCircle(
-        Brush.radialGradient(listOf(glow.copy(alpha = glowAlpha), glow.copy(alpha = 0f)), center = c, radius = r),
-        radius = r,
-        center = c,
-    )
-  }
-  val s = step.toPx()
-  val stroke = Stroke(1.dp.toPx())
-  var r = s
-  while (r < far) {
-    drawCircle(line, r, c, style = stroke)
-    r += s
-  }
+  val c = center?.invoke()?.takeIf { it.isSpecified } ?: Offset(size.width * cx, size.height * cy)
+  drawIrisRings(c, step.toPx(), line, glow, glowAlpha, glowRadius?.toPx(), anim, rippleFrom = rippleFrom.toPx())
 }
 
 // ---------- obrazovka rozhodnutí ----------
@@ -306,12 +309,23 @@ fun DecisionScreen(
   val onHue = if (d.hue == Hue.RED) Color.White else Iris.Ink
   val said = captions.lastOrNull { it.speaker == Speaker.APP }?.text
   val live = if (d.hue == Hue.RED) LiveRegionMode.Assertive else LiveRegionMode.Polite
+  // Clona: Asking se otevře (OPEN), varování cvakne (CLOSE), Zaplaceno pošle vlnu (DONE), spec §6.
+  val rings = rememberRingAnim(ringMotionOf(state, listening))
+  // Kruhy vycházejí ze středu znaku (spec §6); poloha se měří, kreslení ji čte až při vykreslení.
+  var heroOrigin by remember { mutableStateOf(Offset.Zero) }
+  var emblemCenter by remember { mutableStateOf(Offset.Unspecified) }
 
   Column(Modifier.fillMaxSize().background(Iris.Ink)) {
     // ---- hero ----
     Box(
         Modifier.fillMaxWidth()
-            .irisRings(0.5f, 0f, 18.dp, Color.White.copy(alpha = 0.065f), hue, 0.42f, 170.dp)
+            .onGloballyPositioned { heroOrigin = it.positionInRoot() }
+            .irisRings(
+                0.5f, 0f, 18.dp, Color.White.copy(alpha = 0.065f), hue, 0.42f, 170.dp,
+                anim = rings,
+                center = { if (emblemCenter.isSpecified) emblemCenter - heroOrigin else Offset.Unspecified },
+                rippleFrom = 62.dp,
+            )
             .safeDrawingPadding()
             .padding(horizontal = 20.dp)
             .padding(top = 8.dp, bottom = 28.dp),
@@ -323,7 +337,14 @@ fun DecisionScreen(
           }
         }
         Box(
-            Modifier.size(124.dp).border(1.dp, hue.copy(alpha = 0.35f), CircleShape).padding(12.dp)
+            Modifier.size(124.dp)
+                .onGloballyPositioned { emblemCenter = it.localToRoot(Offset(it.size.width / 2f, it.size.height / 2f)) }
+                .graphicsLayer {
+                  val e = rings.value.emblem
+                  scaleX = e
+                  scaleY = e
+                }
+                .border(1.dp, hue.copy(alpha = 0.35f), CircleShape).padding(12.dp)
                 .background(hue, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
@@ -392,7 +413,7 @@ fun DecisionScreen(
       Actions(state, contactDative, onAnswer, onCall, onReport, onSms, onClose)
       if (listening && (state is FlowState.Asking || state is FlowState.Warned)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-          Waveform(MaterialTheme.colorScheme.onBackground, Modifier.size(width = 40.dp, height = 24.dp))
+          Waveform(MaterialTheme.colorScheme.onBackground, Modifier.size(width = 40.dp, height = 24.dp), animated = true)
           Text(
               if (state is FlowState.Asking) "Poslouchám. Stačí říct „ano“ nebo „ne“." else "Poslouchám.",
               style = MaterialTheme.typography.bodyMedium,
@@ -426,16 +447,27 @@ fun IrisSays(text: String) {
   }
 }
 
-/** Zvuková vlna (ikona „Iris mluví“) – statická. */
+private val WaveBars = listOf(0.35f, 0.75f, 1f, 0.6f, 0.9f, 0.45f, 0.25f)
+
+/**
+ * Zvuková vlna (ikona „Iris mluví“). Staticky, nebo [animated] při poslechu: sloupce se vlní
+ * (výška 0,3 → 1, 1,2 s tam a zpět, posun 0,17 s na sloupec). Při omezeném pohybu vždy staticky.
+ */
 @Composable
-fun Waveform(color: Color, modifier: Modifier) {
+fun Waveform(color: Color, modifier: Modifier, animated: Boolean = false) {
+  val time: State<Float>? =
+      if (animated && !LocalReduceMotion.current)
+          rememberInfiniteTransition(label = "vlna")
+              .animateFloat(0f, 2.4f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "vlnaCas")
+      else null
   androidx.compose.foundation.Canvas(modifier) {
-    val bars = listOf(0.35f, 0.75f, 1f, 0.6f, 0.9f, 0.45f, 0.25f)
-    val gap = size.width / bars.size
+    val t = time?.value
+    val gap = size.width / WaveBars.size
     val w = gap * 0.45f
-    bars.forEachIndexed { i, h ->
+    WaveBars.forEachIndexed { i, h ->
       val x = gap * i + gap / 2
-      val bh = size.height * h
+      val k = if (t == null) 1f else 0.3f + 0.7f * (0.5f - 0.5f * cos(PI.toFloat() * (t + 0.17f * i) / 1.2f))
+      val bh = size.height * h * k
       drawLine(color, Offset(x, (size.height - bh) / 2), Offset(x, (size.height + bh) / 2), strokeWidth = w, cap = androidx.compose.ui.graphics.StrokeCap.Round)
     }
   }

@@ -2,6 +2,14 @@ package cz.druheoci.ui
 
 import androidx.compose.ui.unit.sp
 import android.content.Intent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.using
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -54,9 +62,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -175,7 +186,6 @@ fun HomeScreen(
     onOpenActivity: () -> Unit = {},
 ) {
   val profile by vm.profile.collectAsState()
-  val running by vm.running.collectAsState()
   val calling by vm.calling.collectAsState()
   val stateFlow = remember(vm) { vm.flow.flatMapLatest { it.state } }
   val captionsFlow = remember(vm) { vm.flow.flatMapLatest { it.captions } }
@@ -191,23 +201,55 @@ fun HomeScreen(
   (state as? FlowState.Assessed)?.let { lastRisk = it.risk }
   (state as? FlowState.Asking)?.let { lastRisk = it.risk }
 
-  if (isDecision(state)) {
-    DecisionScreen(
-        state = state,
-        lastRisk = lastRisk,
-        captions = captions,
-        contactDative = profile.contactDative,
-        feminine = profile.feminine,
-        listening = listen == ListenState.LISTENING,
-        onAnswer = vm::answer,
-        onCall = vm::callContact,
-        onReport = vm::reportFraud,
-        onSms = vm.smsToContact()?.let { i -> { callbacks.openActivity(i) } }.takeIf { lastAlert != null },
-        onClose = vm::stop,
-    )
-    return
+  // Karta ↔ obrazovka rozhodnutí: prolnutí 150 ms (spec §12). Odcházející obrazovka drží svůj poslední stav.
+  IrisCrossfade(state, key = { isDecision(it) }) { shown ->
+    if (isDecision(shown)) {
+      DecisionScreen(
+          state = shown,
+          lastRisk = lastRisk,
+          captions = captions,
+          contactDative = profile.contactDative,
+          feminine = profile.feminine,
+          listening = listen == ListenState.LISTENING,
+          onAnswer = vm::answer,
+          onCall = vm::callContact,
+          onReport = vm::reportFraud,
+          onSms = vm.smsToContact()?.let { i -> { callbacks.openActivity(i) } }.takeIf { lastAlert != null },
+          onClose = vm::stop,
+      )
+    } else {
+      HomeContent(
+          vm = vm,
+          callbacks = callbacks,
+          state = shown,
+          onCsasLogin = onCsasLogin,
+          onOpenSettings = onOpenSettings,
+          onOpenActivity = onOpenActivity,
+          listen = listen,
+          partial = partial,
+          voiceError = voiceError,
+          captions = captions,
+      )
+    }
   }
+}
 
+/** Domů bez rozhodnutí: pozdrav, stav, karta Iris, akce, poslední aktivita, titulky. */
+@Composable
+private fun HomeContent(
+    vm: MainViewModel,
+    callbacks: AppCallbacks,
+    state: FlowState,
+    onCsasLogin: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenActivity: () -> Unit,
+    listen: ListenState,
+    partial: String?,
+    voiceError: String?,
+    captions: List<cz.druheoci.core.CaptionLine>,
+) {
+  val profile by vm.profile.collectAsState()
+  val running by vm.running.collectAsState()
   val spoken = Bridge.spoken(state)
   val interacting = running || state !is FlowState.Idle
 
@@ -310,24 +352,61 @@ private fun IrisCard(
         state is FlowState.Failed || voiceError != null -> cz.druheoci.ui.theme.Iris.AmberOnDark
         else -> s.accent
       }
+  // Kruhy podle toho, co Iris dělá (spec §6): dýchá v klidu, plyne při práci.
+  val rings = rememberRingAnim(ringMotionOf(state, listening))
   Column(
       Modifier.fillMaxWidth()
           .background(s.inverse, MaterialTheme.shapes.medium)
           .clip(MaterialTheme.shapes.medium)
-          .irisRings(1.08f, -0.14f, 13.dp, Color.White.copy(alpha = 0.055f), glow, 0.42f)
+          .irisRings(1.08f, -0.14f, 13.dp, Color.White.copy(alpha = 0.055f), glow, 0.42f, anim = rings)
           .semantics(mergeDescendants = true) { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
           .padding(20.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp),
   ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-      Box(Modifier.size(18.dp).background(glow.copy(alpha = 0.25f), CircleShape), contentAlignment = Alignment.Center) {
+      // Tečka stavu: dýchá s září (IDLE), pulzuje (LOOK), pinguje se signálem (CHECK).
+      Box(
+          Modifier.size(18.dp).graphicsLayer {
+            val d = rings.value.dotScale
+            scaleX = d
+            scaleY = d
+          },
+          contentAlignment = Alignment.Center,
+      ) {
+        Box(
+            Modifier.matchParentSize()
+                .graphicsLayer {
+                  val f = rings.value
+                  scaleX = f.haloScale
+                  scaleY = f.haloScale
+                  alpha = f.haloAlpha
+                }
+                .background(glow.copy(alpha = 0.25f), CircleShape))
         Box(Modifier.size(9.dp).background(glow, CircleShape))
       }
       Text(status, style = MaterialTheme.typography.titleMedium, color = s.onInverse, modifier = Modifier.padding(start = 8.dp).weight(1f))
       Text(glassesLabel(vm), style = MaterialTheme.typography.bodyMedium, color = s.mutedOnInverse)
     }
-    Text(title, style = MaterialTheme.typography.headlineMedium, color = s.onInverse)
-    body?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = s.mutedOnInverse) }
+    // Nový text najede zdola a rozsvítí se (240 ms); průběžný přepis při poslechu se mění bez animace.
+    val text = CardText(title, body)
+    if (LocalReduceMotion.current) {
+      CardTexts(text)
+    } else {
+      val lift = with(LocalDensity.current) { 4.dp.roundToPx() }
+      AnimatedContent(
+          targetState = text,
+          modifier = Modifier.fillMaxWidth(),
+          transitionSpec = {
+            ((fadeIn(tween(240, easing = SwapEasing)) + slideInVertically(tween(240, easing = SwapEasing)) { lift }) togetherWith
+                fadeOut(tween(90))) using SizeTransform(clip = false)
+          },
+          contentKey = { it.title },
+          label = "irisCardText",
+      ) { t ->
+        // Odcházející text TalkBack už nečte (karta je živá oblast).
+        CardTexts(t, if (t.title != title) Modifier.clearAndSetSemantics {} else Modifier)
+      }
+    }
     Spacer(Modifier.height(6.dp))
     if (running || interacting && state !is FlowState.Idle && spoken == null && state !is FlowState.BankAnswer && state !is FlowState.Failed && state !is FlowState.Cancelled) {
       OutlinedButtonOnDark(if (running) "Zastavit" else "Zavřít") { vm.stop() }
@@ -343,6 +422,17 @@ private fun IrisCard(
         Text("Podívat se", style = MaterialTheme.typography.labelLarge.copy(fontSize = MaterialTheme.typography.titleLarge.fontSize))
       }
     }
+  }
+}
+
+private data class CardText(val title: String, val body: String?)
+
+@Composable
+private fun CardTexts(t: CardText, modifier: Modifier = Modifier) {
+  val s = LocalSemantic.current
+  Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Text(t.title, style = MaterialTheme.typography.headlineMedium, color = s.onInverse)
+    t.body?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = s.mutedOnInverse) }
   }
 }
 

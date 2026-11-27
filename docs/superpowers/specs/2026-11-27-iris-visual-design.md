@@ -185,14 +185,44 @@ Jediný ozdobný prvek. Kruhy vždy vycházejí z jednoho bodu: z rohu plochy, n
 | Projektor, slidy | roh 100 % / 0 % | 18 px | bílá 5 % | limetka / červená / jantar |
 | Stavový znak na světlé | střed znaku | −12 / −25 dp | barva znaku 22 / 10 % | – |
 
-**V Compose:** `Modifier.irisRings(center, step, lineColor, glow)` přes `drawBehind`.
+**V Compose:** `Modifier.irisRings(cx, cy, step, line, glow, …, anim)` přes `drawBehind` (`DecisionScreen.kt`),
+kreslení v `drawIrisRings` (`IrisMotion.kt`, sdílí ho i projektor).
 - Záře: `Brush.radialGradient`.
 - Kruhy: smyčka `drawCircle(style = Stroke(1.dp))` po kroku až k nejvzdálenějšímu rohu.
+- Pohyb: `anim = rememberRingAnim(ringMotionOf(state, listening))`. Hodnoty se čtou až při kreslení
+  (`drawBehind`, `graphicsLayer`), animace jen překresluje.
 
 **Pravidla:**
 - Na obrazovce nejvýš jeden zdroj kruhů.
 - Kruhy nikdy pod textem na bílé kartě ani přes částky.
-- Kruhy se nehýbou.
+- Zvýrazněné kruhy (zaostření, signál, vlna) jen v barvě stavu.
+
+### 6.1 Pohyb: „Klid dýchá, práce plyne“
+
+Kruhy jsou duhovka Iris a ukazují, co Iris právě dělá: když se dívá, zornice zaostří; když vidí podvod,
+clona se zavře. Hýbou se jen na tmavých plochách: karta Iris, hero rozhodnutí a projektor. Shrnutí měsíce
+(Aktivita), úvod a průvodce zůstávají statické. Matematika je port schváleného náhledu pohybu (funkce `P`, `Smooth`, `drawRings`) v `app/…/ui/IrisMotion.kt`.
+
+| Pohyb | Kdy | Co se děje | Časování |
+|---|---|---|---|
+| `IDLE` | Připravená (Idle), odpověď, dopis, Zrušeno, chyba | kruhy stojí, záře pomalu dýchá (jas 0,72 → 1, poloměr 0,88 → 1), tečka dýchá s ní | 4,8 s, sinus |
+| `LOOK` | Dívám se (Capturing) | kruhy plynou **dovnitř** a zjasní (linky ×1,7), záře se stáhne na 0,68; jeden limetkový zaostřovací kruh se stahuje z 0,8 na 0,14 vzdálenosti (alfa 0,34·sin πu); tečka pulzuje | 1,4 s/krok, náběh 0,4 s |
+| `CHECK` | Kontroluji příjemce (Assessed) | kruhy stojí (linky ×1,4), záře 0,85; dva limetkové signály odcházejí od zdroje ven z 0,06 na 0,86 vzdálenosti (alfa 0,28·(1−u)), druhý o půl periody později; tečka „pinguje“ | 1,2 s |
+| `LISTEN` | mikrofon poslouchá (Listening, „ano / ne“) | kruhy pomalu plynou **ven**, záře dýchá ±15 % | 2,4 s/krok |
+| `WORK` | otisk, platím, čekám na banku | pomalé plynutí ven | 3 s/krok |
+| `OPEN` | Zaplatit? (limetka i jantar), zpráva bez podezření | clona se otevře: rozestup 0,55 → 1 (easeOutCubic), záře 0 → 1, znak 0,85 → 1; pak klid, při poslechu `LISTEN` | 700 ms |
+| `DONE` | Zaplaceno | `OPEN` + jedna limetková vlna od znaku ven (alfa 0,65 → 0), jen jednou | vlna 900 ms od 150 ms |
+| `CLOSE` | Platbu jsem zastavila, podvodná zpráva, nahlášeno | clona cvakne: rozestup 1 + 0,6·e^(−8t)·cos(13,9t), znak 1 − 0,3·totéž, záře 0 → 1; pak klid, při poslechu `LISTEN` | záře 150 ms, doznění ~600 ms |
+
+- **Plynulost:** při změně pohybu kruhy zůstanou na místě (posun fáze) a jas linek i poloměr záře se dolévají
+  s časovou konstantou ~110 ms. Nedokončená clona (`OPEN`/`CLOSE`/`DONE`) doběhne, než naváže `LISTEN`.
+- **Volám blízké osobě** (`CallingContact`): beze změny (`STILL`).
+- **Karta Iris:** při změně nadpisu nový text najede o 4 dp zdola a rozsvítí se (240 ms, ease-out); průběžný
+  přepis řeči se mění bez animace. Karta ↔ obrazovka rozhodnutí: prolnutí 150 ms.
+- **Vlna „Poslouchám“** (`Waveform(animated = true)`): sloupce se vlní (výška 0,3 → 1, 1,2 s tam a zpět,
+  posun 0,17 s na sloupec). Vlna v bublině „Iris: …“ je statická.
+- **Odstranit animace** (systém `ANIMATOR_DURATION_SCALE == 0`, `LocalReduceMotion`): vše v klidové poloze,
+  žádné smyčky ani přechody. Snímky (Roborazzi) běží stejně, aby byly deterministické.
 
 ## 7. Komponenty a obrazovky
 
@@ -245,7 +275,7 @@ Podrobně viz `docs/design/iris/09-pristupnost.html`.
 - Velké písmo je 1,25× a zapne se samo při systémovém písmu ≥ 1,3.
 - Tmavý režim se řídí systémem.
 - Vysoký kontrast: tmavší sekundární text (mut) a obrys karet 1,5 dp.
-- Animují se jen vlna a tečka; při „Odstranit animace“ jsou statické.
+- Pohyb jen podle stavu Iris (kruhy, záře, tečka, vlna při poslechu, přechody; §6.1). Při „Odstranit animace“ je vše statické v klidové poloze, bez smyček; stav vždy nese i text.
 - TalkBack čte řádek jako celek („Energie Plus, 3 200 korun, zastaveno …“); dekorace se nečtou.
 
 ## 10. Projektor, slidy, tisk
@@ -277,7 +307,7 @@ Po každém kroku:
 ## 12. Nechávám na implementaci
 
 - **Rozmístění v Compose** (Column / LazyColumn, scroll).
-- **Animace přechodu karta → hero.** Doporučení: žádná, nebo krátký fade 150 ms.
+- **Animace přechodu karta → hero.** Rozhodnuto: prolnutí 150 ms, hlavní přechod nese clona `OPEN`/`CLOSE` v hero (§6.1).
 - **Hero obrazovky rozhodnutí: samostatná destinace, nebo překryv nad Domů?** Doporučení: překryv, ať zpět vede na Domů.
 - **Kde přesně zobrazit „Potvrďte v Georgi“** (AwaitingBankSignature). Mockup je v `11-drobnosti.html`.
 

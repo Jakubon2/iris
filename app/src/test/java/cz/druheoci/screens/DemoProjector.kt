@@ -99,13 +99,13 @@ class DemoProjector {
 
   @Test fun idleScreen() {
     val vm = vm(DemoData.Scenario.O2)
-    rule.setContent { MainScreen(vm, fakeCallbacks()) }
+    rule.setShotContent { MainScreen(vm, fakeCallbacks()) }
     rule.shot("demo_01_klid")
   }
 
   @Test fun warned() {
     val vm = vm(DemoData.Scenario.PARKING_SCAM)
-    rule.setContent { MainScreen(vm, fakeCallbacks()) }
+    rule.setShotContent { MainScreen(vm, fakeCallbacks()) }
     vm.onTap()
     waitFor(vm) { it is FlowState.Warned }
     rule.shot("demo_02_platba_zastavena")
@@ -113,7 +113,7 @@ class DemoProjector {
 
   @Test fun done() {
     val vm = vm(DemoData.Scenario.O2)
-    rule.setContent { MainScreen(vm, fakeCallbacks()) }
+    rule.setShotContent { MainScreen(vm, fakeCallbacks()) }
     vm.onTap()
     waitFor(vm) { it is FlowState.Asking }
     rule.shot("demo_03_otazka")
@@ -124,7 +124,7 @@ class DemoProjector {
 
   @Test fun allStates() {
     var ui by androidx.compose.runtime.mutableStateOf(stateShots().first().second)
-    rule.setContent { ProjectorScreen(ui, ProjectorActions()) }
+    rule.setShotContent { ProjectorScreen(ui, ProjectorActions()) }
     for ((name, s) in stateShots()) {
       ui = s
       rule.shot("projektor_$name")
@@ -140,7 +140,7 @@ class DemoProjectorPortrait {
 
   @Test fun allStates() {
     var ui by androidx.compose.runtime.mutableStateOf(stateShots().first().second)
-    rule.setContent { ProjectorScreen(ui, ProjectorActions()) }
+    rule.setShotContent { ProjectorScreen(ui, ProjectorActions()) }
     for ((name, s) in stateShots()) {
       ui = s
       rule.shot("projektor_vysku_$name")

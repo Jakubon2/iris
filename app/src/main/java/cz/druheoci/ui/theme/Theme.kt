@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import cz.druheoci.R
+import cz.druheoci.ui.LocalReduceMotion
+import cz.druheoci.ui.systemReduceMotion
 
 /**
  * Design systém Iris (spec `docs/superpowers/specs/2026-11-27-iris-visual-design.md`, mockupy
@@ -265,7 +267,12 @@ fun IrisTheme(
         dark -> DarkSemantic
         else -> LightSemantic
       }
-  CompositionLocalProvider(LocalSemantic provides semantic) {
+  // Omezený pohyb (spec §6, §9): systémové „Odstranit animace“, nebo true shora (snímky).
+  val systemReduce = systemReduceMotion()
+  CompositionLocalProvider(
+      LocalSemantic provides semantic,
+      LocalReduceMotion provides (LocalReduceMotion.current || systemReduce),
+  ) {
     MaterialTheme(
         colorScheme = scheme,
         typography = typography(if (largeText) 1.25f else 1f),
