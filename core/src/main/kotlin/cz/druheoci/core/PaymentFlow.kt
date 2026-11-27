@@ -494,7 +494,7 @@ class PaymentFlow(
       if (qr is QrResult.NotPayment) return@coroutineScope fail(phrases.notPayment)
       if (qr is QrResult.Invalid) return@coroutineScope fail(phrases.invalid)
 
-      // 3) Dopis / dokument, 4) cenovka v cizí měně.
+      // 3) Dopis / dokument, 4) cenovka v cizí měně, 5) přečtení textu.
       LetterSummarizer.parse(text)?.let { l ->
         val summary = LetterSummarizer.describe(l, today)
         _state.value = FlowState.Spoken("Dopis", summary)
@@ -511,6 +511,16 @@ class PaymentFlow(
         return@coroutineScope
       }
       if (photo == null && heard == null) return@coroutineScope fail(phrases.noPhoto)
+      // 5) Přečti mi to: čitelný text bez odkazu (cedule, displej bankomatu, návod) Iris přečte. Jen lokálně.
+      if (verdict?.domain == null) {
+        ReadAloud.prepare(text)?.let { r ->
+          val sentence = phrases.readAloud(r.text, r.truncated)
+          _state.value = FlowState.Spoken("Přečteno", sentence)
+          voice.tone(Tone.GOT_IT)
+          say(sentence)
+          return@coroutineScope
+        }
+      }
       // Odkaz bez podezřelých znaků: nikdy „je to bezpečné“, jen „nic podezřelého“.
       if (verdict?.domain != null) {
         _state.value = FlowState.Spoken("Zpráva bez varování", phrases.textNothingSuspicious)

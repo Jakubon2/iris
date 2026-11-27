@@ -219,6 +219,13 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
   val textNothingSuspicious = "Nenašla jsem v tom nic podezřelého. Přesto na odkazy ve zprávách raději neklikejte."
   // --- konec Poppy ---
 
+  /** „Přečti mi to“ (ReadAloud): úvod před přečteným textem a konec, když je textu víc. */
+  val readAloudIntro = "Je tam napsáno:"
+  val readAloudMore = "Dál je toho víc, ukažte mi to blíž."
+
+  fun readAloud(text: String, truncated: Boolean): String =
+      "$readAloudIntro $text" + if (truncated) " $readAloudMore" else ""
+
   fun details(req: PaymentRequest): String = buildString {
     append("Účet ${ending(req)}.")
     req.recipientName?.let { append(" Na QR kódu je uvedeno jméno $it, banka ho ale neověřuje.") }
