@@ -249,7 +249,8 @@ val AppShapes =
 fun IrisTheme(
     largeText: Boolean = false,
     highContrast: Boolean = false,
-    dark: Boolean = isSystemInDarkTheme(),
+    // Iris je světlá aplikace (design spec) – systémový tmavý režim se nepřebírá. Tmavý je jen projektor (DemoScreen).
+    dark: Boolean = false,
     content: @Composable () -> Unit,
 ) {
   val scheme: ColorScheme =

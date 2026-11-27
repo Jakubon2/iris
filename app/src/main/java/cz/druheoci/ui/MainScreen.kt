@@ -428,7 +428,7 @@ private fun RecentRow(e: cz.druheoci.history.HistoryEvent) {
 
 @Composable
 private fun Header(userName: String, titleModifier: Modifier = Modifier) {
-  val dark = androidx.compose.foundation.isSystemInDarkTheme()
+  val dark = false // Iris je vždy světlá
   Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
     androidx.compose.foundation.Image(
         androidx.compose.ui.res.painterResource(if (dark) cz.druheoci.R.drawable.ic_iris_logo_inverse else cz.druheoci.R.drawable.ic_iris_logo),

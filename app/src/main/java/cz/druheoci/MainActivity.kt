@@ -91,7 +91,11 @@ class MainActivity : FragmentActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
-    enableEdgeToEdge()
+    // Světlé systémové lišty i v tmavém režimu telefonu (Iris je vždy světlá) – jinak bílé ikony na bílé.
+    enableEdgeToEdge(
+        statusBarStyle = androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+        navigationBarStyle = androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+    )
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     vm.attach(this)
     showOverLockScreenIfAuth(intent)

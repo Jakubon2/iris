@@ -346,7 +346,7 @@ private fun LessonDots(index: Int, count: Int, done: Set<Int>) {
 @Composable
 private fun Illustration(lesson: Lesson) {
   val s = LocalSemantic.current
-  val dark = isSystemInDarkTheme()
+  val dark = false // Iris je vždy světlá
   val (bg, fg) =
       when (lesson.tone) {
         LessonTone.LIME -> s.accent to s.onAccent
