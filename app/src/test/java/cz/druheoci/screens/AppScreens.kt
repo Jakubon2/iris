@@ -164,6 +164,24 @@ abstract class AppScreens(private val variant: String) {
     shot("12_koncept_nastaveni")
     cz.druheoci.ui.concept.ConceptNav.open = false
   }
+
+  /** Karta „Co Iris umí“ na Domů (jen světlá varianta). */
+  @Test fun tutorialCard() {
+    org.junit.Assume.assumeTrue(variant == "light")
+    show(vm())
+    shot("13_vyuka_karta_domu")
+  }
+
+  /** Výuka, lekce 1 „Zaplatit složenku“ (jen světlá varianta). */
+  @Test fun tutorialLesson1() {
+    org.junit.Assume.assumeTrue(variant == "light")
+    val vm = vm()
+    cz.druheoci.ui.TutorialNav.open = true
+    show(vm)
+    step(500)
+    shot("14_vyuka_lekce1")
+    cz.druheoci.ui.TutorialNav.open = false
+  }
 }
 
 @RunWith(AndroidJUnit4::class)

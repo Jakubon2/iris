@@ -121,6 +121,7 @@ fun MainScreen(vm: MainViewModel, callbacks: AppCallbacks) {
       StatsNav.open -> StatsScreen(vm)
       cz.druheoci.ui.concept.ConceptNav.open -> cz.druheoci.ui.concept.BankConceptScreen(vm)
       !profile.onboardingDone -> Onboarding(vm, callbacks, onCsasLogin = { csasLogin = true })
+      TutorialNav.open -> TutorialScreen(vm, callbacks) { TutorialNav.open = false }
       settings.demoMode -> DemoScreen(vm)
       else -> {
         val navState by remember(vm) { vm.flow.flatMapLatest { it.state } }.collectAsState(initial = FlowState.Idle)
@@ -160,6 +161,7 @@ fun MainScreen(vm: MainViewModel, callbacks: AppCallbacks) {
           }
       }
     }
+    TutorialOffer(profile.onboardingDone)
   }
 }
 
@@ -245,6 +247,7 @@ fun HomeScreen(
         IrisSecondary("Zeptat se banky", vm::askBank, Modifier.weight(1f), compact = true)
         IrisSecondary("Ranní přehled", { Bridge.briefing(vm) }, Modifier.weight(1f), compact = true)
       }
+      if (!interacting && !vm.practiceActive.collectAsState().value) TutorialHomeCard { TutorialNav.open = true }
       RecentActivity(vm, onOpenActivity)
       GestureHelp()
       Captions(captions, profile.userName)
@@ -259,6 +262,7 @@ fun HomeScreen(
 private fun glassesLabel(vm: MainViewModel): String {
   val settings by vm.settings.collectAsState()
   val glasses by vm.glasses.state.collectAsState()
+  if (vm.practiceActive.collectAsState().value) return "Cvičení"
   return when (settings.camera) {
     CameraMode.GLASSES -> if (glasses == GlassesState.READY) "Ray-Ban Meta" else "Brýle nepřipojené"
     CameraMode.MOCK_GLASSES -> "Simulované brýle"
