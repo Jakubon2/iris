@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -326,7 +327,7 @@ internal fun ProjectorScreen(ui: ProjectorUi, actions: ProjectorActions, overlay
 
 private fun banner(state: FlowState): Banner? =
     when (state) {
-      is FlowState.Done -> Banner("ZAPLACENO", P.Lime, P.Ink, Icons.Filled.CheckCircle)
+      is FlowState.Done -> Banner("PLATBA ODESLÁNA", P.Lime, P.Ink, Icons.Filled.CheckCircle)
       // Warned = REPORTED i NAME_MISMATCH (v demu se chová jako zastavená platba → červená, spec §13).
       is FlowState.Warned, is FlowState.CallingContact -> Banner("PLATBA ZASTAVENA", P.Red, Color.White, HandIcon)
       is FlowState.Reported -> Banner("PODVOD NAHLÁŠEN", P.DeepRed, Color.White, FlagIcon)
@@ -415,9 +416,50 @@ private fun LeftColumn(ui: ProjectorUi, actions: ProjectorActions, d: Dims, hasB
     }
     if (state is FlowState.Idle) GlassesStatus(ui, d)
   }
+  StepRail(state, d)
   if (ui.listening || ui.preparing) ListenPill(ui, d)
   val model = projectorCard(state, ui, nameMismatch)
   if (model != null) ProjectorCard(model, d, showTitle = !hasBanner)
+}
+
+/**
+ * Časová osa interakce: porota bez zvuku vidí, kde Iris je (ťuknutí → fotka → ověření → otázka → otisk → odesláno).
+ * U varování končí červeným „Neplatit“. Jen pro platební stavy; jinde nic.
+ */
+@Composable
+private fun StepRail(state: FlowState, d: Dims) {
+  val warn = state is FlowState.Warned || state is FlowState.CallingContact || state is FlowState.Reported
+  val steps = if (warn) listOf("Ťuknutí", "Fotka", "Ověření", "Neplatit") else listOf("Ťuknutí", "Fotka", "Ověření", "Otázka", "Otisk", "Odesláno")
+  val current =
+      when (state) {
+        is FlowState.Listening, is FlowState.Capturing -> 1
+        is FlowState.Assessed -> 2
+        is FlowState.Asking -> 3
+        is FlowState.AwaitingBiometric, is FlowState.Paying, is FlowState.AwaitingBankSignature -> 4
+        is FlowState.Done -> 6
+        else -> if (warn) 3 else return
+      }
+  val size = d.stat.asSp()
+  FlowRow(
+      horizontalArrangement = Arrangement.spacedBy(d.stat * 0.5f),
+      verticalArrangement = Arrangement.spacedBy(d.stat * 0.4f),
+      itemVerticalAlignment = Alignment.CenterVertically,
+  ) {
+    steps.forEachIndexed { i, label ->
+      val color =
+          when {
+            warn && i == steps.lastIndex -> P.Red
+            i < current || (state is FlowState.Done) -> P.Lime
+            i == current -> Color.White
+            else -> P.Muted.copy(alpha = 0.55f)
+          }
+      if (i > 0) Text("→", style = base(size, P.Muted.copy(alpha = 0.6f)))
+      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d.stat * 0.35f)) {
+        Box(Modifier.size(d.stat * 0.55f).background(color, CircleShape))
+        Text(label, style = base(size, color, if (i == current || (warn && i == steps.lastIndex)) FontWeight.Medium else FontWeight.Normal, lh = 1.2f))
+      }
+    }
+  }
 }
 
 @Composable
@@ -725,11 +767,12 @@ private fun ControlBar(running: Boolean, actions: ProjectorActions, d: Dims) {
       horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
       verticalAlignment = Alignment.CenterVertically,
   ) {
-    TextButton(onClick = actions.concept, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
-      Text("Koncept v bance", style = base(text, P.CtlText, lh = 1.2f), maxLines = 1)
-    }
-    TextButton(onClick = actions.exitDemo, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
-      Text("Ukončit demo", style = base(text, P.CtlText, lh = 1.2f), maxLines = 1)
+    // Koncept v bance je jen v Nastavení (Iris je samostatná aplikace); konec dema jen nenápadný křížek.
+    TextButton(
+        onClick = actions.exitDemo,
+        modifier = Modifier.defaultMinSize(minHeight = 48.dp).semantics { contentDescription = "Ukončit demo" },
+    ) {
+      Text("×", style = base(text, P.CtlText.copy(alpha = 0.35f), lh = 1.2f), maxLines = 1)
     }
     androidx.compose.material3.Button(
         onClick = actions.startStop,

@@ -20,8 +20,9 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
   val moment = ""
   val nothingFound = "Nic jsem nenašla. Podívejte se na QR kód, nebo se zeptejte."
   val voiceConfirmed = "Malá platba známému příjemci, potvrzeno hlasem."
-  val biometric = "Přiložte prst k telefonu. Uvidíte tam stejnou částku."
-  val paid = "Zaplaceno. Najdete to v Georgi."
+  val biometric = "Přiložte prst k telefonu."
+  // Banka říká „odesláno“, ne „zaplaceno“ (připsání u příjemce nezaručujeme).
+  val paid = "Platba odeslána. Najdete ji v Georgi."
   val cancelled = "Platba zrušena."
   val notConfirmed = "Platba nebyla potvrzena. Nic se nezaplatilo."
   val onlyYesNo = "Řekněte prosím jen ano, nebo ne."
@@ -209,7 +210,11 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
     req.dueDate?.let { append(" Splatnost ${it.dayOfMonth}. ${it.monthValue}.") }
   }
 
-  fun beforeBiometric(req: PaymentRequest) = "Platba ${amount(req)}. $biometric"
+  /** Těsně před otiskem znovu nahlas komu a kolik (Marie displej nepřečte; podpis = to, co slyšela). */
+  fun beforeBiometric(req: PaymentRequest) = "${signing(req)} $biometric"
 
-  fun pullOutPhone(req: PaymentRequest) = "Platba ${amount(req)}. Vytáhněte telefon a přiložte prst."
+  fun pullOutPhone(req: PaymentRequest) = "${signing(req)} Vytáhněte telefon a přiložte prst."
+
+  private fun signing(req: PaymentRequest) =
+      "Podepisujete ${amount(req)}" + (req.recipientName?.let { " pro ${it.trimEnd('.', ' ')}." } ?: ".")
 }

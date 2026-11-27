@@ -53,7 +53,7 @@ Na odkaz neklikejte.
 Na účtu máte dvacet tři tisíc čtyři sta korun.
 Na účtu nemáte na tuto platbu dost peněz.
 Najdete ho v aplikaci banky u svého účtu.
-Najdete to v Georgi.
+Najdete ji v Georgi.
 Nebo zavolejte na linku banky, číslo je na zadní straně karty a na webu banky.
 Nejbližší bankomat pro nevidomé je asi dvě stě padesát metrů, Brandejsovo náměstí 496/8, Praha 6.
 Nejvíc Albert, tisíc osmdesát devět korun.
@@ -77,18 +77,19 @@ Opravdu zaplatit znovu?
 Opravdu zaplatit?
 Otevřeno nonstop.
 Pak zavolejte bance sami, na číslo ze zadní strany karty.
-Platba dvanáct tisíc korun.
 Platba nebyla potvrzena.
-Platba osmdesát korun.
+Platba odeslána.
 Platba pět set korun na transparentní účet Nadační fond Evy Matějkové.
-Platba pět set korun.
 Platba tisíc dvě stě čtyřicet devět korun pro O2.
-Platba tisíc dvě stě čtyřicet devět korun.
-Platba tři tisíce dvě stě korun.
 Platba tři tisíce pět set korun na účet, kterému jste ještě neplatila.
-Platba tři tisíce pět set korun.
 Platba zrušena.
 Po tónu řekněte ano.
+Podepisujete dvanáct tisíc korun pro Energie Praha.
+Podepisujete osmdesát korun pro Parkování Praha.
+Podepisujete pět set korun pro Nadační fond Evy Matějkové.
+Podepisujete tisíc dvě stě čtyřicet devět korun pro O2.
+Podepisujete tři tisíce dvě stě korun pro Energie Plus.
+Podepisujete tři tisíce pět set korun pro Instalatér Novák.
 Podržte papír blíž, asi na délku dlaně.
 Podvodná zpráva obvykle spěchá, straší zablokováním účtu a obsahuje odkaz nebo žádá přihlášení.
 Podívejte se na QR kód, nebo se zeptejte.
@@ -120,7 +121,6 @@ Tomuto účtu jste nikdy neplatila a jiní klienti ho nahlásili jako podvodný.
 Tomuto účtu obvykle platíte kolem tisíc dvě stě pět korun.
 Tomuto účtu platíte každý měsíc.
 U nás začíná písmeny CZ.
-Uvidíte tam stejnou částku.
 V okolí jsem žádný bankomat nenašla.
 Variabilní symbol dva nula dva šest jeden jeden dva pět.
 Variabilní symbol dva šest jeden jeden dva nula dva šest nula jeden.
@@ -130,7 +130,6 @@ Variabilní symbol osm osm nula nula jeden jeden.
 Volám Lence.
 Vytáhněte telefon a přiložte prst.
 Vyzkoušíme hlas.
-Zaplaceno.
 Zaplatit?
 Zaplaťte prosím v Georgi.
 Zavolejte hned bance, čím dřív, tím líp.
