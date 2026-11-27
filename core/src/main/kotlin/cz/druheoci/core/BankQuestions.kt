@@ -71,6 +71,9 @@ sealed interface BankQuestion {
 
   data class LargestExpense(val period: Period?) : BankQuestion
 
+  /** „Za co nejvíc utrácím?“, „Kam mi jdou peníze?“ – rozpad výdajů po kategoriích. */
+  data class SpendingBreakdown(val period: Period?) : BankQuestion
+
   /** „Kolik jsem platila O2?“, „Kdy jsem naposledy platila za elektřinu?“ */
   data class PaymentsTo(val counterparty: String?, val category: SpendCategory?, val period: Period?) : BankQuestion
 
@@ -225,6 +228,12 @@ object BankQuestionParser {
       return if (asksWhen) BankQuestion.PaymentsTo(null, category, period) else BankQuestion.Spending(period, category)
     }
 
+    // Za co nejvíc utrácím / kam mi jdou peníze – po kategoriích (ne jedna největší platba).
+    if (w.phrase("kam mi jdou", "kam jdou penize", "kam mi mizi", "na co nejvic", "za co nejvic", "za co utracim", "na co utracim",
+        "za co nejvice", "na co nejvice") ||
+        (w.stem("nejvic", "nejvice") && w.stem("utrac") && !w.stem("platb", "nakup", "polozk", "nejvets", "nejdraz")))
+        return BankQuestion.SpendingBreakdown(period)
+
     // Největší platba
     if (w.stem("nejvets", "nejdraz", "nejvic") && (spendVerb || payVerb || w.stem("nakup", "polozk")))
         return BankQuestion.LargestExpense(period)
@@ -347,6 +356,7 @@ class BankAnswers(private val user: UserProfile, private val today: () -> LocalD
       is BankQuestion.Income -> income(q, data, t)
       is BankQuestion.LastPayments -> lastPayments(q.count, data, t)
       is BankQuestion.LargestExpense -> largest(q.period ?: BankQuestionParser.thisMonth(t), data, t)
+      is BankQuestion.SpendingBreakdown -> breakdown(q.period ?: BankQuestionParser.thisMonth(t), data)
       is BankQuestion.PaymentsTo -> paymentsTo(q, data, t)
       BankQuestion.UpcomingBills -> upcoming(data, t)
       BankQuestion.Help -> help
@@ -385,9 +395,19 @@ class BankAnswers(private val user: UserProfile, private val today: () -> LocalD
     if (out.isEmpty()) return "${p.label} jste$what nic ne$zaplatila."
     val total = -out.sumOf { it.amountMinor }
     val verb = if (q.category != null || q.counterparty != null) utratila else zaplatila
+    // „Nejvíc“ = obchod / příjemce s nejvyšším SOUČTEM, ne jedna největší platba („Nejvíc Albert, 1 129“ u součtu 4 337 mátlo).
     val top =
         if (q.counterparty == null) {
-          out.minByOrNull { it.amountMinor }?.let { b -> " Nejvíc ${b.counterparty ?: "jedna platba"}, ${Czech.amount(-b.amountMinor)}." } ?: ""
+          out.filter { it.counterparty != null }
+              .groupBy { BankQuestionParser.normalize(it.counterparty!!).trim() }
+              .values
+              .maxByOrNull { g -> -g.sumOf { it.amountMinor } }
+              ?.takeIf { g -> g.size < out.size || out.size == 1 }
+              ?.let { g ->
+                val name = g.first().counterparty!!
+                val sum = Czech.amount(-g.sumOf { it.amountMinor })
+                if (g.size > 1) " Nejvíc $name, ${times(g.size)}, dohromady $sum." else " Nejvíc $name, $sum."
+              } ?: ""
         } else ""
     val count = if (out.size > 1) " Celkem ${Czech.number(out.size.toLong(), Czech.Gender.FEMININE)} ${Czech.form(out.size.toLong(), "platba", "platby", "plateb")}." else ""
     return "${p.label} jste$what $verb ${Czech.amount(total)}.$top$count"
@@ -407,6 +427,35 @@ class BankAnswers(private val user: UserProfile, private val today: () -> LocalD
     if (out.isEmpty()) return "Za poslední tři měsíce jsem žádnou platbu nenašla."
     val list = out.joinToString("; ") { "${it.counterparty ?: "platba"} ${Czech.amount(-it.amountMinor)}, ${dateWords(it.date, t)}" }
     return "Naposledy jste $platila: $list."
+  }
+
+  private fun times(n: Int): String =
+      when (n) {
+        2 -> "dvakrát"
+        3 -> "třikrát"
+        4 -> "čtyřikrát"
+        else -> "${Czech.number(n.toLong(), Czech.Gender.MASCULINE)}krát"
+      }
+
+  /** „Tento měsíc nejvíc utrácíte za bydlení, 9 800 korun. Pak za jídlo, … a za dopravu, ….“ Jen kategorie, které známe. */
+  private suspend fun breakdown(p: Period, data: AccountData): String {
+    val out = outgoing(data, p)
+    if (out.isEmpty()) return "${p.label} jste nic ne$zaplatila."
+    val byCat =
+        out.groupBy { categoryOf(it) }
+            .map { (c, g) -> c to -g.sumOf { it.amountMinor } }
+            .sortedByDescending { it.second }
+    val known = byCat.filter { it.first != null }.take(3)
+    if (known.isEmpty()) return "${p.label} jste $zaplatila celkem ${Czech.amount(-out.sumOf { it.amountMinor })}. Podle druhu to rozdělit neumím."
+    fun part(e: Pair<SpendCategory?, Long>) = "${e.first!!.phrase}, ${Czech.amount(e.second)}"
+    val first = "${p.label} jste nejvíc $utratila ${part(known[0])}."
+    val rest =
+        when (known.size) {
+          1 -> ""
+          2 -> " Pak ${part(known[1])}."
+          else -> " Pak ${part(known[1])}, a ${part(known[2])}."
+        }
+    return first + rest
   }
 
   private suspend fun largest(p: Period, data: AccountData, t: LocalDate): String {

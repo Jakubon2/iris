@@ -1087,6 +1087,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val PREWARM_QUESTIONS =
         listOf(
             "Kolik mám na účtu?", "kolik jsem tento měsíc utratila", "Kolik jsem minulý měsíc utratila za jídlo?",
+            "kolik jsem tento měsíc utratila za jídlo", "za co nejvíc utrácím", "kolik jsem utratila v Albertu",
             "kolik jsem utratila v lékárně", "kolik jsem zaplatila O2", "přišel mi důchod?", "co jsem naposledy platila",
             "jaká byla největší platba tento měsíc", "co mě čeká k zaplacení", "kolik jsem letos utratila",
             "kolik jsem utratila za benzín", "kolik jsem utratila tento týden", "kolik jsem dnes utratila",

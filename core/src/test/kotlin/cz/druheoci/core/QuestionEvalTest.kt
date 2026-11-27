@@ -55,6 +55,7 @@ class QuestionEvalTest {
           is BankQuestion.Income -> "INCOME"
           is BankQuestion.LastPayments -> "LAST_PAYMENTS"
           is BankQuestion.LargestExpense -> "LARGEST_EXPENSE"
+          is BankQuestion.SpendingBreakdown -> "SPENDING_BREAKDOWN"
           is BankQuestion.PaymentsTo -> "PAYMENTS_TO"
           BankQuestion.UpcomingBills -> "UPCOMING_BILLS"
           BankQuestion.Atm -> "ATM"
