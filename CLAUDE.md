@@ -13,6 +13,10 @@ a česky to řekne do ucha. Platbu potvrdí „ano“ a otiskem prstu v telefonu
 - Jak spustit a připojit: `README.md`. Pódium: `docs/DEMO.md`. Pitch: `pitch/`. Průběh: `docs/PROGRESS.md`.
 - **Hackathon: `docs/GAMEPLAN.md`** (kontrakt v2, kdo vlastní které soubory, úkoly a startovací prompty).
   Lidská verze `docs/GAMEPLAN.pdf`. Při rozhodování o hackathonové práci platí GAMEPLAN.
+- **Vizuál Iris: `docs/design/iris/index.html`** (značka, design systém, všechny obrazovky, projektor, slidy, tisk)
+  a spec `docs/superpowers/specs/2026-11-27-iris-visual-design.md` (tokeny pro `Theme.kt`, komponenty, pravidla).
+  **Platí pro aplikaci, pitch i tiskoviny.** Nová obrazovka se kreslí podle těchto návrhů; logo a ikona jen
+  z `docs/design/iris/assets/`. Export PNG: `node docs/design/iris/render.js`.
 
 **Hackathonový prototyp. Nikdy se neplatí skutečné peníze. V demu platí vždy demo banka (FakeBank).**
 

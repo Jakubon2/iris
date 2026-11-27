@@ -280,3 +280,47 @@ Po každém kroku:
 - **Animace přechodu karta → hero.** Doporučení: žádná, nebo krátký fade 150 ms.
 - **Hero obrazovky rozhodnutí: samostatná destinace, nebo překryv nad Domů?** Doporučení: překryv, ať zpět vede na Domů.
 - **Kde přesně zobrazit „Potvrďte v Georgi“** (AwaitingBankSignature). Mockup je v `11-drobnosti.html`.
+
+## 13. Otevřené otázky pro tým (z práce na návrzích)
+
+**Krab (pitch)**
+- Slide 12 („V produkci to není nová aplikace“) a konec slidu 7 („Strážce patří do bankovní aplikace“) odporují
+  Iris jako samostatné aplikaci. Text slidů zůstal beze změny.
+- Žluté štítky `[DOPLNIT …]` na slidech 1, 3, 10 a 11 čekají na čísla a zdroje.
+- Smí rekvizita podvodné SMS napodobovat banku (případ LOOKALIKE_DOMAIN)? Tištěná SMS teď banku nenapodobuje
+  (odesílatel ZASILKA-INFO, doména `.example`).
+- Ověřit, že „Energie Plus s.r.o.“ není skutečná firma.
+
+**Poppy (hlas, falešné odkazy)**
+- Navržené věty (nejsou v `Phrases`):
+  - NAME_MISMATCH: „Pozor. Jméno na QR kódu nesedí s údaji banky k tomuto účtu. Doporučuji neplatit. Chcete zavolat Lence?“
+  - ScamText: „Pozor. Tahle zpráva má znaky podvodu: neznámý odkaz a nátlak na čas. Na odkaz neklikejte. Chcete zavolat Lence?“
+- Další věty z návrhů ke kontrole:
+  - „Jméno se liší“
+  - FAQ ztracená karta
+  - „Nenašla jsem nic podezřelého“
+  - uvítání průvodce „Hlídá vaše platby. Vidí, co vidíte vy, a řekne vám to do ucha.“
+- Text SMS z rekvizity (`tiskoviny/podvodna-sms.html`) použít i v testech `ScamTextScorer`.
+- Nabídka platby u dopisu v `PaymentFlow` zatím není (dnes jen „zaplaťte v Georgi“).
+- Co dělá „Nahlásit“ u zprávy? `reportFraud` bere jen `PaymentRequest`.
+
+**JayJay (data)**
+- FAKE_ENERGY v `DemoData` sladit s návrhy a fakturou:
+  - Energie Plus, 3 200 Kč
+  - účet 2400184821/2010 (… 4821)
+  - VS 2611202601
+- CLOSE_MATCH jako vlastní jantarová obrazovka „Jméno se liší“, nebo jen řádek pod Nový příjemce?
+
+**Design / implementace**
+- Barva pruhu JMÉNO NESEDÍ na projektoru: jantar podle pravidla, nebo červená, protože se v demu chová jako
+  zastavená platba? Doporučení: červená (Warned), stejně jako hero „Platbu jsem zastavila“.
+- Titulek upozornění pro Lenku: kód skládá „Upozornění pro Lenka“ (špatný pád). Návrh: „Marie: Iris zastavila platbu“.
+- Portrét `DemoScreen`: `displayLarge` s `maxLines = 1` nejspíš usekne „PLATBA ZASTAVENA“; ověřit na zařízení.
+- Styly z mockupů, které stojí za převzetí do `iris.css` / composable, jsou zatím lokální na stránkách s prefixy
+  `.p02-` až `.p11-`:
+  - SMS box
+  - zaměřené pole `.field.on`
+  - kostra průvodce
+  - snackbar
+  - průběhový pruh
+  - pruhy projektoru
