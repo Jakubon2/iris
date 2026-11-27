@@ -1,32 +1,50 @@
-# Předávka – pokračování na Macu
+# Předávka – přechod na jiný Claude účet (pá 27. 11. 2026)
 
-Tento dokument je pro Claude Code (a tým) při pokračování mimo cloudovou session. Kontext: `CLAUDE.md`,
-`README.md`, `docs/DEMO.md`, `docs/PROGRESS.md`, `pitch/`.
+Stav větve `jayjay/iris-ui` (pushnutá na `github`). Na `main` se **nic nesloučilo** – až po testu na telefonu.
 
-## Stav (čt 26. 11. večer, APK v24)
+## Hotovo na `jayjay/iris-ui`
+- Celý vzhled Iris (Domů / Aktivita / Nastavení, rozhodovací obrazovky, projektor, průvodce, ikona, Geist).
+- „Strážce“ pryč z textů UI, demo data podle návrhu (Energie Plus, …4821), QR z větší dálky (víceúrovňové čtení,
+  režimy focení `adb shell setprop debug.iris.capture STREAM_MEDIUM|STREAM_HIGH|PHOTO_LARGE|PHOTO_FULL`).
+- Dvojité ťuknutí přes DAT Inputs (`InputEvent.Select`) → otázka bance. V logu hledat `inputs událost`.
+- Výzva po dvojitém ťuknutí jen **„Ptejte se.“**; příklady jen na „Co umíš?“ a při nepochopení (commit ad0a2a6).
+- Na Pixelu je nainstalovaná `releases/iris-v25.apk` (po odinstalaci → znovu průvodce a registrace brýlí).
 
-Ověřeno na hardwaru (Pixel 10 + Ray-Ban Meta):
-- celý tok jen s brýlemi: ťuknutí → fotka z brýlí → QR → Strážce → hlas → „ano“ (i mikrofonem brýlí) → otisk;
-- platba přes **Payments API sandboxu ČS** (balanceCheck APPR → POST /my/payments → podpis DONE);
-- dotaz na zůstatek ze sandboxu ČS (po opravě částek nad 10 mil. Kč);
-- dvojí ťuknutí brýle posílají jako `KEYCODE_MEDIA_NEXT` (vždy po pauze session = 1× ťuknutí).
+## Rozpracováno (subagenti ve worktree – po přechodu účtu skončí, práci ověřit/dokončit)
+| Větev | Worktree | Co |
+|---|---|---|
+| `iris-hlas` | `.claude/worktrees/agent-aad5ee51d81654fa8` | Lepší hlas: nejlepší lokální český hlas (bez síťových), tempo 1,0, pauzy. **ElevenLabs na všechno**: pořadí asset mp3 → cache v telefonu → ElevenLabs online (flash, timeout 1,5 s) → lokální TTS. Online jen s demo bankou (FakeAccountData) + přepínač „Hlas ElevenLabs (online)“. Klíč `elevenlabs.apiKey` / `elevenlabs.voiceId` v `local.properties` → BuildConfig. Export vět `tools/voice/phrases.txt`, generátor `tools/voice/gen_elevenlabs.py`, `tools/voice/README.md`. |
+| `iris-tutorial` | `.claude/worktrees/agent-aee9bbe03a6466362` | `ui/Tutorial.kt` „Co Iris umí“: 5 lekcí (platba, varování, otázka bance, dopis/cenovka, zastavit), mluvené, „Zopakovat/Další/Zpět/Vyzkoušet“. Cvičení přes `PHONE_SAMPLE` + FakeBank, pak obnoví nastavení. Karta na Domů, řádek v Nastavení, nabídka po průvodci, pokrok v SharedPreferences. |
 
-## Otevřené body (ověřit na zařízení)
+Zkontroluj: `git log --oneline jayjay/iris-ui..iris-hlas`, totéž pro `iris-tutorial`, a `git -C <worktree> status`.
+Nekomitnutá práce zůstává ve worktree – dokonči ji tam (build `./gradlew :core:test assembleDebug`), commitni
+s prefixem `voice:` / `ui:`.
 
-1. **Dvojí ťuknutí → dotaz na banku** (v23): NEXT do 2 s po startu interakce přepne na askBank. Ověřit v logu
-   řádek `dvojí ťuknutí … ms po startu`; případně upravit `DOUBLE_TAP_WINDOW_MS` v `MainViewModel`.
-2. **Mikrofon brýlí (SCO):** fotka se dělá před přepnutím do SCO; pauzy z brýlí do 2,5 s po přepnutí se
-   ignorují (`ROUTE_SETTLE_MS`). Na pódiu doporučen mikrofon telefonu („Připravit demo“).
-3. **Zůstatek nejde do mínusu** (v24): kontrola nejdřív lokálně (LocalLedger), pak ČS balanceCheck.
-4. **„Připravit demo“** vypíná mikrofon brýlí i platbu přes ČS – pokud je chcete na pódiu, zapnout znovu.
-5. `NO_MATCH` v rozpoznávání při hluku – sledovat Statistiku zkoušek.
+## Další kroky
+1. Dokončit/ověřit `iris-hlas` a `iris-tutorial`, sloučit do `jayjay/iris-ui`
+   (před merge `git checkout -- docs/screenshots && git clean -fdq docs/screenshots`), build, push.
+2. JayJay: účet ElevenLabs, český ženský hlas, do `local.properties` `elevenlabs.apiKey=…`, `elevenlabs.voiceId=…`
+   (klíč nikdy do chatu ani commitu). Pak `python3 tools/voice/gen_elevenlabs.py` a rebuild.
+3. Připojit Pixel (`56101FDCR00156`), `NO_INSTALL=0 tools/release.sh "popis"` (nebo `adb install -r`).
+   Pozor: v telefonu málo místa (~700 MB).
+4. Test na telefonu: scéna A (O2 → ano → otisk → Zaplaceno), scéna B (parkování → varování → Lenka),
+   Energie Plus (jméno nesedí), dvojité ťuknutí → „Ptejte se.“, „Co umíš?“, tutoriál, hlas ElevenLabs,
+   QR z dálky (režimy výše). Log: `adb -s 56101FDCR00156 logcat -s Iris`.
+5. Po testu (rozhoduje JayJay): merge `jayjay/iris-ui` → `main`.
 
-## Na Macu
+## Otevřené body týmu
+- Parkování: spec 7 200 Kč × mockupy 80 Kč (necháno 80 Kč).
+- Poznámka na faktuře ještě obsahuje „Strážce“; obrazovka CLOSE_MATCH „Jméno se liší“ nerozhodnuta.
+- Krab: ověřit, že „Energie Plus s.r.o.“ není skutečná firma.
+- `ScamText` se z toku ještě nevyvolá (Poppy).
+- Měnili jsme cizí soubory – říct týmu: `MainViewModel.kt`, `Phrases.kt`, `PaymentFlow.kt`, `Components.kt`,
+  `build.gradle.kts`, `libs.versions.toml`.
 
-- `local.properties` (není v gitu): `sdk.dir=/Users/<ty>/Library/Android/sdk` + `csas.apiKey`, `csas.clientId`,
-  `csas.clientSecret`, `csas.sandbox=true` (hodnoty z developers.erstegroup.com → aplikace → Sandbox).
-- Claude Code může sám: `./gradlew :core:test assembleDebug`, `adb install -r …`, `adb logcat -s DruheOci`.
-  Tip: `adb logcat -G 16M` (Pixel má malou vyrovnávací paměť logu).
-- Plugin s dokumentací Meta DAT: `claude plugin marketplace add meta/meta-wearables-dat-android` a
-  `claude plugin install mwdat-android@mwdat-android-marketplace`.
-- **Feature freeze** – jen opravy ze zkoušek (viz `CLAUDE.md`).
+## Startovní prompt pro nový účet
+```
+Jsem JayJay (release captain) na hackathonovém projektu Iris v ~/druhe-oci, větev jayjay/iris-ui.
+Přečti CLAUDE.md a docs/HANDOFF.md. Pokračuj bodem „Další kroky“ 1: zkontroluj větve iris-hlas
+a iris-tutorial (a jejich worktree v .claude/worktrees), dokonči rozpracované, ověř build
+./gradlew :core:test assembleDebug, slouč do jayjay/iris-ui a pushni na remote github.
+Pak mi řekni, ať připojím Pixel, a nainstaluj. Na main nesloučuj bez mého souhlasu.
+```
