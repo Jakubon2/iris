@@ -156,6 +156,30 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
   // --- Poppy ---
   /** Otázka mimo peníze (AI asistent, BankQuestion.OffTopic): zdvořile odmítnout a nabídnout, s čím pomůže. */
   val offTopic = "S tím vám neporadím, jsem tu na peníze a platby. Zeptejte se třeba, kolik máte na účtu."
+
+  /**
+   * Podezřelá zpráva (LinkGuard): co je špatně jednou větou, co dělat, cesta ven. Nikdy nečte adresu
+   * (TTS ji zkomolí) a nikdy neříká, kdo zprávu poslal.
+   */
+  fun scamText(v: TextVerdict): String {
+    val why =
+        when {
+          ScamReason.SAFE_ACCOUNT in v.reasons -> "Banka po vás nikdy nechce převádět peníze na bezpečný účet."
+          ScamReason.LOOKALIKE_DOMAIN in v.reasons -> "Odkaz se tváří jako banka nebo úřad, ale vede na cizí stránku."
+          ScamReason.ASKS_LOGIN in v.reasons -> "Banka po vás nikdy nechce heslo, PIN ani údaje z karty přes odkaz ve zprávě."
+          ScamReason.SHORT_LINK in v.reasons -> "Odkaz je zkrácený, nejde poznat, kam vede."
+          ScamReason.URGENCY in v.reasons -> "Tlačí na vás spěchem a posílá odkaz na neznámou stránku."
+          else -> "Je napsaná jako podvodné zprávy."
+        }
+    val sure = if (user.feminine) "jistá" else "jistý"
+    val way =
+        user.trustedContactDative?.let { " Chcete zavolat $it?" }
+            ?: " Když si nejste $sure, zavolejte do banky na číslo z karty."
+    return "Pozor, tahle zpráva vypadá jako podvod. $why Na odkaz neklikejte a nic nevyplňujte.$way"
+  }
+
+  /** Text s odkazem, na kterém LinkGuard nic nenašel. Nikdy „je to bezpečné“. */
+  val textNothingSuspicious = "Nenašla jsem v tom nic podezřelého. Přesto na odkazy ve zprávách raději neklikejte."
   // --- konec Poppy ---
 
   fun details(req: PaymentRequest): String = buildString {

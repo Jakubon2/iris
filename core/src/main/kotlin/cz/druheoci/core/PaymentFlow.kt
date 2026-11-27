@@ -114,6 +114,8 @@ class PaymentFlow(
     private val questionRouter: QuestionRouter? = null,
     /** Kolik nejvýš čekat na [questionRouter], pak zůstane Unknown. */
     private val routerTimeoutMs: Long = 2_500,
+    /** ML skóre podvodných textů (JayJay) pro LinkGuard; výchozí nic nehodnotí. */
+    private val scamScorer: ScamTextScorer = ScamTextScorer.NONE,
     /** Diagnostika: výjimky, které skončí obecnou hláškou (do logcatu v :app). */
     private val onError: (String, Throwable) -> Unit = { _, _ -> },
 ) {
@@ -429,9 +431,19 @@ class PaymentFlow(
         return@coroutineScope
       }
 
-      // 2) Otázka na banku.
+      // Text z fotky (OCR) souběžně s doposloucháním – pro falešné odkazy, dopisy a cenovky.
+      val textJob = async { photo?.let { p -> runCatching { textReader?.text(p) }.getOrNull() } }
+
+      // 2) Otázka na banku. Podezřelá zpráva na fotce má ale přednost („Je to pravda?“ u falešné SMS).
       val heard = listening.await()
       heard?.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
+      val text = textJob.await()
+      val verdict = text?.takeIf { it.isNotBlank() }?.let { runCatching { LinkGuard.check(it, scamScorer) }.getOrNull() }
+      if (verdict?.suspicious == true) {
+        record("ťuknutí → varování SMS", clock() - t0)
+        warnScamText(verdict)
+        return@coroutineScope
+      }
       val question = heard?.let { understand(it, today) } ?: BankQuestion.Unknown
       if (question != BankQuestion.Unknown) {
         record("ťuknutí → odpověď", clock() - t0)
@@ -444,7 +456,6 @@ class PaymentFlow(
       if (qr is QrResult.Invalid) return@coroutineScope fail(phrases.invalid)
 
       // 3) Dopis / dokument, 4) cenovka v cizí měně.
-      val text = photo?.let { p -> runCatching { textReader?.text(p) }.getOrNull() }
       LetterSummarizer.parse(text)?.let { l ->
         val summary = LetterSummarizer.describe(l, today)
         _state.value = FlowState.Spoken("Dopis", summary)
@@ -461,6 +472,12 @@ class PaymentFlow(
         return@coroutineScope
       }
       if (photo == null && heard == null) return@coroutineScope fail(phrases.noPhoto)
+      // Odkaz bez podezřelých znaků: nikdy „je to bezpečné“, jen „nic podezřelého“.
+      if (verdict?.domain != null) {
+        _state.value = FlowState.Spoken("Zpráva bez varování", phrases.textNothingSuspicious)
+        say(phrases.textNothingSuspicious)
+        return@coroutineScope
+      }
       _state.value = FlowState.Spoken("Nic nenalezeno", phrases.nothingFound)
       say(phrases.nothingFound)
     }
@@ -585,6 +602,22 @@ class PaymentFlow(
       actions?.callTrustedContact()
     } else {
       say(phrases.noPaymentMade)
+    }
+  }
+
+  /** Podezřelá zpráva (LinkGuard): varování pomalu, nabídka zavolat blízké osobě. Nikdy nevede k platbě. */
+  private suspend fun warnScamText(verdict: TextVerdict) {
+    val text = phrases.scamText(verdict)
+    _state.value = FlowState.ScamText(verdict, text)
+    voice.tone(Tone.WARNING)
+    say(text, slow = true, warning = true)
+    val contact = phrases.trustedContactDative ?: return
+    val heard = listenOrButton()
+    heard.text?.let { addCaption(CaptionLine(Speaker.USER, it)) }
+    if (heard.intent == VoiceIntent.YES) {
+      _state.value = FlowState.CallingContact(contact)
+      say(phrases.calling(contact))
+      actions?.callTrustedContact()
     }
   }
 

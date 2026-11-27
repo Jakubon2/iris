@@ -589,13 +589,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         attemptKind
             ?: when (st) {
               is FlowState.Done, is FlowState.AwaitingBiometric, is FlowState.Paying -> cz.druheoci.stats.AttemptKind.PAYMENT
-              is FlowState.Warned, is FlowState.Reported, is FlowState.CallingContact -> cz.druheoci.stats.AttemptKind.WARNING
+              is FlowState.Warned, is FlowState.ScamText, is FlowState.Reported, is FlowState.CallingContact -> cz.druheoci.stats.AttemptKind.WARNING
               is FlowState.BankAnswer -> cz.druheoci.stats.AttemptKind.BANK
               else -> cz.druheoci.stats.AttemptKind.OTHER
             }
     val outcome =
         when (st) {
-          is FlowState.Done, is FlowState.Warned, is FlowState.Reported, is FlowState.CallingContact, is FlowState.BankAnswer ->
+          is FlowState.Done, is FlowState.Warned, is FlowState.ScamText, is FlowState.Reported, is FlowState.CallingContact,
+          is FlowState.BankAnswer ->
               cz.druheoci.stats.AttemptOutcome.SUCCESS
           is FlowState.Spoken -> if (st.title == "Nic nenalezeno") cz.druheoci.stats.AttemptOutcome.FAIL else cz.druheoci.stats.AttemptOutcome.SUCCESS
           // Zrušeno: když kvůli nepochopení, je to neúspěch; „ne“ od uživatele je v pořádku.
@@ -748,6 +749,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         family.notifyContact(p, text)
         lastRisk = null
       }
+      is FlowState.ScamText -> family.vibrate(p, FamilyAlerts.Haptic.WARNING)
       is FlowState.Reported -> {
         event(EventType.REPORTED, st.request)
         family.notifyContact(p, "${p.userName} nahlásila bance podezřelý účet končící ${Iban.last4(st.request.iban)}.")
