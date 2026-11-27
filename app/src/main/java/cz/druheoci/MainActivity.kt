@@ -83,6 +83,8 @@ class MainActivity : FragmentActivity() {
             if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
             // Poppy: varování před podvodnou SMS (sms/SmsScamReceiver).
             add(Manifest.permission.RECEIVE_SMS)
+            // „Zavolat Lence“ po varování – skutečný hovor (bank/AppActions).
+            add(Manifest.permission.CALL_PHONE)
           }
           .toTypedArray()
 
