@@ -65,6 +65,12 @@ enum class GlassesIssue {
   NO_PERMISSION,
   /** DAT aplikace v brýlích je zastaralá – opraví [DatGlasses.openFix] (Meta AI → App Connections). */
   APP_UPDATE_REQUIRED,
+  /**
+   * Session opakovaně padá hned při startu (SDK hlásí UNEXPECTED_ERROR, v logu SERVICE_NOT_FOUND):
+   * aplikace v brýlích neodpovídá. Pomůže restart brýlí, nebo [DatGlasses.openFix] (Meta AI → App Connections).
+   * Spojení se dál samo zkouší obnovit.
+   */
+  GLASSES_APP_UNREACHABLE,
   FIRMWARE_UPDATE_REQUIRED,
   NOT_CONNECTED,
   THERMAL,
@@ -144,6 +150,8 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
   private var stopJob: Job? = null
   private var retryJob: Job? = null
   private var retryAttempt = 0
+  /** Neúspěšné starty session po sobě (UNEXPECTED_ERROR / DWA_UNAVAILABLE); nuluje se při STARTED. */
+  private var startFailures = 0
   private var lastTapMs = 0L
   private var observeJobs: List<Job> = emptyList()
   private val deviceJobs = mutableMapOf<DeviceIdentifier, Job>()
@@ -313,7 +321,8 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
 
   private fun openFixUnsafe(activity: Activity, issue: GlassesIssue) {
     when (issue) {
-      GlassesIssue.APP_UPDATE_REQUIRED ->
+      GlassesIssue.APP_UPDATE_REQUIRED,
+      GlassesIssue.GLASSES_APP_UNREACHABLE ->
           Wearables.openDATGlassesAppUpdate(activity).onFailure { e, _ -> Log.w(TAG, "openDATGlassesAppUpdate: $e") }
       GlassesIssue.FIRMWARE_UPDATE_REQUIRED ->
           Wearables.openFirmwareUpdate(activity).onFailure { e, _ -> Log.w(TAG, "openFirmwareUpdate: $e") }
@@ -366,6 +375,7 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
                             DeviceSessionState.STARTED -> {
                               _state.value = GlassesState.READY
                               retryAttempt = 0
+                              startFailures = 0
                               setIssue(null)
                               _lastError.value = null
                               if (USE_INPUTS && inputs == null) addInputs(s)
@@ -402,8 +412,11 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
 
   private fun onSessionError(e: DeviceSessionError) {
     Log.w(TAG, "session chyba: $e (${e.description})")
+    if (e == DeviceSessionError.UNEXPECTED_ERROR || e == DeviceSessionError.DWA_UNAVAILABLE) startFailures++
+    val unreachable = startFailures >= UNREACHABLE_AFTER
     val issue =
-        when (e) {
+        if (unreachable) GlassesIssue.GLASSES_APP_UNREACHABLE
+        else when (e) {
           DeviceSessionError.DAT_APP_ON_THE_GLASSES_UPDATE_REQUIRED -> GlassesIssue.APP_UPDATE_REQUIRED
           DeviceSessionError.NOT_REGISTERED -> GlassesIssue.NOT_REGISTERED
           DeviceSessionError.THERMAL_CRITICAL,
@@ -418,7 +431,7 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
           // Nepodstatné nebo jen varování (DWA_OUT_OF_STU_RANGE je neblokující).
           else -> null
         }
-    if (issue != null) setIssue(issue)
+    if (issue != null && (issue != GlassesIssue.GLASSES_APP_UNREACHABLE || _issue.value != issue)) setIssue(issue)
     if (e == DeviceSessionError.INSUFFICIENT_SDK_VERSION) {
       showError("Tato verze aplikace Iris je pro brýle příliš stará. Je potřeba nová verze aplikace.")
     } else if (issue == null && e != DeviceSessionError.DWA_OUT_OF_STU_RANGE) {
@@ -848,6 +861,8 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
             GlassesIssue.NOT_REGISTERED,
             GlassesIssue.NO_PERMISSION,
         )
+    /** Po kolika neúspěšných startech session po sobě nabídnout [GlassesIssue.GLASSES_APP_UNREACHABLE]. */
+    const val UNREACHABLE_AFTER = 3
     private val HOT = setOf(ThermalLevel.CRITICAL, ThermalLevel.EMERGENCY, ThermalLevel.SHUTDOWN)
 
     /** Srozumitelná česká hláška k problému (pro UI i titulky). */
@@ -857,6 +872,8 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
           GlassesIssue.NO_PERMISSION -> "Aplikace nemá povolený přístup ke kameře brýlí. Klepněte na Povolit kameru."
           GlassesIssue.APP_UPDATE_REQUIRED ->
               "Brýle potřebují aktualizovat aplikaci pro připojení. Klepněte na Aktualizovat – otevře se Meta AI."
+          GlassesIssue.GLASSES_APP_UNREACHABLE ->
+              "Brýle neodpovídají. Vypněte je a zapněte. Když to nepomůže, klepněte na Aktualizovat – otevře se Meta AI."
           GlassesIssue.FIRMWARE_UPDATE_REQUIRED -> "Brýle potřebují aktualizovat software. Klepněte na Aktualizovat."
           GlassesIssue.NOT_CONNECTED ->
               "Brýle nejsou spojené s telefonem. Zapněte je, nasaďte a zkontrolujte Bluetooth. Zkouším se připojit."

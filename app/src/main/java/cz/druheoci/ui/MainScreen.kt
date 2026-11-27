@@ -409,6 +409,7 @@ internal fun GlassesIssueBanner(current: GlassesIssue, onFix: () -> Unit) {
         GlassesIssue.NOT_REGISTERED -> B("Brýle nepropojené", "Propojte je s aplikací v Meta AI.", "Propojit v Meta AI")
         GlassesIssue.NO_PERMISSION -> B("Chybí přístup ke kameře brýlí", "Povolte ho v Meta AI.", "Povolit kameru")
         GlassesIssue.APP_UPDATE_REQUIRED -> B("Brýle potřebují aktualizaci", "Aktualizace aplikace v brýlích se otevře v Meta AI.", "Aktualizovat")
+        GlassesIssue.GLASSES_APP_UNREACHABLE -> B("Brýle neodpovídají", "Vypněte je a zapněte. Když to nepomůže, aktualizujte je v Meta AI. Zkouším se připojit.", "Aktualizovat")
         GlassesIssue.FIRMWARE_UPDATE_REQUIRED -> B("Brýle potřebují aktualizaci", "Software brýlí je potřeba aktualizovat.", "Aktualizovat")
         GlassesIssue.THERMAL -> B("Brýle jsou přehřáté", "Nechte je chvíli vychladnout.", null)
         GlassesIssue.BATTERY_LOW -> B("Brýle mají slabou baterii", "Dejte je nabít do pouzdra.", null)
@@ -763,7 +764,7 @@ fun IssueBanner(vm: MainViewModel, callbacks: AppCallbacks) {
   if (settings.camera != CameraMode.GLASSES && settings.camera != CameraMode.MOCK_GLASSES) return
   val action =
       when (current) {
-        GlassesIssue.APP_UPDATE_REQUIRED, GlassesIssue.FIRMWARE_UPDATE_REQUIRED -> "Aktualizovat"
+        GlassesIssue.APP_UPDATE_REQUIRED, GlassesIssue.GLASSES_APP_UNREACHABLE, GlassesIssue.FIRMWARE_UPDATE_REQUIRED -> "Aktualizovat"
         GlassesIssue.NOT_REGISTERED -> "Propojit v Meta AI"
         GlassesIssue.NO_PERMISSION -> "Povolit kameru"
         GlassesIssue.NOT_CONNECTED -> "Zkusit znovu"
