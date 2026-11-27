@@ -134,7 +134,7 @@ class VerifiedAndAtmTest {
     val (voice, f) = flow(VoiceIntent.ATM, { null }, FakeAtmFinder())
     f.askBank()
     assertIs<FlowState.Failed>(f.state.value)
-    assertEquals("Nevím, kde jste. Povolte prosím polohu.", voice.spoken.last())
+    assertEquals("Nevím, kde jste. Zapněte prosím v telefonu polohu a povolte ji pro Iris.", voice.spoken.last())
   }
 
   @Test

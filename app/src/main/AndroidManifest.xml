@@ -26,7 +26,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- Potvrzení platby otiskem, když je telefon zamčený -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-    <!-- „Kde je bankomat?“ (Places API ČS); v demu se používá pevná demo poloha -->
+    <!-- „Kde je bankomat?“ (Places API ČS) – vždy skutečná poloha telefonu -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 

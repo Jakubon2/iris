@@ -80,7 +80,7 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
   /** „Zavolej bance“ po varování: Iris bance nevolá (číslo z hovoru nebo zprávy může být podvodné). */
   val callBankYourself = "Zavolejte bance sami, na číslo ze zadní strany karty."
 
-  val noLocation = "Nevím, kde jste. Povolte prosím polohu."
+  val noLocation = "Nevím, kde jste. Zapněte prosím v telefonu polohu a povolte ji pro Iris."
   val noAtm = "V okolí jsem žádný bankomat nenašla."
 
   /** „Nejbližší bankomat pro nevidomé je asi dvě stě metrů, Brandejsovo náměstí 496/8, Praha 6. Otevřeno nonstop.“ */

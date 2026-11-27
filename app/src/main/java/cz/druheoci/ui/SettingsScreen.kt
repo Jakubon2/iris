@@ -572,8 +572,6 @@ private fun DeveloperSection(vm: MainViewModel) {
     SwitchRow("Otisk prstu", s.biometric) { v -> vm.update { it.copy(biometric = v) } }
     RowDivider()
     SwitchRow("Demo režim (titulky pro projektor)", s.demoMode) { v -> vm.update { it.copy(demoMode = v) } }
-    RowDivider()
-    SwitchRow("Demo poloha: Brandejsovo nám., Praha 6", s.demoLocation) { v -> vm.update { it.copy(demoLocation = v) } }
     if (vm.csas != null) {
       RowDivider()
       SwitchRow("Platit přes API Spořitelny (sandbox)", s.payViaCsas) { v -> vm.update { it.copy(payViaCsas = v) } }

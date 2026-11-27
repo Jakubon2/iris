@@ -97,8 +97,6 @@ data class Settings(
     val demoMode: Boolean = false,
     /** Telefon blízké osoby. Prázdné = v demu se nevolá, jen se ukáže „Volám Lence…“. */
     val contactPhone: String = "",
-    /** „Kde je bankomat?“ z pevné demo polohy (Brandejsovo nám., Praha 6), ne z GPS. */
-    val demoLocation: Boolean = true,
     /** Platba přes ČS Payments API (sandbox) – jen když je účet Spořitelny připojený; jinak falešná banka. */
     val payViaCsas: Boolean = true,
     /** Malé platby známým příjemcům jen hlasem do tohoto limitu (Kč). 0 = vždy otisk. */
@@ -108,9 +106,6 @@ data class Settings(
     /** Hlas ElevenLabs online pro věty bez nahrávky. Jen s demo účtem (CloudVoicePolicy), jinak místní hlas. */
     val cloudVoice: Boolean = true,
 )
-
-/** Demo poloha: asi 250 m od bankomatu ČS pro nevidomé na Brandejsově náměstí (Praha 6 – Suchdol). */
-val DEMO_LOCATION = 50.1358 to 14.3765
 
 /**
  * Ruční wiring (AppContainer) + držení toku platby. Při změně nastavení se tok sestaví znovu,
@@ -479,7 +474,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         actions = actions,
         accountData = accountData,
         history = history,
-        location = { if (_settings.value.demoLocation) DEMO_LOCATION else deviceLocation.current() },
+        // Vždy skutečná poloha telefonu (i v demu). Bez oprávnění / s vypnutou polohou / po timeoutu
+        // vrátí null a Iris řekne Phrases.noLocation.
+        location = {
+          kotlinx.coroutines.withTimeoutOrNull(8_000) { runCatching { deviceLocation.current() }.getOrNull() }
+              .also { if (it == null) Log.i(TAG, "poloha nedostupná (oprávnění=${deviceLocation.hasPermission()})") }
+        },
         atmFinder = atmFinder,
         textReader = reader as? cz.druheoci.core.TextReader,
         confirmPolicy = cz.druheoci.core.ConfirmPolicy(s.voiceOnlyLimitKc.coerceAtLeast(0) * 100L),
