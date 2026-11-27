@@ -19,7 +19,8 @@ class RoutedQuestionTest {
   fun `mesic v budoucnu znamena loni a popisek je v lokalu`() {
     val q = RoutedQuestion("INCOME", period = "MONTH", month = 12).toQuestion(today) as BankQuestion.Income
     assertEquals(LocalDate.of(2025, 12, 1), q.period!!.from)
-    assertEquals("V prosinci", q.period!!.label)
+    // loňský měsíc s rokem (audit #40)
+    assertEquals("V prosinci 2025", q.period!!.label)
   }
 
   @Test

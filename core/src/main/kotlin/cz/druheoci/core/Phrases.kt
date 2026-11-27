@@ -214,20 +214,25 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
    * (TTS ji zkomolí) a nikdy neříká, kdo zprávu poslal.
    */
   fun scamText(v: TextVerdict): String {
+    // Důvod i rada podle toho, jestli zpráva vůbec má odkaz (audit #22): bez odkazu nemluvit o odkazu.
+    val link = v.domain != null
     val why =
         when {
           ScamReason.SAFE_ACCOUNT in v.reasons -> "Banka po vás nikdy nechce převádět peníze na bezpečný účet."
           ScamReason.LOOKALIKE_DOMAIN in v.reasons -> "Odkaz se tváří jako banka nebo úřad, ale vede na cizí stránku."
-          ScamReason.ASKS_LOGIN in v.reasons -> "Banka po vás nikdy nechce heslo, PIN ani údaje z karty přes odkaz ve zprávě."
+          ScamReason.ASKS_LOGIN in v.reasons && link -> "Nikdo by po vás neměl chtít heslo, PIN ani údaje z karty přes odkaz ve zprávě."
+          ScamReason.ASKS_LOGIN in v.reasons -> "Nikdo by po vás neměl chtít heslo, PIN ani údaje z karty přes zprávu."
           ScamReason.SHORT_LINK in v.reasons -> "Odkaz je zkrácený, nejde poznat, kam vede."
-          ScamReason.URGENCY in v.reasons -> "Tlačí na vás spěchem a posílá odkaz na neznámou stránku."
-          else -> "Je napsaná jako podvodné zprávy."
+          ScamReason.URGENCY in v.reasons && link -> "Tlačí na vás spěchem a posílá odkaz na neznámou stránku."
+          ScamReason.URGENCY in v.reasons -> "Tlačí na vás spěchem."
+          else -> "Je napsaná stejně jako podvodné zprávy."
         }
+    val advice = if (link) "Na odkaz neklikejte a nic nevyplňujte." else "Nikomu nic neposílejte a na číslo ze zprávy nevolejte. Ověřte si to sami."
     val sure = if (user.feminine) "jistá" else "jistý"
     val way =
         user.trustedContactDative?.let { " Chcete zavolat $it?" }
             ?: " Když si nejste $sure, zavolejte do banky na číslo z karty."
-    return "Pozor, tahle zpráva vypadá jako podvod. $why Na odkaz neklikejte a nic nevyplňujte.$way"
+    return "Pozor, tahle zpráva vypadá jako podvod. $why $advice$way"
   }
 
   /** Úvod k varování u příchozí SMS (bez ťuknutí – uživatel neví, o čem je řeč). */
@@ -259,4 +264,18 @@ class Phrases(private val user: UserProfile, private val today: () -> LocalDate 
 
   private fun signing(req: PaymentRequest) =
       "Podepisujete ${amount(req)}" + (req.recipientName?.let { " pro ${it.trimEnd('.', ' ')}." } ?: ".")
+
+  // --- skupina 4 (audit: špatně pochopené otázky) ---
+  /** „Za vodu“ – druh, který neumím (audit #16). */
+  val knownKinds = "Rozliším jídlo, dopravu, energie, telefon, zdraví, bydlení a zábavu."
+
+  /** Bankomat (audit #27): poplatek, nabídka částek, obrazovka s nabídkou. */
+  fun atmFee(amountMinor: Long, asksContinue: Boolean) =
+      "Bankomat chce poplatek ${Czech.amount(amountMinor)}." + if (asksContinue) " Ptá se, jestli pokračovat." else ""
+
+  fun atmAmounts(amountsMinor: List<Long>, other: Boolean) =
+      "Bankomat nabízí: ${amountsMinor.joinToString(", ") { Czech.amount(it) }}" + (if (other) ", nebo jinou částku." else ".")
+
+  fun atmMenu(items: List<String>) = "Na bankomatu je: ${items.joinToString(", ") { it.trimEnd('.', ':') }}."
+  // --- konec skupiny 4 ---
 }
