@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vydání APK: testy + build → releases/druhe-oci-vNN.apk + sha256 → instalace do všech připojených
+# Vydání APK: testy + build → releases/iris-vNN.apk + sha256 → instalace do všech připojených
 # zařízení → řádek do docs/PROGRESS.md.
 #
 # Použití:
@@ -21,13 +21,13 @@ fi
 mkdir -p releases
 
 if [[ -z "${VERSION:-}" ]]; then
-  last=$( { grep -ohE 'druhe-oci-v[0-9]+' docs/PROGRESS.md docs/HANDOFF.md 2>/dev/null || true
+  last=$( { grep -ohE '(druhe-oci|iris)-v[0-9]+' docs/PROGRESS.md docs/HANDOFF.md 2>/dev/null || true
             ls releases 2>/dev/null || true
             grep -ohE 'APK v[0-9]+' docs/PROGRESS.md docs/HANDOFF.md 2>/dev/null || true; } \
           | grep -oE '[0-9]+$' | sort -n | tail -1)
   VERSION=$(( ${last:-0} + 1 ))
 fi
-NAME="druhe-oci-v${VERSION}.apk"
+NAME="iris-v${VERSION}.apk"
 OUT="releases/${NAME}"
 if [[ -e "$OUT" ]]; then
   echo "✗ $OUT už existuje – zvol jiné VERSION." >&2
