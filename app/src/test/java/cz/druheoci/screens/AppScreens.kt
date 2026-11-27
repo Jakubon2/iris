@@ -133,7 +133,7 @@ abstract class AppScreens(private val variant: String) {
         )
         .forEach { runCatching { vm.historyStore.add(it) } }
     show(vm)
-    rule.onNodeWithText("Přehled").performClick()
+    rule.onNodeWithText("Aktivita").performClick()
     rule.waitForIdle()
     shot("08_prehled")
   }

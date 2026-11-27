@@ -26,6 +26,13 @@ import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -45,12 +52,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import cz.druheoci.core.FlowState
@@ -81,9 +90,9 @@ data class AppCallbacks(
 )
 
 enum class Tab(val label: String, val icon: ImageVector) {
-  HOME("Domů", Icons.Filled.Home),
-  HISTORY("Přehled", Icons.AutoMirrored.Filled.List),
-  SETTINGS("Nastavení", Icons.Filled.Settings),
+  HOME("Domů", Icons.Outlined.Home),
+  HISTORY("Aktivita", Icons.Outlined.DateRange),
+  SETTINGS("Nastavení", Icons.Outlined.Settings),
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -113,37 +122,56 @@ fun MainScreen(vm: MainViewModel, callbacks: AppCallbacks) {
       cz.druheoci.ui.concept.ConceptNav.open -> cz.druheoci.ui.concept.BankConceptScreen(vm)
       !profile.onboardingDone -> Onboarding(vm, callbacks, onCsasLogin = { csasLogin = true })
       settings.demoMode -> DemoScreen(vm)
-      else ->
+      else -> {
+        val navState by remember(vm) { vm.flow.flatMapLatest { it.state } }.collectAsState(initial = FlowState.Idle)
+        val calling by vm.calling.collectAsState()
+        val decision = calling || isDecision(navState)
           Scaffold(
               containerColor = MaterialTheme.colorScheme.background,
               bottomBar = {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                if (!decision) NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+                  val sem = LocalSemantic.current
                   Tab.entries.forEach { t ->
                     NavigationBarItem(
                         selected = tab == t,
                         onClick = { tab = t },
                         icon = { Icon(t.icon, contentDescription = null) },
                         label = { Text(t.label, style = MaterialTheme.typography.labelMedium) },
+                        colors =
+                            androidx.compose.material3.NavigationBarItemDefaults.colors(
+                                indicatorColor = sem.accent,
+                                selectedIconColor = sem.onAccent,
+                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                unselectedIconColor = sem.muted,
+                                unselectedTextColor = sem.muted,
+                            ),
                     )
                   }
                 }
               },
           ) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
-              when (tab) {
-                Tab.HOME -> HomeScreen(vm, callbacks, onCsasLogin = { csasLogin = true }, onOpenSettings = { tab = Tab.SETTINGS })
+              when (if (decision) Tab.HOME else tab) {
+                Tab.HOME -> HomeScreen(vm, callbacks, onCsasLogin = { csasLogin = true }, onOpenSettings = { tab = Tab.SETTINGS }, onOpenActivity = { tab = Tab.HISTORY })
                 Tab.HISTORY -> HistoryScreen(vm)
                 Tab.SETTINGS -> SettingsScreen(vm, callbacks, onCsasLogin = { csasLogin = true })
               }
             }
           }
+      }
     }
   }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Composable
-fun HomeScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -> Unit, onOpenSettings: () -> Unit) {
+fun HomeScreen(
+    vm: MainViewModel,
+    callbacks: AppCallbacks,
+    onCsasLogin: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenActivity: () -> Unit = {},
+) {
   val profile by vm.profile.collectAsState()
   val running by vm.running.collectAsState()
   val calling by vm.calling.collectAsState()
@@ -156,87 +184,258 @@ fun HomeScreen(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -> Un
   val voiceError by vm.voiceError.collectAsState()
   val lastAlert by vm.lastAlert.collectAsState()
   val state: FlowState = if (calling) FlowState.CallingContact(profile.contactDative) else flowState
-  val spoken = Bridge.spoken(state)
+  // Riziko z posledního posouzení – Warned ho nenese, obrazovka „Proč“ ho potřebuje.
+  var lastRisk by remember { mutableStateOf<cz.druheoci.core.RiskAssessment?>(null) }
+  (state as? FlowState.Assessed)?.let { lastRisk = it.risk }
+  (state as? FlowState.Asking)?.let { lastRisk = it.risk }
 
-  // Akce, na které uživatel musí odpovědět (Ano/Ne, Zavolat/Nahlásit), jsou ukotvené dole –
-  // vždy vidět bez scrollování, i při velkém písmu.
-  val hasStickyActions = state is FlowState.Asking || state is FlowState.Warned
+  if (isDecision(state)) {
+    DecisionScreen(
+        state = state,
+        lastRisk = lastRisk,
+        captions = captions,
+        contactDative = profile.contactDative,
+        feminine = profile.feminine,
+        listening = listen == ListenState.LISTENING,
+        onAnswer = vm::answer,
+        onCall = vm::callContact,
+        onReport = vm::reportFraud,
+        onSms = vm.smsToContact()?.let { i -> { callbacks.openActivity(i) } }.takeIf { lastAlert != null },
+        onClose = vm::stop,
+    )
+    return
+  }
+
+  val spoken = Bridge.spoken(state)
   val interacting = running || state !is FlowState.Idle
 
   Box(Modifier.fillMaxSize()) {
-  Column(
-      Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
-      verticalArrangement = Arrangement.spacedBy(18.dp),
-  ) {
-    Header(profile.userName, Modifier.demoDoubleTapStart(vm))
-    StatusRow(vm, callbacks, onCsasLogin, onOpenSettings)
-    IssueBanner(vm, callbacks)
-    SampleModeBanner(vm, compact = interacting)
-
-    // Během interakce je výsledek nahoře a tlačítko Zastavit kompaktní pod ním.
-    if (!interacting) MainActionButton(running = false, compact = false) { Bridge.tap(vm) }
-
-    ListenIndicator(
-        listening = listen == ListenState.LISTENING,
-        preparing = listen == ListenState.PREPARING,
-        partial = partial,
-        error = if (listen == ListenState.ERROR) voiceError else null,
-    )
-
-    if (interacting) {
-      if (spoken != null) SpokenCard(spoken.first, spoken.second)
-      else StateCard(cardModel(state, profile.contactDative, profile.feminine))
-      MainActionButton(running = running, compact = true) { if (running) vm.stop() else Bridge.tap(vm) }
-    } else {
-      if (spoken != null) SpokenCard(spoken.first, spoken.second)
-      else StateCard(cardModel(state, profile.contactDative, profile.feminine))
-    }
-
-    SecondaryButton("Zeptat se banky", vm::askBank)
-    Text(
-        "Nebo stačí ťuknout a zeptat se: „Kolik mám na účtu?“, „Kolik jsem tento měsíc utratila za jídlo?“, „Kde je bankomat?“",
-        style = MaterialTheme.typography.bodyMedium,
-        color = LocalSemantic.current.muted,
-    )
-    SecondaryButton("Ranní přehled", onClick = { Bridge.briefing(vm) })
-    GestureHelp()
-    Captions(captions, profile.userName)
-    // Místo pro ukotvené akce dole, aby nezakryly obsah.
-    Spacer(Modifier.height(if (hasStickyActions) 220.dp else 8.dp))
-  }
-  if (hasStickyActions) {
-    androidx.compose.material3.Surface(
-        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 3.dp,
-        shadowElevation = 8.dp,
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-      Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-        when (state) {
-          is FlowState.Asking -> AnswerButtons(vm::answer)
-          is FlowState.Warned ->
-              WarnedButtons(
-                  profile.contactDative,
-                  onCall = vm::callContact,
-                  onReport = vm::reportFraud,
-                  onSms = vm.smsToContact()?.let { i -> { callbacks.openActivity(i) } }.takeIf { lastAlert != null },
-              )
-          else -> Unit
-        }
+      Header(profile.userName, Modifier.demoDoubleTapStart(vm))
+      Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            "Dobrý den, ${profile.userName.ifBlank { "vítejte" }}",
+            style = MaterialTheme.typography.displayMedium,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text("Iris hlídá vaše platby.", style = MaterialTheme.typography.bodyLarge, color = LocalSemantic.current.muted)
+      }
+      StatusRow(vm, callbacks, onCsasLogin, onOpenSettings)
+      IssueBanner(vm, callbacks)
+      SampleModeBanner(vm, compact = interacting)
+
+      IrisCard(
+          vm = vm,
+          state = state,
+          spoken = spoken,
+          running = running,
+          interacting = interacting,
+          listening = listen == ListenState.LISTENING,
+          preparing = listen == ListenState.PREPARING,
+          partial = partial,
+          voiceError = if (listen == ListenState.ERROR) voiceError else null,
+          contactDative = profile.contactDative,
+          feminine = profile.feminine,
+      )
+
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        IrisSecondary("Zeptat se banky", vm::askBank, Modifier.weight(1f), compact = true)
+        IrisSecondary("Ranní přehled", { Bridge.briefing(vm) }, Modifier.weight(1f), compact = true)
+      }
+      RecentActivity(vm, onOpenActivity)
+      GestureHelp()
+      Captions(captions, profile.userName)
+      Spacer(Modifier.height(8.dp))
+    }
+    HiddenDemoCorners(vm)
+  }
+}
+
+/** Popisek brýlí v kartě Iris (vpravo nahoře). */
+@Composable
+private fun glassesLabel(vm: MainViewModel): String {
+  val settings by vm.settings.collectAsState()
+  val glasses by vm.glasses.state.collectAsState()
+  return when (settings.camera) {
+    CameraMode.GLASSES -> if (glasses == GlassesState.READY) "Ray-Ban Meta" else "Brýle nepřipojené"
+    CameraMode.MOCK_GLASSES -> "Simulované brýle"
+    CameraMode.PHONE_CAMERA -> "Kamera telefonu"
+    CameraMode.PHONE_SAMPLE -> "Ukázkový režim"
+  }
+}
+
+/**
+ * Karta Iris (`.ic.glow`): tmavá plocha s kruhy z rohu, stav Iris, co dělá a hlavní akce.
+ * Průběžné stavy toku (spec §7); rozhodnutí a výsledky jsou v [DecisionScreen].
+ */
+@Composable
+private fun IrisCard(
+    vm: MainViewModel,
+    state: FlowState,
+    spoken: Pair<String, String>?,
+    running: Boolean,
+    interacting: Boolean,
+    listening: Boolean,
+    preparing: Boolean,
+    partial: String?,
+    voiceError: String?,
+    contactDative: String,
+    feminine: Boolean,
+) {
+  val s = LocalSemantic.current
+  val m = cardModel(state, contactDative, feminine)
+  val (status, title, body) =
+      when {
+        spoken != null -> Triple("Iris mluví", spoken.first, spoken.second)
+        listening -> Triple("Poslouchám", "Mluvte teď", partial?.takeIf { it.isNotBlank() }?.let { "„$it“" } ?: "Zeptejte se, nebo řekněte ano či ne.")
+        preparing -> Triple("Moment", "Chvilku, zapínám mikrofon…", "Počkejte na tón.")
+        voiceError != null -> Triple("Neslyšela jsem", "Zkuste to prosím znovu", voiceError)
+        state is FlowState.Idle && !running ->
+            Triple("Připravená", "Ťukněte na brýle a podívejte se na platbu.", "Podívejte se na QR kód, fakturu nebo dopis, nebo se rovnou na něco zeptejte.")
+        state is FlowState.BankAnswer -> Triple("Odpověď banky", state.text, "Zdroj: ${state.sourceLabel}")
+        state is FlowState.Failed -> Triple("Něco se nepovedlo", state.message, null)
+        state is FlowState.Cancelled -> Triple("Zrušeno", "Nic se nezaplatilo.", null)
+        state is FlowState.AwaitingBankSignature -> Triple("Čekám na banku", "Potvrďte platbu v Georgi", m.request?.let { "${irisAmount(it.amountMinor)} · ${it.recipientName ?: "účet … " + cz.druheoci.core.Iban.last4(it.iban)}" })
+        else -> Triple("Pracuji", m.title, m.body)
+      }
+  val glow =
+      when {
+        state is FlowState.Failed || voiceError != null -> cz.druheoci.ui.theme.Iris.AmberOnDark
+        else -> s.accent
+      }
+  Column(
+      Modifier.fillMaxWidth()
+          .background(s.inverse, MaterialTheme.shapes.medium)
+          .clip(MaterialTheme.shapes.medium)
+          .irisRings(1.08f, -0.14f, 13.dp, Color.White.copy(alpha = 0.055f), glow, 0.42f)
+          .semantics(mergeDescendants = true) { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
+          .padding(20.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
+  ) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Box(Modifier.size(18.dp).background(glow.copy(alpha = 0.25f), CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(9.dp).background(glow, CircleShape))
+      }
+      Text(status, style = MaterialTheme.typography.titleMedium, color = s.onInverse, modifier = Modifier.padding(start = 8.dp).weight(1f))
+      Text(glassesLabel(vm), style = MaterialTheme.typography.bodyMedium, color = s.mutedOnInverse)
+    }
+    Text(title, style = MaterialTheme.typography.headlineMedium, color = s.onInverse)
+    body?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = s.mutedOnInverse) }
+    Spacer(Modifier.height(6.dp))
+    if (running || interacting && state !is FlowState.Idle && spoken == null && state !is FlowState.BankAnswer && state !is FlowState.Failed && state !is FlowState.Cancelled) {
+      OutlinedButtonOnDark(if (running) "Zastavit" else "Zavřít") { vm.stop() }
+    } else {
+      Button(
+          onClick = { Bridge.tap(vm) },
+          modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).semantics {
+            contentDescription = "Podívat se. Podívejte se na QR kód, fakturu nebo dopis, nebo se rovnou na něco zeptejte."
+          },
+          shape = MaterialTheme.shapes.small,
+          colors = ButtonDefaults.buttonColors(containerColor = s.accent, contentColor = s.onAccent),
+      ) {
+        Text("Podívat se", style = MaterialTheme.typography.labelLarge.copy(fontSize = MaterialTheme.typography.titleLarge.fontSize))
       }
     }
   }
-  HiddenDemoCorners(vm)
+}
+
+@Composable
+private fun OutlinedButtonOnDark(text: String, onClick: () -> Unit) {
+  androidx.compose.material3.OutlinedButton(
+      onClick = onClick,
+      modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp),
+      shape = MaterialTheme.shapes.small,
+      border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+      colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+  ) {
+    Text(text, style = MaterialTheme.typography.labelLarge.copy(fontSize = MaterialTheme.typography.titleLarge.fontSize))
+  }
+}
+
+/** Poslední aktivita na Domů (2 řádky) s odkazem „Vše“ na záložku Aktivita. */
+@Composable
+private fun RecentActivity(vm: MainViewModel, onOpenActivity: () -> Unit) {
+  val events by vm.historyStore.events.collectAsState()
+  if (events.isEmpty()) return
+  val s = LocalSemantic.current
+  Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Text("Poslední aktivita", style = MaterialTheme.typography.titleMedium, color = s.muted, modifier = Modifier.weight(1f).semantics { heading() })
+      androidx.compose.material3.TextButton(onClick = onOpenActivity) {
+        Text("Vše", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
+      }
+    }
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium)) {
+      events.take(2).forEachIndexed { i, e ->
+        if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(s.line))
+        RecentRow(e)
+      }
+    }
+  }
+}
+
+@Composable
+private fun RecentRow(e: cz.druheoci.history.HistoryEvent) {
+  val s = LocalSemantic.current
+  val (word, color) =
+      when (e.type) {
+        cz.druheoci.history.EventType.PAID -> "Zaplaceno" to s.muted
+        cz.druheoci.history.EventType.STOPPED -> "Zastaveno" to s.danger
+        cz.druheoci.history.EventType.REPORTED -> "Nahlášeno" to s.danger
+        cz.druheoci.history.EventType.DUPLICATE -> "Dvojí platba" to s.warn
+        cz.druheoci.history.EventType.UNUSUAL -> "Upozornění" to s.warn
+        cz.druheoci.history.EventType.CANCELLED -> "Zrušeno" to s.muted
+        cz.druheoci.history.EventType.BANK_QUESTION -> "Dotaz" to s.muted
+      }
+  val icon =
+      when (e.type) {
+        cz.druheoci.history.EventType.PAID -> Icons.Outlined.Check
+        cz.druheoci.history.EventType.BANK_QUESTION -> Icons.Outlined.Info
+        cz.druheoci.history.EventType.CANCELLED -> Icons.Outlined.Close
+        else -> Icons.Outlined.Warning
+      }
+  val title = e.label ?: word
+  val sub = listOfNotNull("${e.at.dayOfMonth}. ${e.at.monthValue}.", e.detail ?: e.accountLast4?.let { "účet … $it" }).joinToString(" · ")
+  Row(
+      Modifier.fillMaxWidth().defaultMinSize(minHeight = 64.dp).padding(16.dp).semantics(mergeDescendants = true) {},
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(14.dp),
+  ) {
+    Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.small), contentAlignment = Alignment.Center) {
+      Icon(icon, contentDescription = null, tint = if (color == s.muted) MaterialTheme.colorScheme.onSurface else color, modifier = Modifier.size(20.dp))
+    }
+    Column(Modifier.weight(1f)) {
+      Text(title, style = MaterialTheme.typography.titleSmall.copy(fontSize = MaterialTheme.typography.bodyLarge.fontSize), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+      Text(sub, style = MaterialTheme.typography.bodySmall, color = s.muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
+    Column(horizontalAlignment = Alignment.End) {
+      e.amountMinor?.let {
+        val sign = if (e.type == cz.druheoci.history.EventType.PAID) "−" else ""
+        Text(sign + irisAmount(it), style = MaterialTheme.typography.titleSmall.copy(fontSize = MaterialTheme.typography.bodyLarge.fontSize))
+      }
+      Text(word, style = MaterialTheme.typography.bodySmall, color = color)
+    }
   }
 }
 
 @Composable
 private fun Header(userName: String, titleModifier: Modifier = Modifier) {
-  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-    IrisMark(40.dp, inverse = androidx.compose.foundation.isSystemInDarkTheme())
-    Column {
-      Text("Iris", style = MaterialTheme.typography.headlineLarge, modifier = titleModifier.semantics { heading() })
-      Text("Dobrý den, ${userName.ifBlank { "vítejte" }}", style = MaterialTheme.typography.bodyLarge, color = LocalSemantic.current.muted)
+  val dark = androidx.compose.foundation.isSystemInDarkTheme()
+  Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    androidx.compose.foundation.Image(
+        androidx.compose.ui.res.painterResource(if (dark) cz.druheoci.R.drawable.ic_iris_logo_inverse else cz.druheoci.R.drawable.ic_iris_logo),
+        contentDescription = "Iris",
+        modifier = titleModifier.height(32.dp),
+    )
+    Spacer(Modifier.weight(1f))
+    Box(
+        Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+      Text(userName.trim().take(1).uppercase().ifBlank { "?" }, style = MaterialTheme.typography.titleMedium)
     }
   }
 }
@@ -250,40 +449,6 @@ fun IrisMark(size: androidx.compose.ui.unit.Dp = 28.dp, inverse: Boolean = false
       contentDescription = null,
       modifier = Modifier.size(size),
   )
-}
-
-@Composable
-private fun MainActionButton(running: Boolean, compact: Boolean, onClick: () -> Unit) {
-  val s = LocalSemantic.current
-  // Výstražné tlačítko vždy tmavě červené s bílým textem (v tmavém motivu je s.danger světle růžová).
-  val dangerButton = if (s.danger.luminance() > 0.4f) Color(0xFFB3261E) else s.danger
-  Button(
-      onClick = onClick,
-      modifier =
-          Modifier.fillMaxWidth().defaultMinSize(minHeight = if (compact) 64.dp else 132.dp).semantics {
-            contentDescription =
-                if (running) "Zastavit. Ukončí právě probíhající kontrolu."
-                else "Ťukněte na brýle nebo sem. Podívejte se na QR kód, fakturu nebo dopis, nebo se rovnou na něco zeptejte."
-          },
-      shape = MaterialTheme.shapes.extraLarge,
-      colors =
-          if (running) ButtonDefaults.buttonColors(containerColor = dangerButton, contentColor = Color.White)
-          else ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-  ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-      Text(
-          if (running) "Zastavit" else "Ťukněte na brýle nebo sem",
-          style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
-          textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-      )
-      if (!running && !compact)
-          Text(
-              "Podívejte se na QR kód, dopis, nebo se zeptejte",
-              style = MaterialTheme.typography.bodyLarge,
-              textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-          )
-    }
-  }
 }
 
 private enum class Health { OK, BUSY, PROBLEM, OFF }
@@ -321,11 +486,12 @@ private fun StatusRow(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: (
       horizontalArrangement = Arrangement.spacedBy(8.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
-    StatusChip(Icons.Filled.Face, gLabel, gHealth) {
+    // Vše v pořádku = žádné čipy (stav brýlí je v kartě Iris); ukazujeme jen to, co chce pozornost.
+    if (gHealth != Health.OK) StatusChip(Icons.Filled.Face, gLabel, gHealth) {
       issue?.let(callbacks.fixGlasses) ?: if (settings.camera == CameraMode.GLASSES && glasses != GlassesState.READY) callbacks.connectGlasses() else onOpenSettings()
     }
-    StatusChip(null, vLabel, vHealth, onOpenSettings)
-    StatusChip(Icons.Filled.AccountBox, bLabel, bHealth) { if (vm.csas != null && !loggedIn) onCsasLogin() else onOpenSettings() }
+    if (vHealth != Health.OK) StatusChip(null, vLabel, vHealth, onOpenSettings)
+    if (bHealth != Health.OK && bHealth != Health.OFF) StatusChip(Icons.Filled.AccountBox, bLabel, bHealth) { if (vm.csas != null && !loggedIn) onCsasLogin() else onOpenSettings() }
   }
 }
 
