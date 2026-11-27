@@ -4,6 +4,8 @@ Záznam toho, co se dělalo, zatímco byl tým pryč. Nejnovější nahoře.
 
 ## Pá 27. 11. – noc
 
+- **APK v25** (`iris-v25.apk`, sha256 začíná `5df1f4013f01b7b0`, commit `b551877`) – Iris vzhled (celá aplikace), obrazovka rozhodnutí, projektor, Aktivita, demo data Energie Plus, dvojí ťuknutí přes DAT Inputs
+
 - **Přejmenování na Iris** – název aplikace, onboarding, oznámení, hlas a titulky („Iris: …“), README, BRIEF, DEMO, pitch a rekvizity; třídy `IrisApp`, `IrisService`, `IrisTheme`, log tag `Iris` (`logcat -s Iris`, ne `DruheOci`). Balíček a applicationId `cz.druheoci`, schéma `druheoci://` a ID kanálů oznámení beze změny: aplikace se nainstaluje přes starou a brýle se neregistrují znovu. Nové APK se mají jmenovat `iris-vNN.apk`.
 
 ## Čt 26. 11. – noc
