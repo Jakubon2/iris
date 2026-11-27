@@ -41,6 +41,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.IconButton
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -66,7 +70,6 @@ import cz.druheoci.ui.activity.GroupLabel
 import cz.druheoci.ui.activity.IconSquare
 import cz.druheoci.ui.activity.ListCard
 import cz.druheoci.ui.activity.RowDivider
-import cz.druheoci.ui.activity.ScreenTitle
 import cz.druheoci.ui.activity.SubTopBar
 import cz.druheoci.ui.activity.irisRings
 import cz.druheoci.ui.theme.LocalSemantic
@@ -78,16 +81,17 @@ import java.time.YearMonth
  * filtry, události po dnech a detail s odpovědí na otázku Proč. Žádný zůstatek, účet jen „… 4821“.
  */
 @Composable
-fun HistoryScreen(vm: MainViewModel) {
+fun HistoryScreen(vm: MainViewModel, onBack: () -> Unit = {}) {
   val events by vm.historyStore.events.collectAsState()
   val profile by vm.profile.collectAsState()
   val summary = remember(events) { vm.historyStore.summary() }
-  var openKey by rememberSaveable { mutableStateOf<String?>(null) }
   var filter by rememberSaveable { mutableIntStateOf(0) }
 
-  val open = openKey?.let { k -> events.firstOrNull { key(it) == k } }
+  val open = ActivityNav.openKey?.let { k -> events.firstOrNull { activityKey(it) == k } }
   if (open != null) {
-    BackHandler { openKey = null }
+    // Detail otevřený z Domů se vrací na Domů, jinak na seznam Aktivity.
+    val closeDetail = { if (ActivityNav.fromHome) onBack() else ActivityNav.close() }
+    BackHandler(onBack = closeDetail)
     EventDetail(
         e = open,
         all = events,
@@ -95,7 +99,7 @@ fun HistoryScreen(vm: MainViewModel) {
         contactDative = profile.contactDative,
         sourceLabel = remember { runCatching { vm.accountData.sourceLabel }.getOrNull() },
         onCall = vm::callContact,
-        onBack = { openKey = null },
+        onBack = closeDetail,
     )
     return
   }
@@ -110,7 +114,7 @@ fun HistoryScreen(vm: MainViewModel) {
   val groups = remember(shown, today) { shown.groupBy { it.at.toLocalDate() }.toList() }
 
   LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-    item { ScreenTitle("Aktivita") }
+    item { TitleWithBack("Aktivita", onBack) }
     if (events.isEmpty()) {
       item { EmptyState() }
       return@LazyColumn
@@ -140,7 +144,7 @@ fun HistoryScreen(vm: MainViewModel) {
         ListCard {
           list.forEachIndexed { i, e ->
             if (i > 0) RowDivider()
-            EventRow(e) { openKey = key(e) }
+            EventRow(e) { ActivityNav.open(activityKey(e), fromHome = false) }
           }
         }
       }
@@ -151,7 +155,46 @@ fun HistoryScreen(vm: MainViewModel) {
 
 private val STOPPED_TYPES = setOf(EventType.STOPPED, EventType.REPORTED, EventType.DUPLICATE, EventType.SCAM_TEXT)
 
-private fun key(e: HistoryEvent) = "${e.type}|${e.at}"
+/** Klíč události pro otevření detailu (stejný na Domů i v Aktivitě). */
+internal fun activityKey(e: HistoryEvent) = "${e.type}|${e.at}"
+
+/** Otevřený detail Aktivity – sdílený, aby ho šlo otevřít i z „Poslední aktivity“ na Domů. */
+object ActivityNav {
+  var openKey by mutableStateOf<String?>(null)
+    private set
+  /** Detail otevřený z Domů: Zpět vede zpátky na Domů. */
+  var fromHome by mutableStateOf(false)
+    private set
+
+  fun open(key: String, fromHome: Boolean) {
+    this.fromHome = fromHome
+    openKey = key
+  }
+
+  fun close() {
+    openKey = null
+    fromHome = false
+  }
+}
+
+/** Nadpis záložky se šipkou zpět na Domů (dotyková plocha 48 dp). */
+@Composable
+private fun TitleWithBack(text: String, onBack: () -> Unit) {
+  Row(
+      Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp).offset(x = (-12).dp),
+      verticalAlignment = Alignment.CenterVertically,
+  ) {
+    IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+      Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Zpět na Domů", tint = MaterialTheme.colorScheme.onBackground)
+    }
+    Text(
+        text,
+        style = MaterialTheme.typography.headlineLarge,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(start = 4.dp).semantics { heading() },
+    )
+  }
+}
 
 // ---------- souhrn měsíce ----------
 
@@ -162,6 +205,8 @@ private fun MonthSummary(today: LocalDate, stopped: Int, protectedMinor: Long, p
   Column(
       Modifier.fillMaxWidth()
           .background(s.inverse, MaterialTheme.shapes.medium)
+          // Záře a kruhy jen uvnitř karty – bez ořezu přetékaly do bílého pozadí.
+          .clip(MaterialTheme.shapes.medium)
           .irisRings(cx = 1.08f, cy = -0.14f, step = 13.dp, line = s.onInverse.copy(alpha = 0.055f), glow = s.accent)
           .semantics(mergeDescendants = true) {}
           .padding(20.dp),

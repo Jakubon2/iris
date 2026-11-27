@@ -49,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
@@ -347,6 +348,8 @@ fun DecisionScreen(
     Box(
         Modifier.fillMaxWidth()
             .onGloballyPositioned { heroOrigin = it.positionInRoot() }
+            // Záře a kruhy jen v hlavičce (nepřetékají pod list).
+            .clipToBounds()
             .irisRings(
                 0.5f, 0f, 18.dp, Color.White.copy(alpha = 0.065f), hue, 0.42f, 170.dp,
                 anim = rings,

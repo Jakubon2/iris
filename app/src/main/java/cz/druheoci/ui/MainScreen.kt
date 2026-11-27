@@ -2,6 +2,13 @@ package cz.druheoci.ui
 
 import androidx.compose.ui.unit.sp
 import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
@@ -114,7 +121,6 @@ fun MainScreen(vm: MainViewModel, callbacks: AppCallbacks) {
   val settings by vm.settings.collectAsState()
   val signUrl by vm.csasSignUrl.collectAsState()
   var csasLogin by remember { mutableStateOf(false) }
-  var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
 
   IrisTheme(largeText = profile.largeText, highContrast = profile.highContrast) {
     val session = vm.csas
@@ -138,6 +144,20 @@ fun MainScreen(vm: MainViewModel, callbacks: AppCallbacks) {
         val navState by remember(vm) { vm.flow.flatMapLatest { it.state } }.collectAsState(initial = FlowState.Idle)
         val calling by vm.calling.collectAsState()
         val decision = calling || isDecision(navState)
+        // Tři záložky jako stránky: ťuknutí na lištu i přejetí prstem doleva/doprava.
+        val pager = rememberPagerState(initialPage = Tab.HOME.ordinal) { Tab.entries.size }
+        val scope = rememberCoroutineScope()
+        val current = Tab.entries[pager.targetPage]
+        // Otevřený detail Aktivity odjede se stránkou a zavře se, až se ustálí jiná záložka (LaunchedEffect níže).
+        fun goTo(t: Tab) {
+          scope.launch { pager.animateScrollToPage(t.ordinal) }
+        }
+        // Rozhodnutí je vždy na Domů (bez lišty a bez přejíždění) – okamžitě, bez animace.
+        SideEffect { if (decision && pager.currentPage != Tab.HOME.ordinal) pager.requestScrollToPage(Tab.HOME.ordinal) }
+        // Detail z Aktivity zavřít, jakmile uživatel odejde na jinou záložku.
+        LaunchedEffect(pager.settledPage) { if (pager.settledPage != Tab.HISTORY.ordinal) ActivityNav.close() }
+        // Systémové Zpět na Aktivitě (bez otevřeného detailu) vede na Domů.
+        BackHandler(enabled = !decision && pager.settledPage == Tab.HISTORY.ordinal && ActivityNav.openKey == null) { goTo(Tab.HOME) }
           Scaffold(
               containerColor = MaterialTheme.colorScheme.background,
               bottomBar = {
@@ -145,8 +165,8 @@ fun MainScreen(vm: MainViewModel, callbacks: AppCallbacks) {
                   val sem = LocalSemantic.current
                   Tab.entries.forEach { t ->
                     NavigationBarItem(
-                        selected = tab == t,
-                        onClick = { tab = t },
+                        selected = current == t,
+                        onClick = { goTo(t) },
                         icon = { Icon(t.icon, contentDescription = null) },
                         label = { Text(t.label, style = MaterialTheme.typography.labelMedium) },
                         colors =
@@ -162,11 +182,30 @@ fun MainScreen(vm: MainViewModel, callbacks: AppCallbacks) {
                 }
               },
           ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding)) {
-              when (if (decision) Tab.HOME else tab) {
-                Tab.HOME -> HomeScreen(vm, callbacks, onCsasLogin = { csasLogin = true }, onOpenSettings = { tab = Tab.SETTINGS }, onOpenActivity = { tab = Tab.HISTORY })
-                Tab.HISTORY -> HistoryScreen(vm)
-                Tab.SETTINGS -> SettingsScreen(vm, callbacks, onCsasLogin = { csasLogin = true })
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier.fillMaxSize().padding(padding),
+                userScrollEnabled = !decision && ActivityNav.openKey == null,
+                key = { Tab.entries[it].name },
+                verticalAlignment = Alignment.Top,
+            ) { page ->
+              Box(Modifier.fillMaxSize()) {
+                when (Tab.entries[page]) {
+                  Tab.HOME ->
+                      HomeScreen(
+                          vm,
+                          callbacks,
+                          onCsasLogin = { csasLogin = true },
+                          onOpenSettings = { goTo(Tab.SETTINGS) },
+                          onOpenActivity = { goTo(Tab.HISTORY) },
+                          onOpenEvent = { e ->
+                            ActivityNav.open(activityKey(e), fromHome = true)
+                            goTo(Tab.HISTORY)
+                          },
+                      )
+                  Tab.HISTORY -> HistoryScreen(vm, onBack = { goTo(Tab.HOME) })
+                  Tab.SETTINGS -> SettingsScreen(vm, callbacks, onCsasLogin = { csasLogin = true })
+                }
               }
             }
           }
@@ -184,6 +223,7 @@ fun HomeScreen(
     onCsasLogin: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenActivity: () -> Unit = {},
+    onOpenEvent: (cz.druheoci.history.HistoryEvent) -> Unit = {},
 ) {
   val profile by vm.profile.collectAsState()
   val calling by vm.calling.collectAsState()
@@ -225,16 +265,16 @@ fun HomeScreen(
           onCsasLogin = onCsasLogin,
           onOpenSettings = onOpenSettings,
           onOpenActivity = onOpenActivity,
+          onOpenEvent = onOpenEvent,
           listen = listen,
           partial = partial,
           voiceError = voiceError,
-          captions = captions,
       )
     }
   }
 }
 
-/** Domů bez rozhodnutí: pozdrav, stav, karta Iris, akce, poslední aktivita, titulky. */
+/** Domů bez rozhodnutí: pozdrav, stav, karta Iris, akce a poslední aktivita. */
 @Composable
 private fun HomeContent(
     vm: MainViewModel,
@@ -243,10 +283,10 @@ private fun HomeContent(
     onCsasLogin: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenActivity: () -> Unit,
+    onOpenEvent: (cz.druheoci.history.HistoryEvent) -> Unit,
     listen: ListenState,
     partial: String?,
     voiceError: String?,
-    captions: List<cz.druheoci.core.CaptionLine>,
 ) {
   val profile by vm.profile.collectAsState()
   val running by vm.running.collectAsState()
@@ -290,9 +330,7 @@ private fun HomeContent(
         IrisSecondary("Ranní přehled", { Bridge.briefing(vm) }, Modifier.weight(1f), compact = true)
       }
       if (!interacting && !vm.practiceActive.collectAsState().value) TutorialHomeCard { TutorialNav.open = true }
-      RecentActivity(vm, onOpenActivity)
-      GestureHelp()
-      Captions(captions, profile.userName)
+      RecentActivity(vm, onOpenActivity, onOpenEvent)
       Spacer(Modifier.height(8.dp))
     }
     HiddenDemoCorners(vm)
@@ -565,9 +603,9 @@ private fun OutlinedButtonOnDark(text: String, onClick: () -> Unit) {
   }
 }
 
-/** Poslední aktivita na Domů (2 řádky) s odkazem „Vše“ na záložku Aktivita. */
+/** Poslední aktivita na Domů (2 řádky, každý otevře detail) s odkazem „Vše“ na záložku Aktivita. */
 @Composable
-private fun RecentActivity(vm: MainViewModel, onOpenActivity: () -> Unit) {
+private fun RecentActivity(vm: MainViewModel, onOpenActivity: () -> Unit, onOpenEvent: (cz.druheoci.history.HistoryEvent) -> Unit) {
   val events by vm.historyStore.events.collectAsState()
   if (events.isEmpty()) return
   val s = LocalSemantic.current
@@ -581,14 +619,14 @@ private fun RecentActivity(vm: MainViewModel, onOpenActivity: () -> Unit) {
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium)) {
       events.take(2).forEachIndexed { i, e ->
         if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(s.line))
-        RecentRow(e)
+        RecentRow(e) { onOpenEvent(e) }
       }
     }
   }
 }
 
 @Composable
-private fun RecentRow(e: cz.druheoci.history.HistoryEvent) {
+private fun RecentRow(e: cz.druheoci.history.HistoryEvent, onClick: () -> Unit) {
   val s = LocalSemantic.current
   val (word, color) =
       when (e.type) {
@@ -611,7 +649,12 @@ private fun RecentRow(e: cz.druheoci.history.HistoryEvent) {
   val title = e.label ?: word
   val sub = listOfNotNull("${e.at.dayOfMonth}. ${e.at.monthValue}.", e.detail ?: e.accountLast4?.let { "účet … $it" }).joinToString(" · ")
   Row(
-      Modifier.fillMaxWidth().defaultMinSize(minHeight = 64.dp).padding(16.dp).semantics(mergeDescendants = true) {},
+      Modifier.fillMaxWidth()
+          .defaultMinSize(minHeight = 64.dp)
+          .clip(MaterialTheme.shapes.medium)
+          .clickable(role = Role.Button, onClickLabel = "Otevřít detail", onClick = onClick)
+          .semantics(mergeDescendants = true) {}
+          .padding(16.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(14.dp),
   ) {
