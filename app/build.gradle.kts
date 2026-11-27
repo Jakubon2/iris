@@ -93,4 +93,5 @@ dependencies {
   implementation(libs.mwdat.core)
   implementation(libs.mwdat.camera)
   implementation(libs.mwdat.mockdevice)
+  implementation(libs.mwdat.inputs) // Inputs (beta): dvojí ťuknutí na dotykové ploše = InputEvent.Select
 }

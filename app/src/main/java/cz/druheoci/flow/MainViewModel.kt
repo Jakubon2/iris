@@ -162,18 +162,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         onTap = { if (job?.isActive == true) Log.i(TAG, "mediální povel během interakce ignorován") else glasses.externalTap() },
         // Dvojí ťuknutí: brýle nejdřív pošlou pauzu session (= 1× ťuknutí → smart) a až pak NEXT.
         // NEXT krátce po startu interakce = uživatel chtěl dvojí ťuknutí → přepnout na dotaz na banku.
-        onDoubleTap = {
-          val since = System.currentTimeMillis() - interactionStartedAt
-          when {
-            job?.isActive != true -> onDoubleTap()
-            since < DOUBLE_TAP_WINDOW_MS -> {
-              Log.i(TAG, "dvojí ťuknutí ${since} ms po startu → dotaz na banku")
-              stop()
-              askBank()
-            }
-            else -> Log.i(TAG, "NEXT během interakce ignorován")
-          }
-        },
+        onDoubleTap = { glassesDoubleTap("NEXT") },
         onTripleTap = { onTripleTap() },
     )
   }
@@ -434,6 +423,33 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       return
     }
     askBank()
+  }
+
+  private var lastGlassesDoubleTapMs = 0L
+
+  /**
+   * Dvojí ťuknutí z brýlí (AVRCP NEXT nebo DAT Inputs Select – oba můžou přijít pro jedno gesto).
+   * Brýle nejdřív pošlou pauzu session (= 1× ťuknutí → smart), takže dvojí ťuknutí krátce po startu
+   * interakce = uživatel chtěl dotaz na banku.
+   */
+  private fun glassesDoubleTap(source: String) {
+    val now = System.currentTimeMillis()
+    if (now - lastGlassesDoubleTapMs < 1_500) {
+      Log.i(TAG, "dvojí ťuknutí ($source) – duplicita ignorována")
+      return
+    }
+    lastGlassesDoubleTapMs = now
+    val since = now - interactionStartedAt
+    when {
+      job?.isActive != true -> onDoubleTap()
+      since < DOUBLE_TAP_WINDOW_MS -> {
+        Log.i(TAG, "dvojí ťuknutí ($source) ${since} ms po startu → dotaz na banku")
+        stop()
+        askBank()
+      }
+      _flow.value.state.value is FlowState.Asking -> answer(VoiceIntent.REPEAT)
+      else -> Log.i(TAG, "dvojí ťuknutí ($source) během interakce ignorováno")
+    }
   }
 
   /** Trojí ťuknutí: zrušit běžící interakci. */
@@ -794,6 +810,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   init {
     androidVoice.useGlassesMic = _settings.value.glassesMic
     safeScope.launch { merge(button.taps, glasses.taps).collect { onTap() } }
+    safeScope.launch { glasses.doubleTaps.collect { glassesDoubleTap("inputs") } }
     safeScope.launch {
       var logged = 0
       timings.collect { list ->

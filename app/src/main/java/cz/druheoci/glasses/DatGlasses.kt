@@ -24,6 +24,12 @@ import com.meta.wearable.dat.core.types.Permission
 import com.meta.wearable.dat.core.types.PermissionStatus
 import com.meta.wearable.dat.core.types.RegistrationState
 import com.meta.wearable.dat.core.types.ThermalLevel
+import com.meta.wearable.dat.inputs.Inputs
+import com.meta.wearable.dat.inputs.addInputs
+import com.meta.wearable.dat.inputs.removeInputs
+import com.meta.wearable.dat.inputs.types.InputEvent
+import com.meta.wearable.dat.inputs.types.InputSource
+import com.meta.wearable.dat.inputs.types.InputsConfiguration
 import cz.druheoci.core.GlassesState
 import cz.druheoci.core.Photo
 import cz.druheoci.core.PhotoSource
@@ -76,6 +82,10 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
   private val _taps = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
   override val taps: Flow<Unit> = _taps
 
+  /** Dvojí ťuknutí na dotykové ploše (DAT Inputs, beta: `InputEvent.Select`). */
+  private val _doubleTaps = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+  val doubleTaps: Flow<Unit> = _doubleTaps
+
   /** Poslední chyba česky (pro UI). Surový text SDK jde jen do logu. */
   private val _lastError = MutableStateFlow<String?>(null)
   val lastError: StateFlow<String?> = _lastError.asStateFlow()
@@ -86,6 +96,9 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
   private var session: DeviceSession? = null
   private var sessionJobs: List<Job> = emptyList()
   private var camera: Camera? = null
+  private var inputs: Inputs? = null
+  private var inputsJobs: List<Job> = emptyList()
+  private var lastDoubleTapMs = 0L
   private var stopJob: Job? = null
   private var retryJob: Job? = null
   private var retryAttempt = 0
@@ -311,6 +324,7 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
                               retryAttempt = 0
                               setIssue(null)
                               _lastError.value = null
+                              if (USE_INPUTS && inputs == null) addInputs(s)
                             }
                             DeviceSessionState.PAUSED -> {
                               // Pauza ze strany brýlí = ťuknutí na dotykovou plochu (viz KDoc).
@@ -321,6 +335,7 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
                               if (session === s) {
                                 session = null
                                 camera = null
+                                clearInputs()
                                 _state.value = GlassesState.CONNECTING
                                 scheduleReconnect()
                               }
@@ -400,6 +415,8 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
     sessionJobs = emptyList()
     stopJob?.cancel()
     camera = null
+    session?.let { s -> inputs?.let { runCatching { s.removeInputs() } } }
+    clearInputs()
     session?.let { s -> runCatching { if (s.state.value != DeviceSessionState.STOPPED) s.stop() } }
     session = null
   }
@@ -513,6 +530,51 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
     camera = null
   }
 
+  /**
+   * DAT Inputs (beta): dvojí ťuknutí na dotykové ploše chodí jako [InputEvent.Select]. Ostatní
+   * události jen logujeme (zjišťujeme, co brýle posílají). Chyba Inputs nesmí shodit jedno ťuknutí
+   * (pauza session) – při chybě Inputs odebereme.
+   */
+  private fun addInputs(s: DeviceSession) {
+    s.addInputs(InputsConfiguration(sources = setOf(InputSource.CAPTOUCH), consumeBack = false))
+        .fold(
+            onSuccess = { inp ->
+              inputs = inp
+              Log.i(TAG, "inputs: přidáno")
+              inputsJobs =
+                  listOf(
+                      scope.launch { inp.state.collect { Log.i(TAG, "inputs stav: $it") } },
+                      scope.launch {
+                        inp.errors.collect { e ->
+                          if (e != null) Log.w(TAG, "inputs chyba: $e")
+                        }
+                      },
+                      scope.launch {
+                        inp.events.collect { ev ->
+                          Log.i(TAG, "inputs událost: $ev")
+                          if (ev is InputEvent.Select) onDoubleTap()
+                        }
+                      },
+                  )
+            },
+            onFailure = { e, _ -> Log.w(TAG, "inputs nejdou přidat: $e") },
+        )
+  }
+
+  private fun clearInputs() {
+    inputsJobs.forEach { it.cancel() }
+    inputsJobs = emptyList()
+    inputs = null
+  }
+
+  private fun onDoubleTap() {
+    val now = System.currentTimeMillis()
+    if (now - lastDoubleTapMs < 1_000) return
+    lastDoubleTapMs = now
+    Log.i(TAG, "dvojí ťuknutí na brýle (inputs)")
+    _doubleTaps.tryEmit(Unit)
+  }
+
   /** Ťuknutí z jiného zdroje (mediální tlačítko brýlí). Stejný debounce jako pauza session. */
   fun externalTap() = onDeviceTap()
 
@@ -549,6 +611,8 @@ class DatGlasses(private val scope: CoroutineScope) : PhotoSource, Trigger {
     private const val TAG = "DruheOci"
     private const val IDLE_STOP_MS = 180_000L
     private val RETRY_DELAYS_MS = longArrayOf(2_000, 5_000, 10_000, 10_000, 10_000)
+    /** Vypínač DAT Inputs (beta) – kdyby rozbily jedno ťuknutí. */
+    const val USE_INPUTS = true
     private val ALIVE = setOf(DeviceSessionState.IDLE, DeviceSessionState.STARTING, DeviceSessionState.STARTED, DeviceSessionState.PAUSED)
     private val NEEDS_USER =
         setOf(
