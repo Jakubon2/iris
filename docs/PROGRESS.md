@@ -4,6 +4,8 @@ Záznam toho, co se dělalo, zatímco byl tým pryč. Nejnovější nahoře.
 
 ## Pá 27. 11. – noc
 
+- **APK v34** (`iris-v34.apk`, sha256 začíná `c83315b5d5e80ec6`, commit `c5a5af4`) – Přečti mi to, částka na terminálu, Volá mi banka – varování a hovor Lence Nainstalováno: Pixel 10.
+
 - **APK v33** (`iris-v33.apk`, sha256 začíná `cd075d6addecf155`, commit `6b28976`) – hovor Lence hlasem, hlas Jana i po Připravit demo, QR až 3 fotky Nainstalováno: Pixel 10.
 
 - **APK v32** (`iris-v32.apk`, sha256 začíná `9015cb2a06d1cdf6`, commit `3efbd37`) – main 3efbd37: technická revize (LinkGuard, mimo téma offline, jméno u známého účtu varuje), skutečný hovor Lence, pitch v2 Nainstalováno: Pixel 10.
