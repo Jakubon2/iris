@@ -178,6 +178,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
   private fun sayCameraUnavailable(reason: cz.druheoci.camera.PhoneCameraPolicy.Unavailable) {
     if (!_settings.value.voice) return
+    // V režimu brýlí je telefon záloha – když je v kapse, nemluvit o kameře telefonu (mate to).
+    if (_settings.value.camera != CameraMode.PHONE_CAMERA) return
     viewModelScope.launch {
       runCatching {
         // Poslech chytrého ťuknutí běží souběžně s fotkou: počkat, až začne a skončí, pak mluvit.
@@ -187,6 +189,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
       }
     }
   }
+
   val button = ButtonTrigger()
   private val recordedVoice by lazy {
     cz.druheoci.voice.RecordedVoice(app, BuildConfig.ELEVENLABS_API_KEY, BuildConfig.ELEVENLABS_VOICE_ID, BuildConfig.ELEVENLABS_MODEL)
@@ -552,7 +555,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         actions = practiceActions,
         accountData = fakeAccounts,
         history = practiceHistory,
-        location = { DEMO_LOCATION },
+        location = { kotlinx.coroutines.withTimeoutOrNull(8_000) { runCatching { deviceLocation.current() }.getOrNull() } },
         atmFinder = FakeAtmFinder(),
         textReader = reader as? cz.druheoci.core.TextReader,
         confirmPolicy = cz.druheoci.core.ConfirmPolicy(0), // v cvičení vždy otisk

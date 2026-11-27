@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import cz.druheoci.camera.PhoneCameraPhotoSource
 import cz.druheoci.camera.PhoneCameraPolicy
-import cz.druheoci.ui.theme.DruheOciTheme
+import cz.druheoci.ui.theme.IrisTheme
 
 /**
  * Živý náhled kamery telefonu přes celou obrazovku, dokud [PhoneCameraPhotoSource] fotí (režim
@@ -54,7 +54,7 @@ fun PhoneCameraOverlay(
   val active by camera.active.collectAsState()
   if (!active) return
   val status by camera.status.collectAsState()
-  DruheOciTheme(largeText = largeText, dark = true) {
+  IrisTheme(largeText = largeText, dark = true) {
     BackHandler { onCancel() }
     Box(
         Modifier.fillMaxSize()
@@ -115,7 +115,7 @@ fun PhoneCameraOverlay(
 /** Vysvětlení před systémovým dotazem na oprávnění kamery (velké a česky). */
 @Composable
 fun CameraPermissionDialog(largeText: Boolean, onAllow: () -> Unit, onDismiss: () -> Unit) {
-  DruheOciTheme(largeText = largeText) {
+  IrisTheme(largeText = largeText) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(PhoneCameraPolicy.PERMISSION_TITLE, style = MaterialTheme.typography.headlineSmall) },
