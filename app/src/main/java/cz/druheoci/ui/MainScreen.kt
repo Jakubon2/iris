@@ -335,6 +335,8 @@ private fun photosByPhone(vm: MainViewModel): Boolean {
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.GlassesSource(vm: MainViewModel) {
   val s = LocalSemantic.current
+  // Ukázkový režim hlásí červený pruh nad kartou – podruhé ho neopakovat.
+  if (vm.settings.collectAsState().value.camera == CameraMode.PHONE_SAMPLE && !vm.practiceActive.collectAsState().value) return
   val phone = photosByPhone(vm)
   Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
     Icon(
