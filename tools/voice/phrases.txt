@@ -1,3 +1,4 @@
+Banka ani policie po vás nikdy nechce převést peníze, říct PIN ani kód z SMS.
 Banka platbu odmítla.
 Banka po vás nikdy nechce heslo, PIN ani údaje z karty přes odkaz ve zprávě.
 Banka po vás nikdy nechce převádět peníze na bezpečný účet.
@@ -12,13 +13,16 @@ Celkem sedm plateb.
 Chcete zavolat Lence?
 Dobře.
 Doporučuji neplatit.
+Dál je toho víc, ukažte mi to blíž.
 Dívám se.
 Děkuji, účet jsem nahlásila bance.
 Faktura nemá QR kód, údaje jsem přečetla z textu.
+Hlavně nikomu nic neposílejte a nic neříkejte.
 IBAN je číslo účtu v mezinárodním tvaru.
 Iris tento týden zastavila jednu podezřelou platbu.
 Iris tento týden zastavila tři podezřelé platby.
 Je napsaná jako podvodné zprávy.
+Je tam napsáno:
 Jeden americký dolar je teď za dvacet dvě korun padesát haléřů.
 Jedno euro je teď za dvacet čtyři korun třicet haléřů.
 Jestli peníze přišly, se můžete zeptat mě.
@@ -31,6 +35,8 @@ Když ho nezadáte, platbu nemusí spárovat.
 Když si nejste jistá, zavolejte do banky na číslo z karty.
 Když si nejste jistí, ukažte mi zprávu, nebo zavolejte bance sami.
 Když volá někdo z banky nebo z policie a chce peníze nebo údaje, zavěste.
+Když částka souhlasí, přiložte kartu.
+Když částka souhlasí, zadejte PIN.
 Když šlo o podvod, oznamte to i policii.
 Majitele účtu ověřila banka.
 Malá platba známému příjemci, potvrzeno hlasem.
@@ -135,6 +141,7 @@ Vyzkoušíme hlas.
 Zaplatit?
 Zaplaťte prosím v Georgi.
 Zavolejte hned bance, čím dřív, tím líp.
+Zavěste.
 Zeptejte se třeba, kolik máte na účtu.
 Zeptejte se, kolik máte na účtu, kolik jste tento měsíc utratila, nebo kde je bankomat.
 Zkuste to prosím znovu.
