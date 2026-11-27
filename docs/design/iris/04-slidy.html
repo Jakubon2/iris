@@ -1,0 +1,117 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Iris · Slidy pitche</title><link rel="stylesheet" href="iris.css">
+<style>
+  .p04-tpl { display:grid; grid-template-columns:repeat(auto-fill,minmax(460px,1fr)); gap:28px; }
+  .p04-tpl > div { background:#fff; border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+  .p04-tpl img, .p04-all img { display:block; width:100%; height:auto; aspect-ratio:16/9; background:#0F1113; }
+  .p04-tpl .m { padding:18px 20px 22px; font-size:13.5px; line-height:1.55; color:#5C6370; }
+  .p04-tpl .m b { display:flex; align-items:center; gap:10px; color:#0F1113; font-size:16px; font-weight:500; margin-bottom:4px; }
+  .p04-tpl .m b span { font-size:12px; font-weight:500; color:#5C6370; background:#F1F2F4; border-radius:6px; padding:2px 8px; }
+  .p04-all { display:grid; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); gap:22px 20px; }
+  .p04-all figure { margin:0; }
+  .p04-all img { border-radius:8px; box-shadow:0 1px 2px rgba(15,17,19,.10); }
+  .p04-all figcaption { font-size:13px; color:#5C6370; margin-top:8px; line-height:1.45; }
+  .p04-all figcaption b { color:#0F1113; font-weight:500; }
+  .p04-grp { display:flex; align-items:center; gap:10px; font-size:13px; font-weight:500; color:#5C6370; margin:28px 0 12px; }
+  .p04-grp:first-child { margin-top:0; }
+  .p04-grp i { height:1px; flex:1; background:#D5D9DE; }
+  .p04-pill { display:inline-flex; align-items:center; gap:6px; height:22px; padding:0 8px; border-radius:6px; font-size:11.5px; font-weight:500; vertical-align:1px; }
+  .p04-pill.proj { background:#0F1113; color:#C6FF1A; }
+  .p04-pill.todo { background:#FEF0E1; color:#B54708; }
+  .p04-rules { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+  .p04-rules > div { background:#fff; border-radius:12px; padding:18px 20px; font-size:13.5px; line-height:1.55; color:#5C6370; }
+  .p04-rules > div b { display:block; color:#0F1113; font-weight:500; font-size:14.5px; margin-bottom:4px; }
+  .p04-steps { counter-reset:s; list-style:none; margin:6px 0 0; padding:0; }
+  .p04-steps li { counter-increment:s; position:relative; padding:6px 0 6px 34px; }
+  .p04-steps li::before { content:counter(s); position:absolute; left:0; top:6px; width:22px; height:22px; border-radius:50%; background:#0F1113; color:#C6FF1A;
+    font-size:12px; font-weight:500; display:flex; align-items:center; justify-content:center; }
+  .p04-dl { display:flex; gap:10px; flex-wrap:wrap; margin-top:4px; }
+  .p04-dl a { display:inline-flex; align-items:center; height:40px; padding:0 16px; border-radius:8px; background:#0F1113; color:#fff; font-size:14px; font-weight:500; text-decoration:none; }
+  .p04-dl a.p04-sec { background:#fff; color:#0F1113; border:1px solid #D5D9DE; }
+</style>
+</head><body class="doc">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="roh" viewBox="0 0 40 40"><clipPath id="roh-c"><path d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0Z"/></clipPath><g clip-path="url(#roh-c)"><path fill-rule="evenodd" style="fill:var(--roh-body,#0F1113)" d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0ZM27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0ZM21.95 0A18.05 18.05 0 1 0 58.05 0A18.05 18.05 0 1 0 21.95 0ZM20.05 0A19.95 19.95 0 1 0 59.95 0A19.95 19.95 0 1 0 20.05 0ZM15.45 0A24.55 24.55 0 1 0 64.55 0A24.55 24.55 0 1 0 15.45 0ZM13.55 0A26.45 26.45 0 1 0 66.45 0A26.45 26.45 0 1 0 13.55 0ZM8.95 0A31.05 31.05 0 1 0 71.05 0A31.05 31.05 0 1 0 8.95 0ZM7.05 0A32.95 32.95 0 1 0 72.95 0A32.95 32.95 0 1 0 7.05 0Z"/><path style="fill:var(--roh-corner,#C6FF1A)" d="M27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0Z"/></g></symbol></svg>
+<header class="doc-top"><a href="index.html" class="brand"><svg class="sym" style="width:22px;height:22px"><use href="#roh"/></svg><span class="bw">iris</span><span style="font-size:12px;color:#5C6370;margin-left:8px;letter-spacing:0">design</span></a><nav><a href="index.html">Přehled</a><a href="01-znacka.html">Značka</a><a href="02-tok-platby.html">Tok platby</a><a href="03-projektor.html">Projektor</a><a href="04-slidy.html" class="on">Slidy</a><a href="05-aktivita.html">Aktivita</a><a href="06-nastaveni.html">Nastavení</a><a href="07-nove-stavy.html">Nové stavy</a><a href="08-pruvodce.html">Průvodce</a><a href="09-pristupnost.html">Přístupnost</a><a href="10-tiskoviny.html">Tiskoviny</a><a href="11-drobnosti.html">Drobnosti</a></nav></header>
+
+<div class="doc-hero"><h1>Slidy pitche</h1><p>Všech 13 slidů ve vzhledu Iris se stejným obsahem jako <code>pitch/slides.html</code> – text je Krabův, mění se jen rozvržení a název produktu (Druhé oči → Iris). Je to návrh vedle; <code>pitch/slides.html</code> se nahradí až po schválení. Slidy 1–5 jsou hlavní pitch, 6–13 záloha na otázky poroty.</p></div>
+
+<section>
+  <h2>Soubory</h2>
+  <p class="desc">Deck je jeden HTML soubor se <code>section.slide</code> 1920 × 1080, kompatibilní s <code>pitch/render.js</code>. Písmo Geist leží lokálně v <code>slidy/fonts/</code>, takže deck se vyrenderuje i promítne bez internetu. Render hlídá přetečení (teď: bez přetečení, 13 stránek PDF).</p>
+  <div class="p04-dl"><a href="slidy/slides.html">slidy/slides.html</a><a class="p04-sec" href="slidy/slides.pdf">slidy/slides.pdf</a><a class="p04-sec" href="slidy/render.js">slidy/render.js</a><a class="p04-sec" href="slidy/shots/01.png">slidy/shots/</a></div>
+</section>
+
+<section>
+  <h2>Šablony</h2>
+  <p class="desc">Deck se skládá z osmi šablon (scéna a citát jsou zvlášť). Každá má hlavičku (logo vlevo, štítek kapitoly vpravo) a patičku (Iris by Česká spořitelna, číslo slidu). Motiv kruhů je na každém slidu: na titulním z pravého okraje, na obsahových jemně z pravého horního rohu, na tmavých s limetkovou nebo červenou září.</p>
+  <div class="p04-tpl">
+    <div><img src="slidy/shots/01.png" alt="Šablona titulní" loading="lazy"><div class="m"><b>Titulní <span>slide 1</span></b>Světlá plocha, kruhy s limetkovou září z pravého okraje. Logo s věnováním „by Česká spořitelna“ vlevo nahoře, nadpis 92 px dole, příběh paní Marie jako citát s grafitovou linkou. Patička jen s číslem.</div></div>
+    <div><img src="slidy/shots/02.png" alt="Šablona scéna" loading="lazy"><div class="m"><b>Scéna / živé demo <span>slidy 2, 4</span></b>Tmavá plocha jako projektor. Živá tečka s kruhy, nadpis 100 px, kroky jako dlaždice se šipkami, pointa 60 px. Scéna A limetková, scéna B (podvod) červená. Na těchto slidech se projektor přepíná na telefon.</div></div>
+    <div><img src="slidy/shots/06.png" alt="Šablona tvrzení a seznam" loading="lazy"><div class="m"><b>Tvrzení <span>slidy 6, 8, 12</span></b>Štítek (téma otázky) + nadpis 72 px. Varianta se seznamem: nadpis vlevo, vpravo číslovaný seznam s linkami. Varianta s jednou větou (slide 12): velké tvrzení 56 px pod nadpisem.</div></div>
+    <div><img src="slidy/shots/03.png" alt="Šablona obrázek a text" loading="lazy"><div class="m"><b>Obrázek + text <span>slidy 3, 11</span></b>Schéma toku (šest karet, klíčový krok Strážce tmavý s kruhy, pod ním stavy Strážce jako štítky) nebo seznam vlevo a telefon s aplikací Iris vpravo. Telefon je zjednodušený mockup bez ikonového fontu, funguje offline.</div></div>
+    <div><img src="slidy/shots/07.png" alt="Šablona tři sloupce" loading="lazy"><div class="m"><b>Tři sloupce / kroky <span>slidy 7, 13</span></b>Tři bílé karty se znakem v kruzích (motiv) nebo časová osa o čtyřech krocích, první krok limetkový s kruhy – „teď“.</div></div>
+    <div><img src="slidy/shots/09.png" alt="Šablona citát" loading="lazy"><div class="m"><b>Citát <span>slide 9</span></b>Věty Strážce jako tmavé titulky s limetkovou vlnou (stejný prvek jako „Iris říká“ v aplikaci), vpravo fakta s kroužky.</div></div>
+    <div><img src="slidy/shots/10.png" alt="Šablona čísla" loading="lazy"><div class="m"><b>Čísla <span>slide 10</span></b>Tmavá dlaždice s velkým číslem 120 px v limetce a popisem pod ním. Teď v ní je místo k doplnění – až Krab dodá ověřené číslo, nahradí se jen obsah <code>.v</code>.</div></div>
+    <div><img src="slidy/shots/05.png" alt="Šablona závěr" loading="lazy"><div class="m"><b>Závěr <span>slide 5</span></b>Tmavá plocha, čísla pilotu v nadpisu limetkově, dva sloupce (Měříme / Potřebujeme od ČS) jako karty s kroužky, závěrečná věta 52 px, druhý řádek limetkově.</div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Všech 13 slidů</h2>
+  <p class="desc">Kontrolní PNG z <code>slidy/render.js</code>. Jantarová místa <span class="p04-pill todo">[DOPLNIT …]</span> jsou převzatá z původního decku – před pitchem je musí Krab vyplnit (slidy 1, 3, 10, 11).</p>
+  <div class="p04-grp">Hlavní pitch · 3 minuty<i></i></div>
+  <div class="p04-all">
+    <figure><img src="slidy/shots/01.png" alt="Slide 1" loading="lazy"><figcaption><b>01 · Titulní</b> – „Banka vidí, co vidíte vy.“ <span class="p04-pill todo">číslo + zdroj</span></figcaption></figure>
+    <figure><img src="slidy/shots/02.png" alt="Slide 2" loading="lazy"><figcaption><b>02 · Scéna A</b> – Marie platí složenku <span class="p04-pill proj">→ telefon</span></figcaption></figure>
+    <figure><img src="slidy/shots/03.png" alt="Slide 3" loading="lazy"><figcaption><b>03 · Jak to funguje</b> – šest kroků, stavy Strážce <span class="p04-pill todo">latence</span></figcaption></figure>
+    <figure><img src="slidy/shots/04.png" alt="Slide 4" loading="lazy"><figcaption><b>04 · Scéna B</b> – vy a parkovací automat <span class="p04-pill proj">→ telefon</span></figcaption></figure>
+    <figure><img src="slidy/shots/05.png" alt="Slide 5" loading="lazy"><figcaption><b>05 · Pilot</b> – co měříme, co potřebujeme od ČS, závěrečná věta</figcaption></figure>
+  </div>
+  <div class="p04-grp">Záloha · Q&amp;A<i></i></div>
+  <div class="p04-all">
+    <figure><img src="slidy/shots/06.png" alt="Slide 6" loading="lazy"><figcaption><b>06 · Soukromí a data</b> – Nic neopouští telefon</figcaption></figure>
+    <figure><img src="slidy/shots/07.png" alt="Slide 7" loading="lazy"><figcaption><b>07 · „Kdo má brýle?“</b> – brýle jsou jeden kanál</figcaption></figure>
+    <figure><img src="slidy/shots/08.png" alt="Slide 8" loading="lazy"><figcaption><b>08 · Bezpečnost a PSD2</b> – hlas je záměr, otisk je podpis</figcaption></figure>
+    <figure><img src="slidy/shots/09.png" alt="Slide 9" loading="lazy"><figcaption><b>09 · Falešné poplachy</b> – Strážce říká fakta</figcaption></figure>
+    <figure><img src="slidy/shots/10.png" alt="Slide 10" loading="lazy"><figcaption><b>10 · Hodnota pro banku</b> <span class="p04-pill todo">číslo + zdroj</span></figcaption></figure>
+    <figure><img src="slidy/shots/11.png" alt="Slide 11" loading="lazy"><figcaption><b>11 · Technika</b> – skutečný hardware, telefon s Iris <span class="p04-pill todo">úspěšnost a latence</span></figcaption></figure>
+    <figure><img src="slidy/shots/12.png" alt="Slide 12" loading="lazy"><figcaption><b>12 · Integrace</b> – „V produkci to není nová aplikace“ (viz otevřené otázky)</figcaption></figure>
+    <figure><img src="slidy/shots/13.png" alt="Slide 13" loading="lazy"><figcaption><b>13 · Roadmapa</b> – co dál, čtyři kroky</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>Pravidla slidů</h2>
+  <p class="desc">Co držet, když Krab nebo kdokoli z týmu přidá slide nebo upraví text.</p>
+  <div class="p04-rules">
+    <div><b>Plátno a okraje</b>1920 × 1080, okraje 128 px po stranách. Hlavička nahoře 60 px (logo 38 px, štítek 52 px), patička 50 px od spodu. Obsah se svisle centruje mezi nimi.</div>
+    <div><b>Písmo</b>Geist 500 nadpisy (h1 100 px, h2 72 nebo 64 px, záporné prostrkání), 400 text 32 px, popisky 22–26 px. Žádné verzálky kromě zkratek.</div>
+    <div><b>Barvy</b>Grafit #0F1113, pozadí #F5F6F8, šedá #5C6370. Limetka jen jako výplň s tmavým obsahem nebo na tmavé ploše. Červená jen pro podvod (scéna B, nahlášený účet), jantar pro upozornění a místa k doplnění.</div>
+    <div><b>Zaoblení</b>Karty a dlaždice 12 px, štítky a tlačítka 8 px – stejné jako v aplikaci.</div>
+    <div><b>Čeština</b>Po jednopísmenných předložkách a spojkách (v, s, k, z, o, u, a, i) pevná mezera <code>&amp;nbsp;</code>, stejně mezi číslem a jednotkou (1&nbsp;200&nbsp;Kč, 10&nbsp;s).</div>
+    <div><b>Místa k doplnění</b>Třída <code>.todo</code> – jantarová s přerušovaným rámečkem, na projektoru nepřehlédnutelná. V pitchi nesmí zůstat žádná.</div>
+  </div>
+</section>
+
+<section>
+  <h2>Jak nahradit pitch/slides.html</h2>
+  <p class="desc">Až po schválení Krabem (text) a designem (vzhled). Do té doby platí původní deck a <code>pitch/slides.pdf</code>.</p>
+  <div class="note"><ol class="p04-steps">
+    <li>Zkopírovat <code>docs/design/iris/slidy/slides.html</code> → <code>pitch/slides.html</code> a složku <code>slidy/fonts/</code> → <code>pitch/fonts/</code> (cesta <code>fonts/…</code> zůstane stejná).</li>
+    <li>Loga: zkopírovat <code>iris-logo.svg</code>, <code>iris-logo-inverse.svg</code> a <code>iris-logo-cs.svg</code> z <code>docs/design/iris/assets/</code> do <code>pitch/assets/</code> a v HTML nahradit <code>../assets/</code> → <code>assets/</code>.</li>
+    <li>Krab doplní jantarová místa <code>[DOPLNIT …]</code> (slidy 1, 3, 10, 11) a projde text podle scénáře v2.</li>
+    <li><code>node pitch/render.js</code> → <code>pitch/slides.pdf</code> a <code>pitch/shots/</code>; výstup musí hlásit „bez přetečení“ a 13 slidů. Projít všechny PNG.</li>
+    <li>Na zkoušce pustit deck z PDF i z HTML v Chromu na celou obrazovku (F11) – písmo je lokální, internet není potřeba.</li>
+  </ol></div>
+</section>
+
+<section>
+  <h2>Otevřené otázky</h2>
+  <div class="note"><ul>
+    <li><b>Slide 12 a konec slidu 7 odporují strategii „Iris je samostatná aplikace“.</b> Slide 12 říká „V produkci to není nová aplikace / Je to funkce bankovní aplikace…“, slide 7 „Strážce patří do bankovní aplikace“. Podle GAMEPLAN mění Krab odpověď v Q&amp;A na „samostatná aplikace Iris od Spořitelny“ – text slidů jsem neměnil, rozhodne Krab ve scénáři v2.</li>
+    <li><b>Slide 5 a 8 zmiňují George Klíč</b> – to je podepisování ČS, ne náš produkt, proto zůstává.</li>
+    <li><b>Čísla k doplnění</b> (slidy 1, 3, 10, 11) – ověřené číslo a zdroj, latence ze Statistiky zkoušek.</li>
+  </ul></div>
+</section>
+
+<div class="doc-foot">Iris by Česká spořitelna · design pro hackathon · 27. 11. 2026</div>
+</body></html>

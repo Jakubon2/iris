@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Iris – symbol Roh na tmavé (limetkové tělo, grafitový roh). Zdroj docs/design/iris/assets/iris-symbol-inverse.svg. Do app/src/main/res/drawable/. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp" android:height="40dp" android:viewportWidth="40" android:viewportHeight="40">
+  <group>
+    <clip-path android:pathData="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0Z"/>
+    <path android:fillColor="#C6FF1A" android:fillType="evenOdd" android:pathData="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0ZM27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0ZM21.95 0A18.05 18.05 0 1 0 58.05 0A18.05 18.05 0 1 0 21.95 0ZM20.05 0A19.95 19.95 0 1 0 59.95 0A19.95 19.95 0 1 0 20.05 0ZM15.45 0A24.55 24.55 0 1 0 64.55 0A24.55 24.55 0 1 0 15.45 0ZM13.55 0A26.45 26.45 0 1 0 66.45 0A26.45 26.45 0 1 0 13.55 0ZM8.95 0A31.05 31.05 0 1 0 71.05 0A31.05 31.05 0 1 0 8.95 0ZM7.05 0A32.95 32.95 0 1 0 72.95 0A32.95 32.95 0 1 0 7.05 0Z"/>
+    <path android:fillColor="#0F1113" android:pathData="M27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0Z"/>
+  </group>
+</vector>

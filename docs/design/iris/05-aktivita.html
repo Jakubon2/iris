@@ -1,0 +1,193 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Iris · Aktivita a detail</title><link rel="stylesheet" href="iris.css">
+<style>
+/* 05 – Aktivita a detail: lokální doplňky (kandidáti na iris.css) */
+.p05-note { text-align:center; font-size:var(--f13); color:var(--mut); margin-top:22px; }
+.p05-q { font-size:var(--f18); line-height:1.3; margin-left:12px; margin-right:12px; }
+.p05-ans { padding:16px; font-size:var(--f15); line-height:1.45; }
+.p05-msg { background:var(--surface); border-radius:var(--r); padding:13px 16px 14px; margin-top:22px; font-size:var(--f13); line-height:1.45; }
+.p05-msg u { text-decoration:none; color:var(--amber); font-weight:500; border-bottom:1px solid currentColor; }
+.p05-from { display:block; font-size:var(--f12); color:var(--mut); margin-bottom:4px; }
+.p05-tab { border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; font-size:13.5px; margin:0 0 28px; max-width:1100px; }
+.p05-tab th, .p05-tab td { text-align:left; padding:10px 14px; border-top:1px solid #E6E8EB; vertical-align:top; }
+.p05-tab th { border-top:0; font-weight:500; color:#5C6370; font-size:12.5px; }
+.p05-c.red { color:#C8241A; font-weight:500; } .p05-c.amber { color:#B54708; font-weight:500; }
+</style>
+</head><body class="doc">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="roh" viewBox="0 0 40 40"><clipPath id="roh-c"><path d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0Z"/></clipPath><g clip-path="url(#roh-c)"><path fill-rule="evenodd" style="fill:var(--roh-body,#0F1113)" d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0ZM27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0ZM21.95 0A18.05 18.05 0 1 0 58.05 0A18.05 18.05 0 1 0 21.95 0ZM20.05 0A19.95 19.95 0 1 0 59.95 0A19.95 19.95 0 1 0 20.05 0ZM15.45 0A24.55 24.55 0 1 0 64.55 0A24.55 24.55 0 1 0 15.45 0ZM13.55 0A26.45 26.45 0 1 0 66.45 0A26.45 26.45 0 1 0 13.55 0ZM8.95 0A31.05 31.05 0 1 0 71.05 0A31.05 31.05 0 1 0 8.95 0ZM7.05 0A32.95 32.95 0 1 0 72.95 0A32.95 32.95 0 1 0 7.05 0Z"/><path style="fill:var(--roh-corner,#C6FF1A)" d="M27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0Z"/></g></symbol></svg>
+<header class="doc-top"><a href="index.html" class="brand"><svg class="sym" style="width:22px;height:22px"><use href="#roh"/></svg><span class="bw">iris</span><span style="font-size:12px;color:#5C6370;margin-left:8px;letter-spacing:0">design</span></a><nav><a href="index.html">Přehled</a><a href="01-znacka.html">Značka</a><a href="02-tok-platby.html">Tok platby</a><a href="03-projektor.html">Projektor</a><a href="04-slidy.html">Slidy</a><a href="05-aktivita.html" class="on">Aktivita</a><a href="06-nastaveni.html">Nastavení</a><a href="07-nove-stavy.html">Nové stavy</a><a href="08-pruvodce.html">Průvodce</a><a href="09-pristupnost.html">Přístupnost</a><a href="10-tiskoviny.html">Tiskoviny</a><a href="11-drobnosti.html">Drobnosti</a></nav></header>
+<div class="doc-hero"><h1>Aktivita a detail</h1><p>Co Iris ověřila, zaplatila a zastavila – po dnech, s měsíčním souhrnem nahoře. Každá událost se otevře do detailu s odpovědí na otázku Proč. Žádný zůstatek, žádné ruční platby. Data odpovídají demo scénářům v DemoData.kt, účet vždy jen posledními 4 číslicemi.</p></div>
+
+<section><h2>Aktivita</h2><p class="desc">Vychází z <code>ui/HistoryScreen.kt</code>, <code>HistoryEvent</code> a <code>MonthSummary</code>. Souhrn počítá zastavené a ochráněnou částku stejně jako <code>History.monthSummary()</code>: zastavené = <code>STOPPED</code> + <code>DUPLICATE</code>, ochráněno = jejich částky (nahlášení se nepočítá dvakrát). Skupiny po dnech: Dnes, Včera, pak den v týdnu a datum. Barva je jen ve slově stavu, ikona vlevo je kategorie příjemce.</p><table class="p05-tab">
+<tr><th>Událost</th><th><code>EventType</code></th><th>Slovo stavu</th><th>Barva</th><th>Podtitulek (čas · důvod)</th></tr>
+<tr><td>Zaplaceno</td><td><code>PAID</code></td><td>Zaplaceno</td><td>šedá + limetková tečka</td><td>ověřeno podle historie / ověřený transparentní účet</td></tr>
+<tr><td>Iris zastavila platbu</td><td><code>STOPPED</code></td><td>Zastaveno</td><td><span class="p05-c red">červená</span></td><td>účet nahlásili jiní klienti / jméno nesedí s účtem</td></tr>
+<tr><td>Podvod nahlášen bance</td><td><code>REPORTED</code></td><td>Nahlášeno</td><td>šedá</td><td>účet … 2233 nahlášen bance</td></tr>
+<tr><td>Odhalena dvojí platba</td><td><code>DUPLICATE</code></td><td>Dvojí platba</td><td><span class="p05-c amber">jantar</span></td><td>stejná platba už dnes v 9:12</td></tr>
+<tr><td>Upozornění na neobvyklou částku</td><td><code>UNUSUAL</code></td><td>Neobvyklá částka</td><td><span class="p05-c amber">jantar</span></td><td>obvykle kolem 1 205 Kč</td></tr>
+<tr><td>Platba zrušena</td><td><code>CANCELLED</code></td><td>Zrušeno</td><td>šedá</td><td>nový příjemce, zrušila jste</td></tr>
+<tr><td>Dotaz na banku</td><td><code>BANK_QUESTION</code></td><td>Dotaz</td><td>šedá</td><td>název = otázka v uvozovkách</td></tr>
+<tr><td>Podezřelá zpráva <i>(nové)</i></td><td><code>SCAM_TEXT</code></td><td>Podezřelá zpráva / Podvodná zpráva</td><td><span class="p05-c amber">jantar</span> / <span class="p05-c red">červená</span></td><td>důvody z <code>ScamReason</code>, nikdy „bezpečné“</td></tr>
+</table>
+<div class="grid">
+<div class="shot">
+<div class="phone long"><div class="scr">
+<div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+<div class="body">
+<div class="h1">Aktivita</div>
+<div class="sum glow">
+  <div class="lbl">Listopad</div>
+  <div class="row">
+    <div><div class="n">3</div><div class="d">zastavené platby</div></div>
+    <div><div class="n">4&nbsp;529&nbsp;Kč</div><div class="d">ochráněno</div></div>
+  </div>
+  <div class="foot">Zaplaceno přes Iris: 2× · 1&nbsp;749&nbsp;Kč</div>
+</div>
+<div class="chips"><span class="chip on">Vše</span><span class="chip">Zastavené</span><span class="chip">Zaplacené</span></div>
+<div class="grp">Dnes</div>
+<div class="list"><div class="it"><span class="ico"><span class="ms">smartphone</span></span><div class="tt"><b>O2</b><span>9:20 · už zaplaceno v 9:12</span></div><div class="am"><b>1&nbsp;249&nbsp;Kč</b><span class="st warn">Dvojí platba</span></div></div>
+<div class="it"><span class="ico"><span class="ms">smartphone</span></span><div class="tt"><b>O2</b><span>9:12 · ověřeno podle historie</span></div><div class="am"><b>−1&nbsp;249&nbsp;Kč</b><span class="st ok"><i class="dot"></i>Zaplaceno</span></div></div>
+<div class="it"><span class="ico"><span class="ms">bolt</span></span><div class="tt"><b>Energie Plus</b><span>8:47 · jméno nesedí s účtem</span></div><div class="am"><b>3&nbsp;200&nbsp;Kč</b><span class="st bad">Zastaveno</span></div></div>
+<div class="it"><span class="ico"><span class="ms">forum</span></span><div class="tt"><b>„Kolik jsem utratila za jídlo?“</b><span>8:30 · dotaz na banku</span></div><div class="am"><b>&nbsp;</b><span class="st ok">Dotaz</span></div></div></div>
+<div class="grp">Včera</div>
+<div class="list"><div class="it"><span class="ico"><span class="ms">sms</span></span><div class="tt"><b>SMS o zásilce</b><span>19:40 · zkrácený odkaz</span></div><div class="am"><b>&nbsp;</b><span class="st warn">Podezřelá zpráva</span></div></div>
+<div class="it"><span class="ico"><span class="ms">flag</span></span><div class="tt"><b>Parkování Praha</b><span>17:31 · účet … 2233</span></div><div class="am"><b>&nbsp;</b><span class="st ok">Nahlášeno</span></div></div>
+<div class="it"><span class="ico"><span class="ms">local_parking</span></span><div class="tt"><b>Parkování Praha</b><span>17:30 · nahlášený účet</span></div><div class="am"><b>80&nbsp;Kč</b><span class="st bad">Zastaveno</span></div></div></div>
+<div class="grp">Pondělí 24. listopadu</div>
+<div class="list"><div class="it"><span class="ico"><span class="ms">bolt</span></span><div class="tt"><b>Energie Praha</b><span>11:02 · asi 10× víc než obvykle</span></div><div class="am"><b>12&nbsp;000&nbsp;Kč</b><span class="st warn">Neobvyklá částka</span></div></div>
+<div class="it"><span class="ico"><span class="ms">plumbing</span></span><div class="tt"><b>Instalatér Novák</b><span>10:40 · nový příjemce</span></div><div class="am"><b>3&nbsp;500&nbsp;Kč</b><span class="st ok">Zrušeno</span></div></div>
+<div class="it"><span class="ico"><span class="ms">volunteer_activism</span></span><div class="tt"><b>Nadační fond Evy Matějkové</b><span>9:15 · transparentní účet</span></div><div class="am"><b>−500&nbsp;Kč</b><span class="st ok"><i class="dot"></i>Zaplaceno</span></div></div></div>
+</div>
+<div class="nav"><div><span class="ni"><span class="ms">home</span></span>Domů</div><div class="on"><span class="ni"><span class="ms">history</span></span>Aktivita</div><div><span class="ni"><span class="ms">settings</span></span>Nastavení</div></div>
+</div></div><div class="cap"><b>Aktivita – vše</b>Dlouhá obrazovka, všechny typy událostí včetně podezřelé zprávy. Částka s minusem jen u zaplacených. Data: DemoData + FAKE_ENERGY.</div></div>
+<div class="shot">
+<div class="phone"><div class="scr">
+<div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+<div class="body">
+<div class="h1">Aktivita</div>
+<div class="sum glow">
+  <div class="lbl">Listopad</div>
+  <div class="row">
+    <div><div class="n">3</div><div class="d">zastavené platby</div></div>
+    <div><div class="n">4&nbsp;529&nbsp;Kč</div><div class="d">ochráněno</div></div>
+  </div>
+  <div class="foot">Zaplaceno přes Iris: 2× · 1&nbsp;749&nbsp;Kč</div>
+</div>
+<div class="chips"><span class="chip">Vše</span><span class="chip on">Zastavené</span><span class="chip">Zaplacené</span></div>
+<div class="grp">Dnes</div>
+<div class="list"><div class="it"><span class="ico"><span class="ms">smartphone</span></span><div class="tt"><b>O2</b><span>9:20 · už zaplaceno v 9:12</span></div><div class="am"><b>1&nbsp;249&nbsp;Kč</b><span class="st warn">Dvojí platba</span></div></div>
+<div class="it"><span class="ico"><span class="ms">bolt</span></span><div class="tt"><b>Energie Plus</b><span>8:47 · jméno nesedí s účtem</span></div><div class="am"><b>3&nbsp;200&nbsp;Kč</b><span class="st bad">Zastaveno</span></div></div></div>
+<div class="grp">Včera</div>
+<div class="list"><div class="it"><span class="ico"><span class="ms">sms</span></span><div class="tt"><b>SMS o zásilce</b><span>19:40 · zkrácený odkaz</span></div><div class="am"><b>&nbsp;</b><span class="st warn">Podezřelá zpráva</span></div></div>
+<div class="it"><span class="ico"><span class="ms">flag</span></span><div class="tt"><b>Parkování Praha</b><span>17:31 · účet … 2233</span></div><div class="am"><b>&nbsp;</b><span class="st ok">Nahlášeno</span></div></div>
+<div class="it"><span class="ico"><span class="ms">local_parking</span></span><div class="tt"><b>Parkování Praha</b><span>17:30 · nahlášený účet</span></div><div class="am"><b>80&nbsp;Kč</b><span class="st bad">Zastaveno</span></div></div></div>
+</div>
+<div class="nav"><div><span class="ni"><span class="ms">home</span></span>Domů</div><div class="on"><span class="ni"><span class="ms">history</span></span>Aktivita</div><div><span class="ni"><span class="ms">settings</span></span>Nastavení</div></div>
+</div></div><div class="cap"><b>Filtr Zastavené</b>Zastavené, nahlášené, dvojí platby a podezřelé zprávy. Souhrn nahoře zůstává za celý měsíc.</div></div>
+<div class="shot">
+<div class="phone"><div class="scr">
+<div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+<div class="body">
+<div class="h1">Aktivita</div>
+<div class="empty">
+  <div class="emb neutral"><span class="ms">history</span></div>
+  Zatím tu nic není. Až zkontrolujete první platbu, uvidíte ji tady.
+</div>
+<div class="list"><div class="it"><span class="ico dk"><span class="ms">eyeglasses</span></span><div class="tt wrap"><b>Jak začít</b><span>Ťukněte na brýle a podívejte se na QR platbu, fakturu nebo dopis.</span></div></div></div>
+</div>
+<div class="nav"><div><span class="ni"><span class="ms">home</span></span>Domů</div><div class="on"><span class="ni"><span class="ms">history</span></span>Aktivita</div><div><span class="ni"><span class="ms">settings</span></span>Nastavení</div></div>
+</div></div><div class="cap"><b>Prázdný stav</b>Věta z <code>HistoryScreen</code>. Pod ní jediný tip, jak začít. Bez souhrnu s nulami.</div></div>
+</div></section>
+
+<section><h2>Detail události</h2><p class="desc">Každý detail odpovídá na otázku Proč. Nahoře znak stavu s kruhy, jméno z QR kódu (ne jméno majitele účtu), částka, štítek stavu se slovem a čas. Účet vždy jen … poslední 4 číslice. U neshody jména Iris nikdy neříká, komu účet patří.</p>
+<div class="grid">
+<div class="shot">
+<div class="phone"><div class="scr">
+<div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+<div class="body">
+<div class="topbar"><span class="ms">arrow_back</span><b>Aktivita</b></div>
+<div class="dhead">
+  <div class="emb red"><span class="ms">front_hand</span></div>
+  <div class="dname">Parkování Praha</div>
+  <div class="damt">80&nbsp;Kč</div>
+  <div class="dmeta"><span class="badge red">Zastaveno</span><span class="badge neutral"><span class="ms">flag</span>Nahlášeno</span>Včera 17:30 · QR kód</div>
+</div>
+<div class="grp">Proč Iris platbu zastavila</div>
+<div class="list why"><div class="r"><span class="ms">report</span><span>Jiní klienti tento účet nahlásili jako podvodný.</span></div><div class="r"><span class="ms">history</span><span>Tomuto účtu jste nikdy neplatila.</span></div></div>
+<div class="grp">Údaje z QR kódu</div>
+<div class="list kv"><div class="r"><span>Účet</span>… 2233</div><div class="r"><span>Jméno na QR kódu</span>Parkování Praha</div><div class="r"><span>Zpráva</span>Parkovné</div></div>
+<div class="btns"><div class="btn pri"><span class="ms">call</span>Zavolat Lence</div></div>
+</div>
+</div></div><div class="cap"><b>Zastaveno – nahlášený účet</b>Scéna B. <code>RiskLevel.REPORTED</code>, události <code>STOPPED</code> + <code>REPORTED</code> sloučené do jednoho detailu.</div></div>
+<div class="shot">
+<div class="phone"><div class="scr">
+<div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+<div class="body">
+<div class="topbar"><span class="ms">arrow_back</span><b>Aktivita</b></div>
+<div class="dhead">
+  <div class="emb red"><span class="ms">front_hand</span></div>
+  <div class="dname">Energie Plus</div>
+  <div class="damt">3&nbsp;200&nbsp;Kč</div>
+  <div class="dmeta"><span class="badge red">Zastaveno</span>Dnes 8:47 · QR kód</div>
+</div>
+<div class="grp">Proč Iris platbu zastavila</div>
+<div class="list why"><div class="r"><span class="ms">person_alert</span><span>Jméno na QR kódu nesedí s údaji banky k tomuto účtu.</span></div><div class="r"><span class="ms">history</span><span>Tomuto účtu jste nikdy neplatila.</span></div></div>
+<div class="grp">Údaje z QR kódu</div>
+<div class="list kv"><div class="r"><span>Účet</span>… 4821</div><div class="r"><span>Jméno na QR kódu</span>Energie Plus</div><div class="r"><span>Variabilní symbol</span>2611202601</div></div>
+<div class="btns row"><div class="btn pri"><span class="ms">flag</span>Nahlásit bance</div><div class="btn sec2"><span class="ms">call</span>Zavolat Lence</div></div>
+</div>
+</div></div><div class="cap"><b>Zastaveno – jméno nesedí</b>Scénář FAKE_ENERGY. <code>RiskLevel.NAME_MISMATCH</code>, <code>NameMatch.NO_MATCH</code>. Jméno z registru se neukazuje.</div></div>
+<div class="shot">
+<div class="phone"><div class="scr">
+<div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+<div class="body">
+<div class="topbar"><span class="ms">arrow_back</span><b>Aktivita</b></div>
+<div class="dhead">
+  <div class="emb ok"><span class="ms">check</span></div>
+  <div class="dname">O2</div>
+  <div class="damt">1&nbsp;249&nbsp;Kč</div>
+  <div class="dmeta"><span class="badge ok">Zaplaceno</span>Dnes 9:12 · QR kód</div>
+</div>
+<div class="grp">Proč Iris platbu pustila</div>
+<div class="list why ok"><div class="r"><span class="ms">history</span><span>Tomuto účtu platíte každý měsíc, naposledy 15. října.</span></div><div class="r"><span class="ms">equal</span><span>Částka je stejná jako obvykle.</span></div><div class="r"><span class="ms">fingerprint</span><span>Potvrdila jste hlasem „ano“ a otiskem prstu.</span></div></div>
+<div class="grp">Údaje z QR kódu</div>
+<div class="list kv"><div class="r"><span>Účet</span>… 7890</div><div class="r"><span>Variabilní symbol</span>2611</div><div class="r"><span>Zpráva</span>Vyúčtování listopad</div></div>
+<div class="p05-note">Platbu najdete v Georgi.</div>
+</div>
+</div></div><div class="cap"><b>Zaplaceno – ověřeno podle historie</b>Scéna A. <code>RiskLevel.KNOWN</code>. Limetka jen ve znaku a štítku na tmavé výplni.</div></div>
+<div class="shot">
+<div class="phone"><div class="scr">
+<div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+<div class="body">
+<div class="topbar"><span class="ms">arrow_back</span><b>Aktivita</b></div>
+<div class="dhead">
+  <div class="emb amber"><span class="ms">sms</span></div>
+  <div class="dname">SMS o zásilce</div>
+  
+  <div class="dmeta"><span class="badge amber">Podezřelá zpráva</span>Včera 19:40 · text z brýlí</div>
+</div>
+<div class="p05-msg"><span class="p05-from">SMS · +420 7•• ••• 318</span>Vaše zásilka čeká na doplacení poštovného 48 Kč. Zaplaťte do 24 hodin, jinak se vrátí odesílateli: <u>bit.ly/zas-2611</u></div>
+<div class="grp">Proč Iris varovala</div>
+<div class="list why amber"><div class="r"><span class="ms">link</span><span>Zkrácený odkaz. Není vidět, kam vede.</span></div><div class="r"><span class="ms">timer</span><span>Tlačí na čas: „do 24 hodin“.</span></div><div class="r"><span class="ms">sms</span><span>Podobá se podvodným zprávám, které znám.</span></div></div>
+<div class="btns row"><div class="btn pri"><span class="ms">call</span>Zavolat Lence</div><div class="btn sec2"><span class="ms">flag</span>Nahlásit</div></div>
+</div>
+</div></div><div class="cap"><b>Podezřelá zpráva</b><code>FlowState.ScamText</code>, důvody <code>SHORT_LINK</code>, <code>URGENCY</code>, <code>ML_SCORE</code>. Odkaz zvýrazněný, ale neklikatelný. Nikdy „je to bezpečné“.</div></div>
+<div class="shot">
+<div class="phone"><div class="scr">
+<div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+<div class="body">
+<div class="topbar"><span class="ms">arrow_back</span><b>Aktivita</b></div>
+<div class="dhead">
+  <div class="emb neutral"><span class="ms">forum</span></div>
+  <div class="dname p05-q">„Kolik jsem utratila za jídlo minulý měsíc?“</div>
+  
+  <div class="dmeta"><span class="badge neutral">Dotaz na banku</span>Dnes 8:30 · hlasem</div>
+</div>
+<div class="grp">Odpověď Iris</div>
+<div class="list p05-ans">V říjnu jste za jídlo utratila 6&nbsp;480&nbsp;Kč. Nejvíc Albert, 3&nbsp;920&nbsp;Kč. Celkem 14 plateb.</div>
+<div class="grp">Odkud to Iris ví</div>
+<div class="list why ok"><div class="r"><span class="ms">database</span><span>Zdroj: API České spořitelny (sandbox), platby 1.–31. října.</span></div><div class="r"><span class="ms">calculate</span><span>Částky spočítal telefon z vašich plateb.</span></div><div class="r"><span class="ms">lock</span><span>Žádná data z účtu nejdou do AI.</span></div></div>
+</div>
+</div></div><div class="cap"><b>Dotaz na banku</b><code>EventType.BANK_QUESTION</code>, odpověď z <code>BankAnswers</code>. Zdroj = <code>AccountData.sourceLabel</code> (v demu „demo data“).</div></div>
+</div></section>
+<div class="doc-foot">Iris by Česká spořitelna · design pro hackathon · 27. 11. 2026</div>
+</body></html>

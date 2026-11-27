@@ -1,0 +1,329 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Iris · Projektor</title><link rel="stylesheet" href="iris.css">
+<style>
+/* Styly jen pro tuto stránku (prefix p03-). Všechny rozměry v cqw = procenta šířky plátna, takže to sedí na jakémkoli projektoru. */
+.p03-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:36px 28px; }
+.p03-shot { display:flex; flex-direction:column; gap:14px; min-width:0; }
+.p03-shot.full { max-width:1100px; }
+.p03-f { display:flex; flex-direction:column; }
+/* pruh výsledku nahoře */
+.p03-bar { height:9.5cqw; flex-shrink:0; display:flex; align-items:center; gap:1.6cqw; padding:0 3.5cqw; font-size:4.6cqw; font-weight:500;
+  letter-spacing:.01em; line-height:1; white-space:nowrap; }
+.p03-bar .ms { font-size:4.6cqw; font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 48; }
+.p03-bar.ok { background:#C6FF1A; color:#0F1113; }
+.p03-bar.red { background:#C8241A; color:#fff; }
+.p03-bar.deep { background:#8E1A12; color:#fff; }
+.p03-bar.amber { background:#E8862A; color:#0F1113; }
+/* ukázkový režim: tenký šrafovaný pás úplně nahoře */
+.p03-demo { height:3.8cqw; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+  background:repeating-linear-gradient(-45deg,#FFB067 0 .9cqw,#0F1113 .9cqw 1.8cqw); }
+.p03-demo b { background:#FFB067; color:#0F1113; height:100%; display:flex; align-items:center; gap:1cqw; padding:0 2cqw; font-size:1.55cqw; font-weight:500; white-space:nowrap; }
+.p03-demo b span { font-weight:400; }
+/* obsah */
+.p03-main { flex:1; min-height:0; overflow:hidden; display:grid; grid-template-columns:1fr 1fr; gap:4cqw; padding:3cqw 3.5cqw; }
+.p03-l { display:flex; flex-direction:column; gap:2cqw; min-width:0; align-items:flex-start; }
+.p03-r { display:flex; flex-direction:column; justify-content:flex-end; gap:1.6cqw; min-width:0; }
+.p03-logo { display:flex; align-items:center; gap:1.1cqw; color:#fff; }
+.p03-logo .sym { width:3.8cqw; height:3.8cqw; }
+.p03-logo .bw { font-size:4.4cqw; }
+.p03-stat { display:flex; align-items:center; gap:.9cqw; font-size:1.6cqw; color:#A9AFB8; margin-top:-.6cqw; }
+.p03-stat .dot { width:.8cqw; height:.8cqw; }
+/* poslouchám */
+.p03-listen { display:inline-flex; align-items:center; gap:1.2cqw; height:4.4cqw; padding:0 1.6cqw; border-radius:.7cqw; background:rgba(198,255,26,.12);
+  font-size:1.9cqw; color:#fff; }
+.p03-listen b { font-weight:500; color:#C6FF1A; }
+.p03-wave { display:inline-flex; align-items:center; gap:.32cqw; height:2.8cqw; }
+.p03-wave i { width:.32cqw; border-radius:.2cqw; background:#C6FF1A; display:block; }
+.p03-wave i:nth-child(1){height:.9cqw} .p03-wave i:nth-child(2){height:2cqw} .p03-wave i:nth-child(3){height:2.8cqw}
+.p03-wave i:nth-child(4){height:1.5cqw} .p03-wave i:nth-child(5){height:2.4cqw} .p03-wave i:nth-child(6){height:1.1cqw} .p03-wave i:nth-child(7){height:.7cqw}
+/* karta stavu */
+.p03-card { align-self:stretch; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); border-radius:1cqw; padding:2.2cqw 2.4cqw; }
+.p03-card .t { font-size:2.4cqw; font-weight:500; letter-spacing:-.01em; margin-bottom:1cqw; }
+.p03-card .a { font-size:5.2cqw; font-weight:500; letter-spacing:-.035em; line-height:1; }
+.p03-card .p { font-size:1.8cqw; color:#A9AFB8; margin-top:1cqw; line-height:1.35; }
+.p03-card .p b { color:#fff; font-weight:500; }
+.p03-card .sms { font-size:1.95cqw; line-height:1.4; color:#fff; }
+.p03-card .sms u { text-decoration:none; background:rgba(255,90,77,.22); color:#FFB4AA; border-radius:.3cqw; padding:0 .4cqw; white-space:nowrap; }
+.p03-card .lbl { font-size:1.5cqw; color:#A9AFB8; margin-bottom:.8cqw; }
+.p03-tags { display:flex; flex-wrap:wrap; gap:.8cqw; margin-top:1.6cqw; }
+.p03-tag { height:3cqw; padding:0 1.1cqw; border-radius:.55cqw; display:inline-flex; align-items:center; gap:.6cqw; font-size:1.45cqw; font-weight:500; white-space:nowrap; }
+.p03-tag .ms { font-size:1.8cqw; }
+.p03-tag.ok { background:#C6FF1A; color:#0F1113; }
+.p03-tag.red { background:rgba(255,90,77,.18); color:#FFB4AA; }
+.p03-tag.amber { background:rgba(255,166,77,.18); color:#FFC48A; }
+.p03-tag.n { background:rgba(255,255,255,.09); color:#fff; }
+/* titulky – min. 3 % výšky plátna; tady 2,5 cqw ≈ 4,4 % */
+.p03-cap { font-size:2.5cqw; line-height:1.3; color:#fff; letter-spacing:-.01em; }
+.p03-cap b { font-weight:500; color:#C6FF1A; }
+.p03-cap.me, .p03-cap.me b { color:#A9AFB8; }
+.p03-cap.warn { color:#FFB4AA; }
+.p03-wait { font-size:3.4cqw; color:#A9AFB8; letter-spacing:-.02em; }
+/* spodní lišta */
+.p03-ctl { height:5.6cqw; flex-shrink:0; background:rgba(0,0,0,.28); display:flex; align-items:center; justify-content:flex-end; gap:2.6cqw; padding:0 2cqw;
+  font-size:1.35cqw; color:#CFD8DC; }
+.p03-ctl .go { background:#C6FF1A; color:#0F1113; height:3.5cqw; padding:0 2.2cqw; border-radius:.6cqw; display:inline-flex; align-items:center; font-weight:500; }
+/* záloha na výšku: úzký pás uprostřed plátna */
+.p03-letter { background:#000; display:flex; justify-content:center; }
+.p03-port { width:31.6cqw; height:100%; display:flex; flex-direction:column; overflow:hidden;
+  background:radial-gradient(circle at 100% 0%, rgba(200,36,26,.40) 0, rgba(200,36,26,.10) 30%, rgba(200,36,26,0) 55%),
+    repeating-radial-gradient(circle at 100% 0%, rgba(255,255,255,.05) 0 1px, transparent 1px 12px), #0F1113; color:#fff; }
+.p03-port .p03-bar { height:5.4cqw; font-size:2.2cqw; padding:0 1.6cqw; gap:.8cqw; }
+.p03-port .p03-bar .ms { font-size:2.4cqw; }
+.p03-port .pm { flex:1; min-height:0; padding:1.6cqw; display:flex; flex-direction:column; gap:1.2cqw; }
+.p03-port .p03-card { padding:1.4cqw 1.5cqw; border-radius:.7cqw; }
+.p03-port .p03-card .a { font-size:3.2cqw; }
+.p03-port .p03-card .p { font-size:1.15cqw; margin-top:.6cqw; }
+.p03-port .p03-cap { font-size:1.7cqw; }
+.p03-port .p03-ctl { height:3.6cqw; font-size:.9cqw; gap:1.4cqw; padding:0 1cqw; }
+.p03-port .p03-ctl .go { height:2.4cqw; padding:0 1.2cqw; }
+.p03-tbl { border-collapse:collapse; font-size:13.5px; margin-top:8px; }
+.p03-tbl td, .p03-tbl th { text-align:left; padding:7px 16px 7px 0; border-top:1px solid #E6E8EB; vertical-align:middle; }
+.p03-tbl th { font-weight:500; color:#5C6370; border-top:0; }
+.p03-sw { display:inline-block; width:14px; height:14px; border-radius:3px; vertical-align:-2px; margin-right:6px; }
+</style>
+</head><body class="doc">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="roh" viewBox="0 0 40 40"><clipPath id="roh-c"><path d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0Z"/></clipPath><g clip-path="url(#roh-c)"><path fill-rule="evenodd" style="fill:var(--roh-body,#0F1113)" d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0ZM27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0ZM21.95 0A18.05 18.05 0 1 0 58.05 0A18.05 18.05 0 1 0 21.95 0ZM20.05 0A19.95 19.95 0 1 0 59.95 0A19.95 19.95 0 1 0 20.05 0ZM15.45 0A24.55 24.55 0 1 0 64.55 0A24.55 24.55 0 1 0 15.45 0ZM13.55 0A26.45 26.45 0 1 0 66.45 0A26.45 26.45 0 1 0 13.55 0ZM8.95 0A31.05 31.05 0 1 0 71.05 0A31.05 31.05 0 1 0 8.95 0ZM7.05 0A32.95 32.95 0 1 0 72.95 0A32.95 32.95 0 1 0 7.05 0Z"/><path style="fill:var(--roh-corner,#C6FF1A)" d="M27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0Z"/></g></symbol></svg>
+<header class="doc-top"><a href="index.html" class="brand"><svg class="sym" style="width:22px;height:22px"><use href="#roh"/></svg><span class="bw">iris</span><span style="font-size:12px;color:#5C6370;margin-left:8px;letter-spacing:0">design</span></a><nav><a href="index.html">Přehled</a><a href="01-znacka.html">Značka</a><a href="02-tok-platby.html">Tok platby</a><a href="03-projektor.html" class="on">Projektor</a><a href="04-slidy.html">Slidy</a><a href="05-aktivita.html">Aktivita</a><a href="06-nastaveni.html">Nastavení</a><a href="07-nove-stavy.html">Nové stavy</a><a href="08-pruvodce.html">Průvodce</a><a href="09-pristupnost.html">Přístupnost</a><a href="10-tiskoviny.html">Tiskoviny</a><a href="11-drobnosti.html">Drobnosti</a></nav></header>
+
+<div class="doc-hero"><h1>Projektor</h1><p>Tohle porota vidí na plátně, zatímco Marie mluví s brýlemi. Kreslíme <code>DemoScreen</code> na šířku (rozvržení „wide“ nad 720 dp): nahoře pruh výsledku, vlevo logo a karta stavu, vpravo poslední dvě věty titulků zarovnané dolů, dole ovládací lišta. Rozměry jsou v procentech šířky plátna, takže platí pro jakýkoli projektor.</p></div>
+
+<!-- ============ 1. ČEKÁNÍ ============ -->
+<section>
+<h2>1 · Čekání</h2>
+<p class="desc">Než Marie ťukne. Vlevo logo Iris a stav brýlí, aby tým viděl, že je vše připojené. Vpravo dole výzva, na jejím místě se pak objeví titulky.</p>
+<div class="grid">
+  <div class="p03-shot full" style="width:100%">
+    <div class="frame proj p03-f">
+      <div class="p03-main">
+        <div class="p03-l">
+          <div class="p03-logo"><svg class="sym"><use href="#roh"/></svg><span class="bw">iris</span></div>
+          <div class="p03-stat"><i class="dot"></i>Brýle připojené · Ray-Ban Meta</div>
+        </div>
+        <div class="p03-r"><div class="p03-wait">Ťukněte na brýle…</div></div>
+      </div>
+      <div class="p03-ctl"><span>Koncept v bance</span><span>Ukončit demo</span><span class="go">Spustit</span></div>
+    </div>
+    <div class="cap"><b>Čekání</b>Bez pruhu a bez karty. Logo a nápis „iris“ nahrazují „Druhé oči“ a <code>EyesMark</code>. Výzva má 3,4 cqw. <code>FlowState.Idle</code></div>
+  </div>
+</div>
+</section>
+
+<!-- ============ 2. PRŮBĚH ============ -->
+<section>
+<h2>2 · Průběh s titulky</h2>
+<p class="desc">Titulky jsou přepis řeči, proto mají částky slovy, kdežto karta je ukazuje číslicemi. „Iris:“ je limetkově a její věta bíle. Marie je celá šedě, varování světle červeně. Velikost titulků je 2,5 cqw, tedy asi 4,4 % výšky plátna (minimum je 3 %).</p>
+<div class="p03-grid">
+  <div class="p03-shot">
+    <div class="frame proj p03-f">
+      <div class="p03-main">
+        <div class="p03-l">
+          <div class="p03-logo"><svg class="sym"><use href="#roh"/></svg><span class="bw">iris</span></div>
+          <div class="p03-listen"><span class="p03-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>Mluvte teď</b></div>
+          <div class="p03-card">
+            <div class="t">Zaplatit?</div>
+            <div class="a">1&nbsp;249&nbsp;Kč</div>
+            <div class="p"><b>O2</b> · účet … 7890</div>
+            <div class="p03-tags"><span class="p03-tag ok"><span class="ms">verified_user</span>Platíte každý měsíc</span><span class="p03-tag n">Naposledy 15. 10.</span></div>
+          </div>
+        </div>
+        <div class="p03-r">
+          <div class="p03-cap"><b>Iris:</b> Platba tisíc dvě stě čtyřicet devět korun pro O2. Tomuto účtu platíte každý měsíc. Zaplatit?</div>
+        </div>
+      </div>
+      <div class="p03-ctl"><span>Koncept v bance</span><span>Ukončit demo</span><span class="go">Zastavit</span></div>
+    </div>
+    <div class="cap"><b>Scéna A · Zaplatit?</b>Iris poslouchá „ano“. Na plátně nejsou tlačítka, odpovídá se hlasem a záloha je skrytý ovladač. <code>FlowState.Asking</code> · <code>KNOWN</code></div>
+  </div>
+
+  <div class="p03-shot">
+    <div class="frame proj p03-f">
+      <div class="p03-main">
+        <div class="p03-l">
+          <div class="p03-logo"><svg class="sym"><use href="#roh"/></svg><span class="bw">iris</span></div>
+          <div class="p03-card">
+            <div class="t">Přiložte prst k senzoru</div>
+            <div class="a">1&nbsp;249&nbsp;Kč</div>
+            <div class="p"><b>O2</b> · účet … 7890</div>
+          </div>
+        </div>
+        <div class="p03-r">
+          <div class="p03-cap me"><b>Marie:</b> Ano.</div>
+          <div class="p03-cap"><b>Iris:</b> Platba tisíc dvě stě čtyřicet devět korun. Přiložte prst k telefonu. Uvidíte tam stejnou částku.</div>
+        </div>
+      </div>
+      <div class="p03-ctl"><span>Koncept v bance</span><span>Ukončit demo</span><span class="go">Zastavit</span></div>
+    </div>
+    <div class="cap"><b>Scéna A · Přiložte prst</b>Marie šedě, Iris bíle s limetkovým jménem. Vždy jen poslední dvě věty a nejnovější je dole. <code>FlowState.AwaitingBiometric</code></div>
+  </div>
+</div>
+</section>
+
+<!-- ============ 3. PRUHY VÝSLEDKU ============ -->
+<section>
+<h2>3 · Pruhy výsledku</h2>
+<p class="desc">Pruh má plnou šířku, výšku 9,5 cqw, text 4,6 cqw a vždy ikonu i slovo. Když je pruh vidět, logo a nadpis karty se schovají, protože by ho jen opakovaly. Pozadí plátna přebírá barvu pruhu (<code>.proj.red</code>, <code>.proj.amber</code>).</p>
+<div class="p03-grid">
+
+  <div class="p03-shot">
+    <div class="frame proj p03-f">
+      <div class="p03-bar ok"><span class="ms">check_circle</span>ZAPLACENO</div>
+      <div class="p03-main">
+        <div class="p03-l">
+          <div class="p03-card">
+            <div class="a">1&nbsp;249&nbsp;Kč</div>
+            <div class="p"><b>O2</b> · účet … 7890</div>
+            <div class="p03-tags"><span class="p03-tag n">Doklad FAKE-7C1E09A2</span></div>
+          </div>
+        </div>
+        <div class="p03-r">
+          <div class="p03-cap"><b>Iris:</b> Platba tisíc dvě stě čtyřicet devět korun. Přiložte prst k telefonu. Uvidíte tam stejnou částku.</div>
+          <div class="p03-cap"><b>Iris:</b> Zaplaceno. Najdete to v Georgi.</div>
+        </div>
+      </div>
+      <div class="p03-ctl"><span>Koncept v bance</span><span>Ukončit demo</span><span class="go">Spustit</span></div>
+    </div>
+    <div class="cap"><b>ZAPLACENO</b>Limetkový pruh s grafitovým textem místo dnešní zelené <code>0xFF1B7F3F</code>. <code>FlowState.Done</code></div>
+  </div>
+
+  <div class="p03-shot">
+    <div class="frame proj red p03-f">
+      <div class="p03-bar red"><span class="ms">front_hand</span>PLATBA ZASTAVENA</div>
+      <div class="p03-main">
+        <div class="p03-l">
+          <div class="p03-card">
+            <div class="a">80&nbsp;Kč</div>
+            <div class="p"><b>Parkování Praha</b> · účet … 2233</div>
+            <div class="p">Nic se nezaplatilo.</div>
+            <div class="p03-tags"><span class="p03-tag red"><span class="ms">report</span>Nahlášený účet</span><span class="p03-tag n">Nikdy jste neplatila</span></div>
+          </div>
+        </div>
+        <div class="p03-r">
+          <div class="p03-cap warn"><b>Iris:</b> Pozor. Tomuto účtu jste nikdy neplatila a jiní klienti ho nahlásili jako podvodný. Doporučuji neplatit. Chcete zavolat Lence?</div>
+        </div>
+      </div>
+      <div class="p03-ctl"><span>Koncept v bance</span><span>Ukončit demo</span><span class="go">Zastavit</span></div>
+    </div>
+    <div class="cap"><b>PLATBA ZASTAVENA</b>Červená <code>#C8241A</code> (dnes <code>0xFFC62828</code>). Varovná věta je světle červeně, jméno „Iris:“ zůstává limetkové. <code>FlowState.Warned</code> · <code>REPORTED</code></div>
+  </div>
+
+  <div class="p03-shot">
+    <div class="frame proj red p03-f">
+      <div class="p03-bar deep"><span class="ms">flag</span>PODVOD NAHLÁŠEN</div>
+      <div class="p03-main">
+        <div class="p03-l">
+          <div class="p03-card">
+            <div class="a">80&nbsp;Kč</div>
+            <div class="p"><b>Parkování Praha</b> · účet … 2233</div>
+            <div class="p03-tags"><span class="p03-tag n"><span class="ms">flag</span>Nahlášeno bance</span><span class="p03-tag n">Nic se nezaplatilo</span></div>
+          </div>
+        </div>
+        <div class="p03-r">
+          <div class="p03-cap warn"><b>Iris:</b> Pozor. Tomuto účtu jste nikdy neplatila a jiní klienti ho nahlásili jako podvodný. Doporučuji neplatit. Chcete zavolat Lence?</div>
+          <div class="p03-cap"><b>Iris:</b> Děkuji, účet jsem nahlásila bance.</div>
+        </div>
+      </div>
+      <div class="p03-ctl"><span>Koncept v bance</span><span>Ukončit demo</span><span class="go">Spustit</span></div>
+    </div>
+    <div class="cap"><b>PODVOD NAHLÁŠEN</b>Tmavší červená <code>#8E1A12</code> s vlajkou. Dnes je zelená jako „Zaplaceno“, takže by porota viděla zelenou u podvodu. <code>FlowState.Reported</code></div>
+  </div>
+
+  <div class="p03-shot">
+    <div class="frame proj red p03-f">
+      <div class="p03-bar red"><span class="ms">sms_failed</span>PODVODNÁ ZPRÁVA</div>
+      <div class="p03-main">
+        <div class="p03-l">
+          <div class="p03-card">
+            <div class="lbl">SMS · dnes 14:05</div>
+            <div class="sms">„Váš balík čeká na doplatek 39 Kč. Uhraďte do 24 hodin, jinak se vrátí: <u>balik-doplatek.top/k8</u>“</div>
+            <div class="p03-tags"><span class="p03-tag red">Neznámý odkaz</span><span class="p03-tag red">Tlačí na čas</span><span class="p03-tag red">Chce platbu</span></div>
+          </div>
+        </div>
+        <div class="p03-r">
+          <div class="p03-cap warn"><b>Iris:</b> Pozor. Tahle zpráva má znaky podvodu: neznámý odkaz a nátlak na čas. Na odkaz neklikejte. Chcete zavolat Lence?</div>
+        </div>
+      </div>
+      <div class="p03-ctl"><span>Koncept v bance</span><span>Ukončit demo</span><span class="go">Zastavit</span></div>
+    </div>
+    <div class="cap"><b>PODVODNÁ ZPRÁVA · nový</b>Falešný odkaz v SMS nebo dopise. Doména je zvýrazněná, důvody jsou z <code>TextVerdict.reasons</code>. Věta Iris je návrh pro Poppy. Nikdy neříká „je to bezpečné“. <code>FlowState.ScamText</code></div>
+  </div>
+
+  <div class="p03-shot">
+    <div class="frame proj amber p03-f">
+      <div class="p03-bar amber"><span class="ms">warning</span>JMÉNO NESEDÍ</div>
+      <div class="p03-main">
+        <div class="p03-l">
+          <div class="p03-card">
+            <div class="a">3&nbsp;200&nbsp;Kč</div>
+            <div class="p"><b>Energie Plus</b> (jméno z QR kódu) · účet … 4821</div>
+            <div class="p">Platbu nenabízím.</div>
+            <div class="p03-tags"><span class="p03-tag amber"><span class="ms">badge</span>Jméno nesedí s údaji banky</span><span class="p03-tag n">Nový účet</span></div>
+          </div>
+        </div>
+        <div class="p03-r">
+          <div class="p03-cap warn"><b>Iris:</b> Pozor. Jméno na QR kódu nesedí s údaji banky k tomuto účtu. Doporučuji neplatit. Chcete zavolat Lence?</div>
+        </div>
+      </div>
+      <div class="p03-ctl"><span>Koncept v bance</span><span>Ukončit demo</span><span class="go">Zastavit</span></div>
+    </div>
+    <div class="cap"><b>JMÉNO NESEDÍ · nový</b>Scénář FAKE_ENERGY: QR tvrdí dodavatele energie, ale účet patří někomu jinému. Iris neříká komu. Jantarový pruh, platbu nenabídne (v demu jako REPORTED). Částka, účet a věta jsou návrh. <code>RiskLevel.NAME_MISMATCH</code></div>
+  </div>
+
+  <div class="p03-shot">
+    <div class="frame proj p03-f">
+      <div class="p03-demo"><b>UKÁZKOVÝ REŽIM<span>· Nečtu kameru – obrázek „Složenka O2 (známý příjemce)“</span></b></div>
+      <div class="p03-main">
+        <div class="p03-l">
+          <div class="p03-logo"><svg class="sym"><use href="#roh"/></svg><span class="bw">iris</span></div>
+          <div class="p03-stat"><i class="dot amber"></i>Vzorový obrázek místo brýlí</div>
+        </div>
+        <div class="p03-r"><div class="p03-wait">Ťukněte na brýle…</div></div>
+      </div>
+      <div class="p03-ctl"><span>Koncept v bance</span><span>Ukončit demo</span><span class="go">Spustit</span></div>
+    </div>
+    <div class="cap"><b>UKÁZKOVÝ REŽIM</b>Tenký šrafovaný pás nad vším ostatním. Je vidět i na plátně, aby si tým všiml, že nefotí brýle. Dnes je červený, my ho kreslíme jantarově, protože červená je jen pro podvod. Text je z <code>MainScreen</code>.</div>
+  </div>
+
+</div>
+</section>
+
+<!-- ============ 4. NA VÝŠKU ============ -->
+<section>
+<h2>4 · Záloha: telefon na výšku</h2>
+<p class="desc">Když se telefon zrcadlí na výšku (šířka pod 720 dp), <code>DemoScreen</code> přejde na jeden sloupec: pruh, karta a titulky pod sebou. Na plátně je pak jen úzký pás uprostřed a titulky vycházejí asi na 3 % výšky, tedy na hranici čitelnosti. Proto: projektor vždy na šířku.</p>
+<div class="p03-grid">
+  <div class="p03-shot">
+    <div class="frame p03-letter">
+      <div class="p03-port">
+        <div class="p03-bar red"><span class="ms">front_hand</span>PLATBA ZASTAVENA</div>
+        <div class="pm">
+          <div class="p03-card">
+            <div class="a">80&nbsp;Kč</div>
+            <div class="p"><b>Parkování Praha</b> · účet … 2233</div>
+            <div class="p">Nic se nezaplatilo.</div>
+          </div>
+          <div class="p03-cap warn"><b>Iris:</b> Pozor. Tomuto účtu jste nikdy neplatila a jiní klienti ho nahlásili jako podvodný. Doporučuji neplatit. Chcete zavolat Lence?</div>
+        </div>
+        <div class="p03-ctl"><span>Koncept v bance</span><span>Ukončit demo</span><span class="go">Zastavit</span></div>
+      </div>
+    </div>
+    <div class="cap"><b>Na výšku · jen záloha</b>Stejný obsah v jednom sloupci, titulky 1,7 cqw ≈ 3 % výšky. Pruh se na šířku telefonu musí vejít na jeden řádek, jinak se zmenší písmo.</div>
+  </div>
+  <div class="p03-shot">
+    <div class="note" style="max-width:none">
+      <b>Barvy pruhů pro <code>DemoScreen.kt</code></b>
+      <table class="p03-tbl">
+        <tr><th>Pruh</th><th>Pozadí</th><th>Text</th><th>Ikona</th><th>Dnes</th></tr>
+        <tr><td>ZAPLACENO</td><td><span class="p03-sw" style="background:#C6FF1A"></span>0xFFC6FF1A</td><td>0xFF0F1113</td><td>check_circle</td><td>zelená 1B7F3F</td></tr>
+        <tr><td>PLATBA ZASTAVENA</td><td><span class="p03-sw" style="background:#C8241A"></span>0xFFC8241A</td><td>bílá</td><td>front_hand</td><td>C62828</td></tr>
+        <tr><td>PODVOD NAHLÁŠEN</td><td><span class="p03-sw" style="background:#8E1A12"></span>0xFF8E1A12</td><td>bílá</td><td>flag</td><td>zelená 1B7F3F</td></tr>
+        <tr><td>PODVODNÁ ZPRÁVA</td><td><span class="p03-sw" style="background:#C8241A"></span>0xFFC8241A</td><td>bílá</td><td>sms_failed</td><td>nový</td></tr>
+        <tr><td>JMÉNO NESEDÍ</td><td><span class="p03-sw" style="background:#E8862A"></span>0xFFE8862A</td><td>0xFF0F1113</td><td>warning</td><td>nový</td></tr>
+        <tr><td>UKÁZKOVÝ REŽIM</td><td><span class="p03-sw" style="background:#FFB067"></span>0xFFFFB067 + šrafa</td><td>0xFF0F1113</td><td>–</td><td>červený</td></tr>
+      </table>
+      <p style="margin:12px 0 0;color:#5C6370;font-size:13px">Titulky: „Iris:“ <code>#C6FF1A</code>, věta bílá, Marie <code>#A9AFB8</code>, varování <code>#FFB4AA</code>. V <code>Captions</code> přejmenovat „Druhé oči“ na „Iris“.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<div class="doc-foot">Iris by Česká spořitelna · design pro hackathon · 27. 11. 2026</div>
+</body></html>

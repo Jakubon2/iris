@@ -6,3 +6,6 @@ local.properties
 .DS_Store
 captures/
 .kotlin/
+
+# mockupy z brainstormingu (Claude Code)
+.superpowers/

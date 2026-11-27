@@ -1,0 +1,144 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Iris · Tiskoviny</title><link rel="stylesheet" href="iris.css">
+<style>
+  .p10-row { display:flex; gap:36px; align-items:flex-start; flex-wrap:wrap; }
+  .p10-pv { display:block; width:397px; overflow:hidden; border-radius:8px; background:#E9EBEE; box-shadow:0 1px 3px rgba(15,17,19,.14); flex-shrink:0; position:relative; }
+  .p10-pv iframe { width:794px; border:0; transform:scale(.5); transform-origin:0 0; pointer-events:none; display:block; background:#E9EBEE; }
+  .p10-pv span { position:absolute; left:10px; bottom:10px; background:#0F1113; color:#fff; font-size:12px; font-weight:500; border-radius:6px; padding:4px 9px; }
+  .p10-meta { flex:1; min-width:320px; max-width:620px; }
+  .p10-meta .note { max-width:none; }
+  .p10-kv { background:#fff; border-radius:12px; padding:4px 20px; margin-bottom:12px; }
+  .p10-kv .r { display:flex; gap:16px; padding:11px 0; font-size:13.5px; line-height:1.45; }
+  .p10-kv .r + .r { border-top:1px solid #E6E8EB; }
+  .p10-kv .r > span:first-child { width:130px; flex-shrink:0; color:#5C6370; }
+  .p10-kv .r > div { flex:1; min-width:0; }
+  .p10-badge { display:inline-flex; align-items:center; gap:6px; height:22px; padding:0 8px; border-radius:6px; font-size:11.5px; font-weight:500; vertical-align:1px; }
+  .p10-badge.ok { background:#0F1113; color:#C6FF1A; } .p10-badge.warn { background:#FEF0E1; color:#B54708; } .p10-badge.neutral { background:#F1F2F4; color:#0F1113; }
+
+  /* Záložní video – titulní karty 16:9, škálují se s šířkou (cqw) */
+  .p10-vids { display:grid; grid-template-columns:repeat(auto-fill,minmax(520px,1fr)); gap:28px; }
+  .p10-vids figure { margin:0; }
+  .p10-vids figcaption { font-size:13px; color:#5C6370; margin-top:10px; line-height:1.5; }
+  .p10-vids figcaption b { color:#0F1113; font-weight:500; }
+  .p10-in { position:absolute; inset:0; padding:6.5cqw 7cqw 6cqw; display:flex; flex-direction:column; justify-content:space-between; }
+  .p10-logo { width:19cqw; height:auto; display:block; }
+  .p10-logo.sm { width:9cqw; }
+  .p10-tl { font-size:6.6cqw; font-weight:500; letter-spacing:-.045em; line-height:1.04; }
+  .p10-tl em { font-style:normal; color:#C6FF1A; }
+  .p10-tag { position:absolute; top:6.5cqw; right:7cqw; height:3.2cqw; padding:0 1.3cqw; border-radius:.6cqw; border:1px solid rgba(255,255,255,.16);
+    background:rgba(255,255,255,.06); display:inline-flex; align-items:center; gap:.8cqw; font-size:1.3cqw; font-weight:500; }
+  .p10-tag i { width:.75cqw; height:.75cqw; border-radius:50%; background:#C6FF1A; box-shadow:0 0 0 .4cqw rgba(198,255,26,.18); }
+  .p10-k { display:flex; align-items:center; gap:1.4cqw; font-size:1.9cqw; font-weight:500; color:#A9AFB8; }
+  .p10-k i { width:1.4cqw; height:1.4cqw; border-radius:50%; background:#C6FF1A; box-shadow:0 0 0 .6cqw rgba(198,255,26,.20), 0 0 0 1.3cqw rgba(198,255,26,.08); margin-left:1.3cqw; margin-right:.8cqw; }
+  .red .p10-k i, .p10-tag i.red { background:#FF5A4D; box-shadow:0 0 0 .6cqw rgba(255,90,77,.24), 0 0 0 1.3cqw rgba(255,90,77,.10); }
+  .p10-st { font-size:7cqw; font-weight:500; letter-spacing:-.045em; line-height:1.04; margin-top:2.2cqw; }
+  .p10-sub { font-size:2.2cqw; color:#A9AFB8; margin-top:2cqw; letter-spacing:-.015em; }
+  .p10-ft { display:flex; justify-content:space-between; font-size:1.2cqw; color:#A9AFB8; }
+  .p10-out { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:3.4cqw; }
+  .p10-out .p10-logo { width:24cqw; }
+  .p10-out .p10-tl { font-size:4.4cqw; }
+  .p10-out .p10-ft { position:absolute; left:7cqw; right:7cqw; bottom:5cqw; justify-content:center; }
+</style>
+</head><body class="doc">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="roh" viewBox="0 0 40 40"><clipPath id="roh-c"><path d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0Z"/></clipPath><g clip-path="url(#roh-c)"><path fill-rule="evenodd" style="fill:var(--roh-body,#0F1113)" d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0ZM27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0ZM21.95 0A18.05 18.05 0 1 0 58.05 0A18.05 18.05 0 1 0 21.95 0ZM20.05 0A19.95 19.95 0 1 0 59.95 0A19.95 19.95 0 1 0 20.05 0ZM15.45 0A24.55 24.55 0 1 0 64.55 0A24.55 24.55 0 1 0 15.45 0ZM13.55 0A26.45 26.45 0 1 0 66.45 0A26.45 26.45 0 1 0 13.55 0ZM8.95 0A31.05 31.05 0 1 0 71.05 0A31.05 31.05 0 1 0 8.95 0ZM7.05 0A32.95 32.95 0 1 0 72.95 0A32.95 32.95 0 1 0 7.05 0Z"/><path style="fill:var(--roh-corner,#C6FF1A)" d="M27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0Z"/></g></symbol></svg>
+<header class="doc-top"><a href="index.html" class="brand"><svg class="sym" style="width:22px;height:22px"><use href="#roh"/></svg><span class="bw">iris</span><span style="font-size:12px;color:#5C6370;margin-left:8px;letter-spacing:0">design</span></a><nav><a href="index.html">Přehled</a><a href="01-znacka.html">Značka</a><a href="02-tok-platby.html">Tok platby</a><a href="03-projektor.html">Projektor</a><a href="04-slidy.html">Slidy</a><a href="05-aktivita.html">Aktivita</a><a href="06-nastaveni.html">Nastavení</a><a href="07-nove-stavy.html">Nové stavy</a><a href="08-pruvodce.html">Průvodce</a><a href="09-pristupnost.html">Přístupnost</a><a href="10-tiskoviny.html" class="on">Tiskoviny</a><a href="11-drobnosti.html">Drobnosti</a></nav></header>
+
+<div class="doc-hero"><h1>Tiskoviny a záložní video</h1><p>Kartičky pro porotu v Iris stylu, dvě nové rekvizity pro nové scénáře (faktura s nesedícím jménem, podvodná SMS) a titulní karty záložního videa. Všechno jsou návrhy vedle originálů – <code>print/*.html</code> se nemění; po schválení se zkopírují do <code>print/</code>. Tisk vždy A4, měřítko 100 %, bez okrajů.</p></div>
+
+<section>
+  <h2>Kartičky pro porotu</h2>
+  <p class="desc">Stejné rozměry i obsah jako <code>print/karticky-porota.html</code>: karta 180 × 84 mm, tři na A4 se střihem, QR 80 mm z <code>print/qr/</code>, druhá strana tahák pro tým. Mění se jen vzhled: Geist, textové pole se světlým pozadím a motivem kruhů v rohu, malý symbol Roh u řádku DEMO. Všechny tři karty vypadají stejně – porotce nesmí poznat, která je podvodná.</p>
+  <div class="p10-row">
+    <a class="p10-pv" href="tiskoviny/karticky-porota.html" style="height:1190px"><iframe src="tiskoviny/karticky-porota.html" style="height:2380px" title="Kartičky pro porotu"></iframe><span>2 strany A4</span></a>
+    <div class="p10-meta">
+      <div class="p10-kv">
+        <div class="r"><span>Soubor</span><div><code>tiskoviny/karticky-porota.html</code></div></div>
+        <div class="r"><span>Karty</span><div>1 O2 1&nbsp;249&nbsp;Kč <span class="p10-badge ok">známý</span> · 2 Řemeslník 3&nbsp;500&nbsp;Kč <span class="p10-badge warn">nový</span> · 3 Podvržený QR 80&nbsp;Kč <span class="p10-badge warn" style="background:#FBE9E7;color:#C8241A">nahlášený</span></div></div>
+        <div class="r"><span>Ověřeno</span><div>karty 180 × 84 mm, QR 80 mm, PDF 2 strany, nic nepřetéká</div></div>
+        <div class="r"><span>Tahák</span><div>stejná tabulka (karta, scénář, co řekne Strážce, co dál) a poznámka; stav jako štítek, na hlavičce „Porotě neukazovat“</div></div>
+      </div>
+      <div class="note"><b>Po schválení:</b> zkopírovat do <code>print/karticky-porota.html</code>, cesty <code>../../../../print/qr/</code> → <code>qr/</code>, fonty a logo podle umístění, pak <code>node tools/render_karticky.js</code> (vypíše velikost QR v cm – musí být 8,0).</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Rekvizita E · Faktura Energie Plus</h2>
+  <p class="desc">Pro scénář FAKE_ENERGY („jméno nesedí“). A4 faktura od fiktivního dodavatele, bez značky Iris – stejný neutrální styl jako stávající rekvizity (černý pruh DEMO, obyčejné písmo). Účet není nahlášený; QR tvrdí „Energie Plus“, ale banka k účtu eviduje jiné jméno. Iris řekne, že jméno nesedí, a <b>neřekne, komu účet patří</b>.</p>
+  <div class="p10-row">
+    <a class="p10-pv" href="tiskoviny/faktura-energie-plus.html" style="height:648px"><iframe src="tiskoviny/faktura-energie-plus.html" style="height:1296px" title="Faktura Energie Plus"></iframe><span>A4</span></a>
+    <div class="p10-meta">
+      <div class="p10-kv">
+        <div class="r"><span>Soubor</span><div><code>tiskoviny/faktura-energie-plus.html</code></div></div>
+        <div class="r"><span>Částka</span><div>3&nbsp;200,00&nbsp;Kč, VS 2611202601, splatnost 10. 12. 2026</div></div>
+        <div class="r"><span>Účet</span><div>2400184821/2010 · CZ62 2010 0000 0024 0018 4821 (smyšlený, platný kontrolní součet, končí 4821 jako v mockupech)</div></div>
+        <div class="r"><span>QR</span><div>zatím rámeček „QR FAKE_ENERGY – vygeneruje tools/make_print_qr.py“</div></div>
+        <div class="r"><span>Věta Strážce</span><div>„Jméno na faktuře nesedí s údaji banky k tomuto účtu.“</div></div>
+      </div>
+      <div class="note"><b>Zástupné údaje:</b> účet, IBAN, částku a VS sladit s <code>DemoData.FAKE_ENERGY</code> (JayJay), QR doplnit z <code>tools/make_print_qr.py</code> (stejná verze QR jako ostatní), větu podle <code>Phrases</code>. Na obrazovce je pod stránkou jantarové připomenutí, při tisku se nezobrazí.</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Rekvizita F · Podvodná SMS o zásilce</h2>
+  <p class="desc">Pro falešný odkaz (<code>LinkGuard</code>, <code>FlowState.ScamText</code>). Vytištěný telefon v obecném nativním stylu se zprávou o doplatku za zásilku. Bez značky Iris a bez skutečné značky – odesílatel „ZASILKA-INFO“ a doména <code>zasilka-doplatek.example</code> jsou smyšlené (<code>.example</code> je rezervovaná doména). Telefon je zhruba 1,5× větší než skutečný, aby kamera brýlí přečetla text z běžné vzdálenosti; odkaz je na jednom řádku, aby ho OCR nerozdělilo.</p>
+  <div class="p10-row">
+    <a class="p10-pv" href="tiskoviny/podvodna-sms.html" style="height:592px"><iframe src="tiskoviny/podvodna-sms.html" style="height:1184px" title="Podvodná SMS"></iframe><span>A4</span></a>
+    <div class="p10-meta">
+      <div class="p10-kv">
+        <div class="r"><span>Soubor</span><div><code>tiskoviny/podvodna-sms.html</code></div></div>
+        <div class="r"><span>Text</span><div>„Vaše zásilka CZ4471 čeká na doplacení poštovného 39 Kč. Bez platby bude do 24 hodin vrácena odesílateli. Zaplaťte zde: https://zasilka-doplatek.example/4471“</div></div>
+        <div class="r"><span>Signály</span><div>naléhavost (24 hodin), malá platba, hrozba vrácení, odkaz na neznámou doménu, odesílatel bez možnosti odpovědi</div></div>
+        <div class="r"><span>Iris</span><div>varuje před odkazem a <b>nikdy neřekne „je to bezpečné“</b></div></div>
+      </div>
+      <div class="note"><b>Sladit s Poppy:</b> text SMS v <code>DemoData</code> zatím není – stejný text dát do testů <code>ScamTextScorer</code>, ať OCR z brýlí a test čtou totéž. Na pódiu: brýle u vytištěné SMS do 10 s varují.</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Stávající rekvizity</h2>
+  <div class="note">Rekvizity v <code>print/rekvizity.html</code> (O2, parkovací automat a nálepka, Instalatér Novák, Energie Praha, tahák) <b>zůstávají bez značky</b> – jsou to „cizí“ doklady, které Iris čte, takže nesmí nést logo Iris ani žádnou skutečnou značku. Nové rekvizity E a F na ně navazují stejným stylem (černý pruh DEMO, neutrální písmo, patička „Rekvizita X · DEMO“). Jen doporučení: patička stávajících rekvizit zatím zní „Druhé oči · rekvizita X“ – při příští úpravě stačí „Rekvizita X · DEMO“ bez názvu produktu.</div>
+</section>
+
+<section>
+  <h2>Záložní video</h2>
+  <p class="desc">Titulní karty pro záložní záznam dema (M6 – video natáčí tým). Stejný vzhled jako projektor: tmavá plocha, kruhy z rohu, limetková záře, u scény B červená. Štítek „Záznam dema“ porotě poctivě řekne, že nejde o živý přenos. Doporučené délky: úvod 3 s, název scény 2 s, závěr 4 s. Karty se škálují s šířkou; PNG 1920 × 1080 pro střih leží v <code>tiskoviny/video/</code>.</p>
+  <div class="p10-vids">
+    <figure>
+      <div class="frame proj p10-v"><div class="p10-in">
+        <img class="p10-logo" src="assets/iris-logo-cs-inverse.svg" alt="Iris by Česká spořitelna">
+        <div class="p10-tl">Než zaplatíte,<br><em>Iris se podívá.</em></div>
+        <span class="p10-tag"><i></i>Záznam dema</span>
+      </div></div>
+      <figcaption><b>Úvod</b> – logo, claim. <code>video/01-uvod.png</code></figcaption>
+    </figure>
+    <figure>
+      <div class="frame proj p10-v"><div class="p10-in">
+        <img class="p10-logo sm" src="assets/iris-logo-inverse.svg" alt="Iris">
+        <div><div class="p10-k"><i></i>Scéna A</div><div class="p10-st">Marie platí složenku</div><div class="p10-sub">Ťuknutí na brýle, pohled na složenku, „Ano.“, otisk prstu.</div></div>
+        <div class="p10-ft"><span>Iris by Česká spořitelna</span><span>Záznam dema</span></div>
+      </div></div>
+      <figcaption><b>Scéna A</b> – známý příjemce, platba projde. <code>video/02-scena-a.png</code></figcaption>
+    </figure>
+    <figure>
+      <div class="frame proj red p10-v"><div class="p10-in red">
+        <img class="p10-logo sm" src="assets/iris-logo-inverse.svg" alt="Iris">
+        <div><div class="p10-k"><i></i>Scéna B</div><div class="p10-st">Parkovací automat</div><div class="p10-sub">Přes pravý QR kód někdo nalepil svůj.</div></div>
+        <div class="p10-ft"><span>Iris by Česká spořitelna</span><span>Záznam dema</span></div>
+      </div></div>
+      <figcaption><b>Scéna B</b> – podvržený QR, Strážce platbu zastaví. <code>video/03-scena-b.png</code></figcaption>
+    </figure>
+    <figure>
+      <div class="frame proj p10-v"><div class="p10-out">
+        <img class="p10-logo" src="assets/iris-logo-cs-inverse.svg" alt="Iris by Česká spořitelna">
+        <div class="p10-tl">Než zaplatíte, <em>Iris se podívá.</em></div>
+        <div class="p10-ft"><span>Hackathon České spořitelny · 27.–28. 11. 2026</span></div>
+      </div></div>
+      <figcaption><b>Závěr</b> – logo a claim na střed. <code>video/04-zaver.png</code></figcaption>
+    </figure>
+  </div>
+</section>
+
+<div class="doc-foot">Iris by Česká spořitelna · design pro hackathon · 27. 11. 2026</div>
+</body></html>

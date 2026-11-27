@@ -1,7 +1,7 @@
-# Georgův pohled – hlasový bankovní strážce přes Meta brýle
+# Iris by Česká spořitelna – hlasový bankovní strážce přes Meta brýle
 
-*(Produkt se jmenuje **Georgův pohled**. Původní pracovní název Druhé oči zůstává v repu `druhe-oci`
-a v balíčku `cz.druheoci`, ten se nepřejmenovává.)*
+*(Produkt se jmenuje **Iris by Česká spořitelna**, je to samostatná aplikace. Dřívější pracovní názvy
+Druhé oči a Georgův pohled. Repo `druhe-oci` a balíček `cz.druheoci` se nepřejmenovávají.)*
 
 Android aplikace pro hackathon České spořitelny. Uživatel ťukne na brýle a podívá se na QR Platbu,
 fakturu nebo dopis – nebo se zeptá banky. Aplikace ověří příjemce podle historie plateb (Strážce)
@@ -32,7 +32,7 @@ Latence na hardwaru: ťuknutí → první slovo ~1,3 s, ťuknutí → otázka 3,
 
 ## Hackathon (pá 15:00 → so 12:00)
 
-Tým: JayJay (data, ML, release), Poppy (AI asistent, falešné odkazy, hlas), design (George UI, značka, slidy,
+Tým: JayJay (data, ML, release), Poppy (AI asistent, falešné odkazy, hlas), design (Iris UI, značka, slidy,
 rekvizity), Krab (pitch). Stavíme na tomto repu:
 
 1. **Ověření jména příjemce** (`PayeeRegistry`, `PayeeNameMatcher`, `RiskLevel.NAME_MISMATCH`, scénář FAKE_ENERGY).
@@ -40,7 +40,8 @@ rekvizity), Krab (pitch). Stavíme na tomto repu:
 2. **Falešný odkaz v SMS/dopisu** (`LinkGuard`, `ScamTextScorer`, `FlowState.ScamText`). Nikdy neříká „je to bezpečné“.
 3. **Asistent jen na peníze** (`QuestionRouter` → `BankQuestion`, `OffTopic`, `Faq`). LLM jen převede otázku na záměr,
    čísla počítá telefon. Pravidla (`BankQuestionParser`) první, LLM jen při `Unknown`, timeout 2,5 s.
-4. **Vzhled George** z `ui/concept/BankConcept.kt`. `DemoScreen` (projektor) musí dál fungovat.
+4. **Vzhled Iris** (světlý, grafit + limetkový akcent, design spec od designu). Aplikace není nový George:
+   bez přehledu účtu a ručních plateb. `DemoScreen` (projektor) musí dál fungovat.
 
 Kontrakt v2 a tabulka vlastnictví souborů jsou v `docs/GAMEPLAN.md`. Scény A a B musí projít na každém checkpointu
 (19:00, 23:00, 01:30, 08:00).

@@ -1,0 +1,321 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Iris · Nové stavy</title><link rel="stylesheet" href="iris.css">
+<style>
+/* 07 – Nové stavy: lokální doplňky (kandidáti na iris.css) */
+.p07-src { display:flex; align-items:center; gap:7px; margin-top:16px; padding-top:12px; border-top:1px solid var(--line-dark); font-size:var(--f12); color:var(--mut-dark); }
+.p07-src .ms { font-size:16px; }
+.p07-msg { background:var(--surface); border-radius:var(--r); padding:12px 16px 13px; font-size:var(--f13); line-height:1.45; }
+.p07-msg u { text-decoration:none; color:var(--amber); font-weight:500; border-bottom:1px solid currentColor; }
+.p07-msg u.r { color:var(--red); }
+.p07-from { display:block; font-size:var(--f12); color:var(--mut); margin-bottom:3px; }
+.p07-msg + .grp { margin-top:18px; }
+.why .r.p07-ok > .ms { color:var(--lime-text); }
+</style>
+</head><body class="doc">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="roh" viewBox="0 0 40 40"><clipPath id="roh-c"><path d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0Z"/></clipPath><g clip-path="url(#roh-c)"><path fill-rule="evenodd" style="fill:var(--roh-body,#0F1113)" d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0ZM27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0ZM21.95 0A18.05 18.05 0 1 0 58.05 0A18.05 18.05 0 1 0 21.95 0ZM20.05 0A19.95 19.95 0 1 0 59.95 0A19.95 19.95 0 1 0 20.05 0ZM15.45 0A24.55 24.55 0 1 0 64.55 0A24.55 24.55 0 1 0 15.45 0ZM13.55 0A26.45 26.45 0 1 0 66.45 0A26.45 26.45 0 1 0 13.55 0ZM8.95 0A31.05 31.05 0 1 0 71.05 0A31.05 31.05 0 1 0 8.95 0ZM7.05 0A32.95 32.95 0 1 0 72.95 0A32.95 32.95 0 1 0 7.05 0Z"/><path style="fill:var(--roh-corner,#C6FF1A)" d="M27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0Z"/></g></symbol></svg>
+<header class="doc-top"><a href="index.html" class="brand"><svg class="sym" style="width:22px;height:22px"><use href="#roh"/></svg><span class="bw">iris</span><span style="font-size:12px;color:#5C6370;margin-left:8px;letter-spacing:0">design</span></a><nav><a href="index.html">Přehled</a><a href="01-znacka.html">Značka</a><a href="02-tok-platby.html">Tok platby</a><a href="03-projektor.html">Projektor</a><a href="04-slidy.html">Slidy</a><a href="05-aktivita.html">Aktivita</a><a href="06-nastaveni.html">Nastavení</a><a href="07-nove-stavy.html" class="on">Nové stavy</a><a href="08-pruvodce.html">Průvodce</a><a href="09-pristupnost.html">Přístupnost</a><a href="10-tiskoviny.html">Tiskoviny</a><a href="11-drobnosti.html">Drobnosti</a></nav></header>
+<div class="doc-hero"><h1>Nové stavy</h1><p>Obrazovky pro funkce z hackathonu (kontrakt v2) a stavy, které ještě neměly design. Rozhodnutí a varování jsou celá obrazovka s hero, průběh a informace jsou karta Iris na Domů. Jantar = otázka s upozorněním, červená = zastaveno nebo podvod, vždy se slovem. Věty jsou z Phrases.kt, nové věty jsou návrh.</p></div>
+
+<section><h2>1 · Jméno nesedí</h2><p class="desc">Ověření jména příjemce (<code>PayeeRegistry</code>, <code>PayeeNameMatcher</code>). <code>NO_MATCH</code> → <code>RiskLevel.NAME_MISMATCH</code>: v demu se chová jako nahlášený účet, platbu nenabídne a nabídne zavolat Lence. Při neshodě Iris nikdy neříká, komu účet patří. Jméno z registru smí zaznít jen u <code>CLOSE_MATCH</code>.</p>
+<div class="grid">
+<div class="shot">
+<div class="phone"><div class="scr" style="background:#0F1113">
+<div class="hero amber"><div class="sb w"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div><div class="emb"><span class="ms">person_search</span></div><h4>Jméno se liší</h4><div class="sub">Instalatér Novák · 3&nbsp;500&nbsp;Kč</div></div>
+<div class="sheet">
+<div class="grp">Proč se ptám</div>
+<div class="list why amber"><div class="r"><span class="ms">badge</span><span>Na QR kódu je Instalatér Novák. Účet je vedený na jméno Pavel Novák.</span></div><div class="r"><span class="ms">person_add</span><span>Tomuto účtu jste ještě neplatila. Účet končí 7788.</span></div></div>
+<div class="say"><span class="wv"><span class="ms">graphic_eq</span></span><span><b>Iris:</b> Pozor. Na QR kódu je Instalatér Novák, účet je ale vedený na jméno Pavel Novák. Opravdu zaplatit?</span></div>
+<div class="btns"><div class="btn pri">Ne, nezaplatit</div><div class="btn sec2">Ano, zaplatit</div></div>
+</div>
+</div></div><div class="cap"><b>Jméno se liší – otázka</b><code>FlowState.Asking</code>, <code>NameMatch.CLOSE_MATCH</code> (jméno z registru smí zaznít). Hero jantar. Tmavé tlačítko je to, co Iris doporučuje.</div></div>
+<div class="shot">
+<div class="phone"><div class="scr" style="background:#0F1113">
+<div class="hero"><div class="sb w"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div><div class="emb"><span class="ms">front_hand</span></div><h4>Platbu jsem zastavila</h4><div class="sub">Energie Plus · 3&nbsp;200&nbsp;Kč</div></div>
+<div class="sheet">
+<div class="grp">Proč</div>
+<div class="list why"><div class="r"><span class="ms">person_alert</span><span>Jméno na QR kódu nesedí s údaji banky k tomuto účtu.</span></div><div class="r"><span class="ms">history</span><span>Tomuto účtu jste nikdy neplatila.</span></div></div>
+<div class="say"><span class="wv"><span class="ms">graphic_eq</span></span><span><b>Iris:</b> Pozor. Jméno na QR kódu nesedí s účtem. Doporučuji neplatit. Chcete zavolat Lence?</span></div>
+<div class="btns"><div class="btn pri"><span class="ms">call</span>Zavolat Lence</div><div class="btn sec2"><span class="ms">flag</span>Nahlásit bance</div></div>
+<div class="close">Zavřít</div>
+</div>
+</div></div><div class="cap"><b>Jméno nesedí – zastaveno</b><code>FlowState.Warned</code>, <code>RiskLevel.NAME_MISMATCH</code>, scénář FAKE_ENERGY. Hero červená, nikdy nevede k platbě.</div></div>
+<div class="shot">
+<div class="phone"><div class="scr">
+<div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+<div class="body">
+<div class="hdr"><div class="brand"><svg class="sym"><use href="#roh"/></svg><span class="bw">iris</span></div><div class="av">M</div></div>
+<div class="greet">Dobrý den, Marie</div>
+<div class="gsub">Tento měsíc Iris zastavila <b>3&nbsp;platby</b> a&nbsp;ochránila <b>4&nbsp;529&nbsp;Kč</b>.</div>
+<div class="ic glow-red">
+<div class="ic-top"><span class="stt"><i class="dot red"></i>Zastaveno</span><span class="dev"><span class="ms">eyeglasses</span>Ray-Ban Meta</span></div>
+<div class="ic-title">Jméno nesedí s účtem. Platbu jsem zastavila.</div>
+<div class="ic-sub">Energie Plus · 3&nbsp;200&nbsp;Kč · účet … 4821</div>
+<div class="ic-btns"><div class="btn lime sm"><span class="ms">call</span>Zavolat Lence</div><div class="btn ghost-d sm">Proč?</div></div>
+</div>
+<div class="sec">Poslední aktivita<span class="all">Vše</span></div>
+<div class="list"><div class="it"><span class="ico"><span class="ms">bolt</span></span><div class="tt"><b>Energie Plus</b><span>Jméno nesedí s účtem</span></div><div class="am"><b>3&nbsp;200&nbsp;Kč</b><span class="st bad">Zastaveno</span></div></div>
+<div class="it"><span class="ico"><span class="ms">smartphone</span></span><div class="tt"><b>O2</b><span>Ověřeno podle historie</span></div><div class="am"><b>−1&nbsp;249&nbsp;Kč</b><span class="st ok"><i class="dot"></i>Zaplaceno</span></div></div></div>
+</div>
+<div class="nav"><div class="on"><span class="ni"><span class="ms">home</span></span>Domů</div><div><span class="ni"><span class="ms">history</span></span>Aktivita</div><div><span class="ni"><span class="ms">settings</span></span>Nastavení</div></div>
+</div></div><div class="cap"><b>Jméno nesedí – karta na Domů</b>Karta Iris po varování, když se uživatel vrátí do aplikace. Červená záře jen u zastavené platby.</div></div>
+</div></section>
+
+<section><h2>2 · Podezřelá zpráva</h2><p class="desc"><code>FlowState.ScamText(verdict, summary)</code> z <code>LinkGuard</code>. Jantar = podezřelé (zkrácený nebo neznámý odkaz, nátlak), červená = podvod (adresa napodobuje banku, chce přihlášení, „bezpečný účet“). Akce vždy: Zavolat Lence, Nahlásit, Zavřít. Iris nikdy neřekne „je to bezpečné“, nanejvýš „nenašla jsem nic podezřelého“.</p>
+<div class="grid">
+<div class="shot">
+<div class="phone"><div class="scr" style="background:#0F1113">
+<div class="hero amber" style="height:300px"><div class="sb w"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div><div class="emb"><span class="ms">gpp_maybe</span></div><h4>Podezřelá zpráva</h4><div class="sub">SMS se zkráceným odkazem</div></div>
+<div class="sheet" style="top:284px">
+<div class="p07-msg"><span class="p07-from">SMS · +420 7•• ••• 318</span>Vaše zásilka čeká na doplacení poštovného 48 Kč. Zaplaťte do 24 hodin: <u>bit.ly/zas-2611</u></div>
+<div class="grp">Proč</div>
+<div class="list why amber"><div class="r"><span class="ms">link</span><span>Zkrácený odkaz. Není vidět, kam vede.</span></div><div class="r"><span class="ms">timer</span><span>Tlačí na čas: „do 24 hodin“.</span></div></div>
+<div class="say"><span class="wv"><span class="ms">graphic_eq</span></span><span><b>Iris:</b> Tahle zpráva vypadá podezřele. Na odkaz neklikejte. Chcete zavolat Lence?</span></div>
+<div class="btns row"><div class="btn pri"><span class="ms">call</span>Zavolat Lence</div><div class="btn sec2">Nahlásit</div></div>
+<div class="close">Zavřít</div>
+</div>
+</div></div><div class="cap"><b>Podezřelá zpráva – jantar</b>Důvody <code>SHORT_LINK</code>, <code>URGENCY</code>. Zpráva zmenšená, odkaz zvýrazněný a neklikatelný.</div></div>
+<div class="shot">
+<div class="phone"><div class="scr" style="background:#0F1113">
+<div class="hero" style="height:300px"><div class="sb w"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div><div class="emb"><span class="ms">phishing</span></div><h4>Podvodná zpráva</h4><div class="sub">SMS napodobuje banku</div></div>
+<div class="sheet" style="top:284px">
+<div class="p07-msg"><span class="p07-from">SMS · +420 6•• ••• 052</span>Váš účet bude do 24 hodin zablokován. Ověřte svou totožnost: <u class="r">csas-overeni.top/login</u></div>
+<div class="grp">Proč</div>
+<div class="list why"><div class="r"><span class="ms">language</span><span>Adresa napodobuje banku, ale není její.</span></div><div class="r"><span class="ms">password</span><span>Chce přihlášení přes odkaz ve zprávě.</span></div><div class="r"><span class="ms">timer</span><span>Tlačí na čas: „do 24 hodin“, „zablokován“.</span></div></div>
+<div class="say"><span class="wv"><span class="ms">graphic_eq</span></span><span><b>Iris:</b> Pozor. Tohle je podvodná zpráva. Na odkaz neklikejte a nic nevyplňujte. Chcete zavolat Lence?</span></div>
+<div class="btns row"><div class="btn pri"><span class="ms">call</span>Zavolat Lence</div><div class="btn sec2">Nahlásit</div></div>
+<div class="close">Zavřít</div>
+</div>
+</div></div><div class="cap"><b>Podvodná zpráva – červená</b>Důvody <code>LOOKALIKE_DOMAIN</code>, <code>ASKS_LOGIN</code>, <code>URGENCY</code>. Doména v textu je smyšlená.</div></div>
+<div class="shot">
+<div class="phone"><div class="scr">
+<div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+<div class="body">
+<div class="hdr"><div class="brand"><svg class="sym"><use href="#roh"/></svg><span class="bw">iris</span></div><div class="av">M</div></div>
+<div class="greet">Dobrý den, Marie</div>
+<div class="gsub">Tento měsíc Iris zastavila <b>3&nbsp;platby</b> a&nbsp;ochránila <b>4&nbsp;529&nbsp;Kč</b>.</div>
+<div class="ic glow-amber">
+<div class="ic-top"><span class="stt"><i class="dot amber"></i>Podezřelá zpráva</span><span class="dev"><span class="ms">eyeglasses</span>Ray-Ban Meta</span></div>
+<div class="ic-title">Na odkaz neklikejte. Zpráva tlačí na čas a odkaz je zkrácený.</div>
+<div class="ic-sub">SMS o zásilce · bit.ly/zas-2611</div>
+<div class="ic-btns"><div class="btn lime sm"><span class="ms">call</span>Zavolat Lence</div><div class="btn ghost-d sm">Proč?</div></div>
+</div>
+<div class="sec">Poslední aktivita<span class="all">Vše</span></div>
+<div class="list"><div class="it"><span class="ico"><span class="ms">smartphone</span></span><div class="tt"><b>O2</b><span>Ověřeno podle historie</span></div><div class="am"><b>−1&nbsp;249&nbsp;Kč</b><span class="st ok"><i class="dot"></i>Zaplaceno</span></div></div>
+<div class="it"><span class="ico"><span class="ms">local_parking</span></span><div class="tt"><b>Parkování Praha</b><span>Účet nahlásili jiní klienti</span></div><div class="am"><b>80&nbsp;Kč</b><span class="st bad">Zastaveno</span></div></div></div>
+</div>
+<div class="nav"><div class="on"><span class="ni"><span class="ms">home</span></span>Domů</div><div><span class="ni"><span class="ms">history</span></span>Aktivita</div><div><span class="ni"><span class="ms">settings</span></span>Nastavení</div></div>
+</div></div><div class="cap"><b>Podezřelá zpráva – karta na Domů</b>Stejný stav jako karta (zadání GAMEPLAN: „karta pro FlowState.ScamText“).</div></div>
+<div class="shot">
+<div class="phone"><div class="scr">
+<div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+<div class="body">
+<div class="hdr"><div class="brand"><svg class="sym"><use href="#roh"/></svg><span class="bw">iris</span></div><div class="av">M</div></div>
+<div class="greet">Dobrý den, Marie</div>
+<div class="gsub">Tento měsíc Iris zastavila <b>3&nbsp;platby</b> a&nbsp;ochránila <b>4&nbsp;529&nbsp;Kč</b>.</div>
+<div class="ic glow">
+<div class="ic-top"><span class="stt"><i class="dot grey"></i>Zpráva</span><span class="dev"><span class="ms">eyeglasses</span>Ray-Ban Meta</span></div>
+<div class="ic-title">Nenašla jsem nic podezřelého.</div>
+<div class="ic-sub">Odkaz ani nátlak ve zprávě nevidím. Když si nejste jistá, zeptejte se Lenky.</div>
+<div class="ic-btns"><div class="btn ghost-d sm"><span class="ms">call</span>Zavolat Lence</div></div>
+</div>
+<div class="sec">Poslední aktivita<span class="all">Vše</span></div>
+<div class="list"><div class="it"><span class="ico"><span class="ms">smartphone</span></span><div class="tt"><b>O2</b><span>Ověřeno podle historie</span></div><div class="am"><b>−1&nbsp;249&nbsp;Kč</b><span class="st ok"><i class="dot"></i>Zaplaceno</span></div></div>
+<div class="it"><span class="ico"><span class="ms">local_parking</span></span><div class="tt"><b>Parkování Praha</b><span>Účet nahlásili jiní klienti</span></div><div class="am"><b>80&nbsp;Kč</b><span class="st bad">Zastaveno</span></div></div></div>
+</div>
+<div class="nav"><div class="on"><span class="ni"><span class="ms">home</span></span>Domů</div><div><span class="ni"><span class="ms">history</span></span>Aktivita</div><div><span class="ni"><span class="ms">settings</span></span>Nastavení</div></div>
+</div></div><div class="cap"><b>Nic podezřelého</b>Nepodezřelý text: šedá tečka, žádná limetka ani „bezpečné“. Vždy cesta ven přes Lenku.</div></div>
+</div></section>
+
+<section><h2>3 · Asistent jen na peníze</h2><p class="desc"><code>QuestionRouter</code> převede otázku na <code>BankQuestion</code>, čísla počítá telefon. Karta Iris ukáže, co Iris slyšela (kurzívou), odpověď a zdroj dat. Do AI jde jen text otázky. Žádný zůstatek na obrazovce.</p>
+<div class="grid">
+<div class="shot">
+<div class="phone"><div class="scr">
+<div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+<div class="body">
+<div class="hdr"><div class="brand"><svg class="sym"><use href="#roh"/></svg><span class="bw">iris</span></div><div class="av">M</div></div>
+<div class="greet">Dobrý den, Marie</div>
+<div class="gsub">Tento měsíc Iris zastavila <b>3&nbsp;platby</b> a&nbsp;ochránila <b>4&nbsp;529&nbsp;Kč</b>.</div>
+<div class="ic glow">
+<div class="ic-top"><span class="stt"><i class="dot"></i>Odpověď</span><span class="dev"><span class="ms">eyeglasses</span>Ray-Ban Meta</span></div>
+<div class="ic-heard">„Kolik jsem utratila za jídlo minulý měsíc?“</div>
+<div class="ic-amt">6&nbsp;480&nbsp;Kč</div>
+<div class="ic-sub">V říjnu jste za jídlo utratila 6&nbsp;480&nbsp;Kč. Nejvíc Albert, 3&nbsp;920&nbsp;Kč. Celkem 14 plateb.</div>
+<div class="p07-src"><span class="ms">database</span>Zdroj: API České spořitelny (sandbox)</div>
+</div>
+<div class="sec">Poslední aktivita<span class="all">Vše</span></div>
+<div class="list"><div class="it"><span class="ico"><span class="ms">smartphone</span></span><div class="tt"><b>O2</b><span>Ověřeno podle historie</span></div><div class="am"><b>−1&nbsp;249&nbsp;Kč</b><span class="st ok"><i class="dot"></i>Zaplaceno</span></div></div>
+<div class="it"><span class="ico"><span class="ms">local_parking</span></span><div class="tt"><b>Parkování Praha</b><span>Účet nahlásili jiní klienti</span></div><div class="am"><b>80&nbsp;Kč</b><span class="st bad">Zastaveno</span></div></div></div>
+</div>
+<div class="nav"><div class="on"><span class="ni"><span class="ms">home</span></span>Domů</div><div><span class="ni"><span class="ms">history</span></span>Aktivita</div><div><span class="ni"><span class="ms">settings</span></span>Nastavení</div></div>
+</div></div><div class="cap"><b>Odpověď se zdrojem</b><code>FlowState.BankAnswer</code>. Zdroj = <code>AccountData.sourceLabel</code> (v demu „demo data“).</div></div>
+<div class="shot">
+<div class="phone"><div class="scr">
+<div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+<div class="body">
+<div class="hdr"><div class="brand"><svg class="sym"><use href="#roh"/></svg><span class="bw">iris</span></div><div class="av">M</div></div>
+<div class="greet">Dobrý den, Marie</div>
+<div class="gsub">Tento měsíc Iris zastavila <b>3&nbsp;platby</b> a&nbsp;ochránila <b>4&nbsp;529&nbsp;Kč</b>.</div>
+<div class="ic glow">
+<div class="ic-top"><span class="stt"><i class="dot grey"></i>Mimo peníze</span><span class="dev"><span class="ms">eyeglasses</span>Ray-Ban Meta</span></div>
+<div class="ic-heard">„Jak se dělá svíčková?“</div>
+<div class="ic-title">S tím vám neporadím, jsem tu na peníze a platby.</div>
+<div class="ic-sub">Zkuste třeba: Kolik jsem utratila za jídlo? Kde je nejbližší bankomat?</div>
+</div>
+<div class="sec">Poslední aktivita<span class="all">Vše</span></div>
+<div class="list"><div class="it"><span class="ico"><span class="ms">smartphone</span></span><div class="tt"><b>O2</b><span>Ověřeno podle historie</span></div><div class="am"><b>−1&nbsp;249&nbsp;Kč</b><span class="st ok"><i class="dot"></i>Zaplaceno</span></div></div>
+<div class="it"><span class="ico"><span class="ms">local_parking</span></span><div class="tt"><b>Parkování Praha</b><span>Účet nahlásili jiní klienti</span></div><div class="am"><b>80&nbsp;Kč</b><span class="st bad">Zastaveno</span></div></div></div>
+</div>
+<div class="nav"><div class="on"><span class="ni"><span class="ms">home</span></span>Domů</div><div><span class="ni"><span class="ms">history</span></span>Aktivita</div><div><span class="ni"><span class="ms">settings</span></span>Nastavení</div></div>
+</div></div><div class="cap"><b>Mimo téma</b><code>BankQuestion.OffTopic</code>. Věta z GAMEPLAN, pod ní dva příklady otázek. Šedá tečka.</div></div>
+<div class="shot">
+<div class="phone"><div class="scr">
+<div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+<div class="body">
+<div class="hdr"><div class="brand"><svg class="sym"><use href="#roh"/></svg><span class="bw">iris</span></div><div class="av">M</div></div>
+<div class="greet">Dobrý den, Marie</div>
+<div class="gsub">Tento měsíc Iris zastavila <b>3&nbsp;platby</b> a&nbsp;ochránila <b>4&nbsp;529&nbsp;Kč</b>.</div>
+<div class="ic glow">
+<div class="ic-top"><span class="stt"><i class="dot"></i>Nápověda</span><span class="dev"><span class="ms">eyeglasses</span>Ray-Ban Meta</span></div>
+<div class="ic-heard">„Ztratila jsem kartu, co teď?“</div>
+<div class="ic-title">Kartu si hned zablokujte v Georgi.</div>
+<div class="ic-sub">Když do Georgi nemůžete, zavolejte bance. Číslo najdete na webu České spořitelny.</div>
+<div class="p07-src"><span class="ms">menu_book</span>Zdroj: ověřené odpovědi Iris</div>
+</div>
+<div class="sec">Poslední aktivita<span class="all">Vše</span></div>
+<div class="list"><div class="it"><span class="ico"><span class="ms">smartphone</span></span><div class="tt"><b>O2</b><span>Ověřeno podle historie</span></div><div class="am"><b>−1&nbsp;249&nbsp;Kč</b><span class="st ok"><i class="dot"></i>Zaplaceno</span></div></div>
+<div class="it"><span class="ico"><span class="ms">local_parking</span></span><div class="tt"><b>Parkování Praha</b><span>Účet nahlásili jiní klienti</span></div><div class="am"><b>80&nbsp;Kč</b><span class="st bad">Zastaveno</span></div></div></div>
+</div>
+<div class="nav"><div class="on"><span class="ni"><span class="ms">home</span></span>Domů</div><div><span class="ni"><span class="ms">history</span></span>Aktivita</div><div><span class="ni"><span class="ms">settings</span></span>Nastavení</div></div>
+</div></div><div class="cap"><b>Nápověda</b><code>BankQuestion.Faq(id)</code> z <code>BankFaq</code>. Bez vymyšlených telefonních čísel.</div></div>
+</div></section>
+
+<section><h2>4 · Další otázky</h2><p class="desc"><code>FlowState.Asking</code> s upozorněním: hero jantar, „Proč se ptám“, věta Iris doslova z <code>Phrases.kt</code>. Pravidlo tlačítek: tmavé (primární) je to, co Iris doporučuje – u „Pozor…“ je to Ne, u nového příjemce Ano.</p>
+<div class="grid">
+<div class="shot">
+<div class="phone"><div class="scr" style="background:#0F1113">
+<div class="hero amber"><div class="sb w"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div><div class="emb"><span class="ms">person_add</span></div><h4>Nový příjemce</h4><div class="sub">Instalatér Novák · 3&nbsp;500&nbsp;Kč</div></div>
+<div class="sheet">
+<div class="grp">Proč se ptám</div>
+<div class="list why amber"><div class="r"><span class="ms">person_add</span><span>Tomuto účtu jste ještě neplatila. Účet končí 7788.</span></div><div class="r p07-ok"><span class="ms">how_to_reg</span><span>Jméno odpovídá účtu.</span></div></div>
+<div class="say"><span class="wv"><span class="ms">graphic_eq</span></span><span><b>Iris:</b> Platba 3 500 Kč na účet, kterému jste ještě neplatila. Účet končí 7788. Jméno odpovídá účtu. Zaplatit?</span></div>
+<div class="btns"><div class="btn pri">Ano, zaplatit</div><div class="btn sec2">Ne</div></div>
+</div>
+</div></div><div class="cap"><b>Nový příjemce</b><code>RiskLevel.NEW_RECIPIENT</code>, <code>NameMatch.MATCH</code> přidá „Jméno odpovídá účtu.“ (limetkový text, ne výplň).</div></div>
+<div class="shot">
+<div class="phone"><div class="scr" style="background:#0F1113">
+<div class="hero amber"><div class="sb w"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div><div class="emb"><span class="ms">trending_up</span></div><h4>Neobvyklá částka</h4><div class="sub">Energie Praha · 12&nbsp;000&nbsp;Kč</div></div>
+<div class="sheet">
+<div class="grp">Proč se ptám</div>
+<div class="list why amber"><div class="r"><span class="ms">trending_up</span><span>Obvykle platíte kolem 1 205 Kč. Tohle je asi 10× víc.</span></div><div class="r"><span class="ms">history</span><span>Tomuto účtu platíte každý měsíc, naposledy 20. října.</span></div></div>
+<div class="say"><span class="wv"><span class="ms">graphic_eq</span></span><span><b>Iris:</b> Pozor. Tomuto účtu obvykle platíte kolem 1 205 Kč. Tohle je 12 000 Kč. Opravdu zaplatit?</span></div>
+<div class="btns"><div class="btn pri">Ne, nezaplatit</div><div class="btn sec2">Ano, zaplatit</div></div>
+</div>
+</div></div><div class="cap"><b>Neobvyklá částka</b><code>RiskLevel.UNUSUAL_AMOUNT</code> (> 3× medián). Medián 12 plateb Energie Praha = 1 205 Kč.</div></div>
+<div class="shot">
+<div class="phone"><div class="scr" style="background:#0F1113">
+<div class="hero amber"><div class="sb w"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div><div class="emb"><span class="ms">content_copy</span></div><h4>Dvojí platba</h4><div class="sub">O2 · 1&nbsp;249&nbsp;Kč</div></div>
+<div class="sheet">
+<div class="grp">Proč se ptám</div>
+<div class="list why amber"><div class="r"><span class="ms">content_copy</span><span>Tuto platbu jste už zaplatila dnes v 9:12.</span></div><div class="r"><span class="ms">receipt_long</span><span>Stejný účet … 7890, částka i variabilní symbol 2611.</span></div></div>
+<div class="say"><span class="wv"><span class="ms">graphic_eq</span></span><span><b>Iris:</b> Pozor. Tuto platbu 1 249 Kč jste už zaplatila dnes v 9:12. Opravdu zaplatit znovu?</span></div>
+<div class="btns"><div class="btn pri">Ne, nezaplatit</div><div class="btn sec2">Ano, zaplatit znovu</div></div>
+</div>
+</div></div><div class="cap"><b>Dvojí platba</b><code>RiskLevel.DUPLICATE</code>, <code>duplicateOf</code> = dnešní platba O2 v 9:12.</div></div>
+</div></section>
+
+<section><h2>5 · Ostatní</h2><p class="desc">Průběh a informace jsou karta Iris na Domů, ne celá obrazovka. Zrušení je šedé, chyba jantarová, vždy s cestou dál.</p>
+<div class="grid">
+<div class="shot">
+<div class="phone"><div class="scr">
+<div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+<div class="body">
+<div class="hdr"><div class="brand"><svg class="sym"><use href="#roh"/></svg><span class="bw">iris</span></div><div class="av">M</div></div>
+<div class="greet">Dobrý den, Marie</div>
+<div class="gsub">Tento měsíc Iris zastavila <b>3&nbsp;platby</b> a&nbsp;ochránila <b>4&nbsp;529&nbsp;Kč</b>.</div>
+<div class="ic glow">
+<div class="ic-top"><span class="stt"><i class="dot grey"></i>Zrušeno</span><span class="dev"><span class="ms">eyeglasses</span>Ray-Ban Meta</span></div>
+<div class="ic-title">Platba zrušena. Nic se nezaplatilo.</div>
+<div class="ic-sub">Instalatér Novák · 3&nbsp;500&nbsp;Kč · účet … 7788</div>
+<div class="b1"><span class="ms">photo_camera</span>Podívat se znovu</div>
+</div>
+<div class="sec">Poslední aktivita<span class="all">Vše</span></div>
+<div class="list"><div class="it"><span class="ico"><span class="ms">smartphone</span></span><div class="tt"><b>O2</b><span>Ověřeno podle historie</span></div><div class="am"><b>−1&nbsp;249&nbsp;Kč</b><span class="st ok"><i class="dot"></i>Zaplaceno</span></div></div>
+<div class="it"><span class="ico"><span class="ms">local_parking</span></span><div class="tt"><b>Parkování Praha</b><span>Účet nahlásili jiní klienti</span></div><div class="am"><b>80&nbsp;Kč</b><span class="st bad">Zastaveno</span></div></div></div>
+</div>
+<div class="nav"><div class="on"><span class="ni"><span class="ms">home</span></span>Domů</div><div><span class="ni"><span class="ms">history</span></span>Aktivita</div><div><span class="ni"><span class="ms">settings</span></span>Nastavení</div></div>
+</div></div><div class="cap"><b>Zrušeno</b><code>FlowState.Cancelled</code>. „Platba zrušena.“ + „Nic se nezaplatilo.“</div></div>
+<div class="shot">
+<div class="phone"><div class="scr">
+<div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+<div class="body">
+<div class="hdr"><div class="brand"><svg class="sym"><use href="#roh"/></svg><span class="bw">iris</span></div><div class="av">M</div></div>
+<div class="greet">Dobrý den, Marie</div>
+<div class="gsub">Tento měsíc Iris zastavila <b>3&nbsp;platby</b> a&nbsp;ochránila <b>4&nbsp;529&nbsp;Kč</b>.</div>
+<div class="ic glow">
+<div class="ic-top"><span class="stt"><i class="dot amber"></i>Fotím telefonem</span><span class="dev"><span class="ms">eyeglasses</span>Brýle nevyfotily</span></div>
+<div class="ic-title">Brýle nepořídily fotku. Namiřte telefon na QR kód.</div>
+<div class="finder"></div>
+</div>
+<div class="sec">Poslední aktivita<span class="all">Vše</span></div>
+<div class="list"><div class="it"><span class="ico"><span class="ms">smartphone</span></span><div class="tt"><b>O2</b><span>Ověřeno podle historie</span></div><div class="am"><b>−1&nbsp;249&nbsp;Kč</b><span class="st ok"><i class="dot"></i>Zaplaceno</span></div></div>
+<div class="it"><span class="ico"><span class="ms">local_parking</span></span><div class="tt"><b>Parkování Praha</b><span>Účet nahlásili jiní klienti</span></div><div class="am"><b>80&nbsp;Kč</b><span class="st bad">Zastaveno</span></div></div></div>
+</div>
+<div class="nav"><div class="on"><span class="ni"><span class="ms">home</span></span>Domů</div><div><span class="ni"><span class="ms">history</span></span>Aktivita</div><div><span class="ni"><span class="ms">settings</span></span>Nastavení</div></div>
+</div></div><div class="cap"><b>Chyba – fotí telefon</b><code>FlowState.Capturing</code> po 3 s bez fotky z brýlí: hledáček telefonu v kartě.</div></div>
+<div class="shot">
+<div class="phone"><div class="scr">
+<div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+<div class="body">
+<div class="hdr"><div class="brand"><svg class="sym"><use href="#roh"/></svg><span class="bw">iris</span></div><div class="av">M</div></div>
+<div class="greet">Dobrý den, Marie</div>
+<div class="gsub">Tento měsíc Iris zastavila <b>3&nbsp;platby</b> a&nbsp;ochránila <b>4&nbsp;529&nbsp;Kč</b>.</div>
+<div class="ic glow-amber">
+<div class="ic-top"><span class="stt"><i class="dot amber"></i>Nepovedlo se</span><span class="dev"><span class="ms">eyeglasses</span>Ray-Ban Meta</span></div>
+<div class="ic-title">Brýle nepořídily fotku. Ťukněte a zkuste to znovu.</div>
+<div class="b1"><span class="ms">refresh</span>Zkusit znovu</div>
+</div>
+<div class="sec">Poslední aktivita<span class="all">Vše</span></div>
+<div class="list"><div class="it"><span class="ico"><span class="ms">smartphone</span></span><div class="tt"><b>O2</b><span>Ověřeno podle historie</span></div><div class="am"><b>−1&nbsp;249&nbsp;Kč</b><span class="st ok"><i class="dot"></i>Zaplaceno</span></div></div>
+<div class="it"><span class="ico"><span class="ms">local_parking</span></span><div class="tt"><b>Parkování Praha</b><span>Účet nahlásili jiní klienti</span></div><div class="am"><b>80&nbsp;Kč</b><span class="st bad">Zastaveno</span></div></div></div>
+</div>
+<div class="nav"><div class="on"><span class="ni"><span class="ms">home</span></span>Domů</div><div><span class="ni"><span class="ms">history</span></span>Aktivita</div><div><span class="ni"><span class="ms">settings</span></span>Nastavení</div></div>
+</div></div><div class="cap"><b>Chyba – bez fotky</b><code>FlowState.Failed</code>, věta <code>phrases.noPhoto</code>.</div></div>
+<div class="shot">
+<div class="phone"><div class="scr">
+<div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+<div class="body">
+<div class="hdr"><div class="brand"><svg class="sym"><use href="#roh"/></svg><span class="bw">iris</span></div><div class="av">M</div></div>
+<div class="greet">Dobrý den, Marie</div>
+<div class="gsub">Tento měsíc Iris zastavila <b>3&nbsp;platby</b> a&nbsp;ochránila <b>4&nbsp;529&nbsp;Kč</b>.</div>
+<div class="ic glow">
+<div class="ic-top"><span class="stt"><i class="dot"></i>Dopis</span><span class="dev"><span class="ms">eyeglasses</span>Ray-Ban Meta</span></div>
+<div class="ic-title">Dopis od Energie Praha: vyúčtování, doplatek 2&nbsp;340&nbsp;Kč, splatnost 10. prosince.</div>
+<div class="ic-sub">Na dopisu jsou platební údaje. Mám je ověřit a zaplatit?</div>
+<div class="ic-btns"><div class="btn lime sm">Ověřit a zaplatit</div><div class="btn ghost-d sm">Ne</div></div>
+</div>
+<div class="sec">Poslední aktivita<span class="all">Vše</span></div>
+<div class="list"><div class="it"><span class="ico"><span class="ms">smartphone</span></span><div class="tt"><b>O2</b><span>Ověřeno podle historie</span></div><div class="am"><b>−1&nbsp;249&nbsp;Kč</b><span class="st ok"><i class="dot"></i>Zaplaceno</span></div></div>
+<div class="it"><span class="ico"><span class="ms">local_parking</span></span><div class="tt"><b>Parkování Praha</b><span>Účet nahlásili jiní klienti</span></div><div class="am"><b>80&nbsp;Kč</b><span class="st bad">Zastaveno</span></div></div></div>
+</div>
+<div class="nav"><div class="on"><span class="ni"><span class="ms">home</span></span>Domů</div><div><span class="ni"><span class="ms">history</span></span>Aktivita</div><div><span class="ni"><span class="ms">settings</span></span>Nastavení</div></div>
+</div></div><div class="cap"><b>Shrnutí dopisu</b><code>FlowState.Spoken("Dopis")</code> z <code>LetterSummarizer</code>. Když účet chybí: „Číslo účtu jsem nenašla, zaplaťte prosím v Georgi.“ a bez tlačítek.</div></div>
+<div class="shot">
+<div class="phone"><div class="scr">
+<div class="sb"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+<div class="body">
+<div class="hdr"><div class="brand"><svg class="sym"><use href="#roh"/></svg><span class="bw">iris</span></div><div class="av">M</div></div>
+<div class="greet">Dobrý den, Marie</div>
+<div class="gsub">Tento měsíc Iris zastavila <b>3&nbsp;platby</b> a&nbsp;ochránila <b>4&nbsp;529&nbsp;Kč</b>.</div>
+<div class="ic glow">
+<div class="ic-top"><span class="stt"><i class="dot"></i>Cena v korunách</span><span class="dev"><span class="ms">eyeglasses</span>Ray-Ban Meta</span></div>
+<div class="ic-amt">≈&nbsp;970&nbsp;Kč</div>
+<div class="ic-sub">To je asi 970 Kč. Cenovka 39,90 EUR, kurz 24,30 Kč za euro.</div>
+</div>
+<div class="sec">Poslední aktivita<span class="all">Vše</span></div>
+<div class="list"><div class="it"><span class="ico"><span class="ms">smartphone</span></span><div class="tt"><b>O2</b><span>Ověřeno podle historie</span></div><div class="am"><b>−1&nbsp;249&nbsp;Kč</b><span class="st ok"><i class="dot"></i>Zaplaceno</span></div></div>
+<div class="it"><span class="ico"><span class="ms">local_parking</span></span><div class="tt"><b>Parkování Praha</b><span>Účet nahlásili jiní klienti</span></div><div class="am"><b>80&nbsp;Kč</b><span class="st bad">Zastaveno</span></div></div></div>
+</div>
+<div class="nav"><div class="on"><span class="ni"><span class="ms">home</span></span>Domů</div><div><span class="ni"><span class="ms">history</span></span>Aktivita</div><div><span class="ni"><span class="ms">settings</span></span>Nastavení</div></div>
+</div></div><div class="cap"><b>Cenovka v cizí měně</b><code>FlowState.Spoken("Cena v korunách")</code> z <code>PriceTag</code>. Bez kurzu: „Vidím cenu v cizí měně, ale kurz teď nemám k dispozici.“</div></div>
+</div></section>
+<div class="doc-foot">Iris by Česká spořitelna · design pro hackathon · 27. 11. 2026</div>
+</body></html>

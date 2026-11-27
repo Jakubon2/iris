@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Iris · design</title>
+<link rel="stylesheet" href="iris.css">
+<style>
+.pi-hero { position:relative; overflow:hidden; padding:64px 40px 56px; min-height:300px; }
+.pi-hero img { width:300px; display:block; position:relative; z-index:1; }
+.pi-hero p { position:relative; z-index:1; max-width:62ch; font-size:17px; line-height:1.55; color:#3C424B; margin:28px 0 0; }
+.pi-hero .rings-corner { -webkit-mask:none; mask:none; background:
+  radial-gradient(circle at 100% 0%, rgba(198,255,26,.55) 0, rgba(198,255,26,.18) 200px, rgba(198,255,26,0) 420px),
+  repeating-radial-gradient(circle at 100% 0%, rgba(15,17,19,.075) 0 1px, transparent 1px 18px); }
+.pi-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:14px; }
+.pi-card { position:relative; display:flex; flex-direction:column; gap:6px; background:#fff; border-radius:12px; padding:20px 22px 22px; color:#0F1113; text-decoration:none; min-height:150px; border:1px solid transparent; }
+.pi-card:hover { border-color:#0F1113; }
+.pi-card b { font-size:17px; font-weight:500; letter-spacing:-.01em; margin-top:8px; }
+.pi-card span:not(.pi-tag) { font-size:13.5px; color:#5C6370; line-height:1.5; padding-right:22px; }
+.pi-card .ms { position:absolute; right:18px; bottom:18px; font-size:20px; color:#0F1113; }
+.pi-tag { align-self:flex-start; font-size:11.5px; font-weight:500; height:22px; padding:0 8px; border-radius:6px; display:inline-flex; align-items:center; }
+.pi-p1 { background:#0F1113; color:#C6FF1A; } .pi-p2 { background:#F1F2F4; color:#0F1113; } .pi-p3 { background:#fff; color:#5C6370; box-shadow:inset 0 0 0 1px #D5D9DE; }
+.pi-dec { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+.pi-dec div { background:#fff; border-radius:12px; padding:16px 18px; font-size:14px; line-height:1.5; }
+.pi-dec small { display:block; font-size:12px; color:#5C6370; margin-bottom:4px; }
+.pi-files { background:#fff; border-radius:12px; padding:6px 22px; max-width:1100px; }
+.pi-files div { display:grid; grid-template-columns:340px 1fr; gap:16px; padding:12px 0; border-top:1px solid #E6E8EB; font-size:13.5px; line-height:1.5; }
+.pi-files div:first-child { border-top:0; }
+.pi-files code { font-family:ui-monospace,Menlo,monospace; font-size:12px; }
+.pi-files span { color:#5C6370; }
+</style>
+</head>
+<body class="doc">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="roh" viewBox="0 0 40 40"><clipPath id="roh-c"><path d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0Z"/></clipPath><g clip-path="url(#roh-c)"><path fill-rule="evenodd" style="fill:var(--roh-body,#0F1113)" d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0ZM27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0ZM21.95 0A18.05 18.05 0 1 0 58.05 0A18.05 18.05 0 1 0 21.95 0ZM20.05 0A19.95 19.95 0 1 0 59.95 0A19.95 19.95 0 1 0 20.05 0ZM15.45 0A24.55 24.55 0 1 0 64.55 0A24.55 24.55 0 1 0 15.45 0ZM13.55 0A26.45 26.45 0 1 0 66.45 0A26.45 26.45 0 1 0 13.55 0ZM8.95 0A31.05 31.05 0 1 0 71.05 0A31.05 31.05 0 1 0 8.95 0ZM7.05 0A32.95 32.95 0 1 0 72.95 0A32.95 32.95 0 1 0 7.05 0Z"/><path style="fill:var(--roh-corner,#C6FF1A)" d="M27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0Z"/></g></symbol></svg>
+<header class="doc-top"><a href="index.html" class="brand"><svg class="sym" style="width:22px;height:22px"><use href="#roh"/></svg><span class="bw">iris</span><span style="font-size:12px;color:#5C6370;margin-left:8px;letter-spacing:0">design</span></a><nav><a href="index.html" class="on">Přehled</a><a href="01-znacka.html">Značka</a><a href="02-tok-platby.html">Tok platby</a><a href="03-projektor.html">Projektor</a><a href="04-slidy.html">Slidy</a><a href="05-aktivita.html">Aktivita</a><a href="06-nastaveni.html">Nastavení</a><a href="07-nove-stavy.html">Nové stavy</a><a href="08-pruvodce.html">Průvodce</a><a href="09-pristupnost.html">Přístupnost</a><a href="10-tiskoviny.html">Tiskoviny</a><a href="11-drobnosti.html">Drobnosti</a></nav></header>
+<div class="pi-hero"><div class="rings-corner"></div>
+<img src="assets/iris-logo-cs.svg" alt="iris by Česká spořitelna">
+<p>Vizuální podklady pro hackathon: značka, design systém, všechny obrazovky aplikace, projektor, slidy a tiskoviny. Světlý základ, grafit a limetka jako akcent, písmo Geist, motiv soustředných kruhů. Jen demo data, žádné skutečné účty.</p></div>
+<section><h2>Rozhodnutí</h2><p class="desc">Co platí pro všechno. Podrobnosti a mapování do kódu jsou ve specu <code>docs/superpowers/specs/2026-11-27-iris-visual-design.md</code>.</p>
+<div class="pi-dec">
+<div><small>Produkt</small>Iris by Česká spořitelna. Samostatná aplikace, ne nový George: bez zůstatku, bez ručních plateb.</div>
+<div><small>Barvy</small>Světlý základ #F5F6F8, grafit #0F1113, limetka #C6FF1A jen jako akcent a nikdy jako text na světlé.</div>
+<div><small>Písmo</small>Geist. Nadpisy a částky 500, text 400, logo 560. Velké písmo 1,25×.</div>
+<div><small>Tvary</small>Karty 12 px, tlačítka 8 px, štítky 6 px. Tenké linky, přesná mřížka 4 px.</div>
+<div><small>Logo</small>Roh: čtverec s kruhy z pravého horního rohu a limetkovým rohem. Na tmavé inverzní.</div>
+<div><small>Motiv</small>Soustředné kruhy z rohu nebo ze stavového znaku. Aplikace, projektor, slidy, tisk.</div>
+<div><small>Stavy</small>Limetka = známé / zaplaceno, jantar = upozornění, červená = zastaveno. Vždy slovem.</div>
+<div><small>Hlas v UI</small>„Iris:“ mluví v ženském rodě, Marii oslovuje „zaplatila jste“. Nikdy „je to bezpečné“.</div>
+</div></section>
+<section><h2>Stránky</h2><p class="desc">P1 je potřeba pro scény A a B na prvním checkpointu (19:00), P2 do 23:00, P3 do konce nových funkcí (so 01:30).</p>
+<div class="pi-grid"><a class="pi-card" href="01-znacka.html"><span class="pi-tag pi-p1">P1</span><b>Značka a design systém</b><span>Logo Roh (lockupy, ochranná zóna, minimum, chyby), ikona aplikace a splash, barvy s kontrasty, písmo Geist, mezery, zaoblení, ikony, motiv kruhů, galerie komponent.</span><i class="ms">arrow_forward</i></a><a class="pi-card" href="02-tok-platby.html"><span class="pi-tag pi-p1">P1</span><b>Tok platby</b><span>Domů (i „brýle nepřipojené“), scéna A na kartě Iris od ťuknutí po „Zaplaceno“, scéna B „Platbu jsem zastavila“, NEW_RECIPIENT, UNUSUAL_AMOUNT, DUPLICATE.</span><i class="ms">arrow_forward</i></a><a class="pi-card" href="03-projektor.html"><span class="pi-tag pi-p1">P1</span><b>Projektor</b><span>DemoScreen 16:9: titulky „Iris: …“, pruhy ZAPLACENO / PLATBA ZASTAVENA / PODVOD NAHLÁŠEN, nové stavy.</span><i class="ms">arrow_forward</i></a><a class="pi-card" href="04-slidy.html"><span class="pi-tag pi-p1">P1</span><b>Slidy</b><span>Šablony a všech 13 slidů pitche ve vzhledu Iris (obsah beze změny), náhledy, titulky záložního videa.</span><i class="ms">arrow_forward</i></a><a class="pi-card" href="05-aktivita.html"><span class="pi-tag pi-p2">P2</span><b>Aktivita a detail</b><span>Aktivita se všemi typy událostí a prázdným stavem, detail události v 5 variantách vždy s „Proč“.</span><i class="ms">arrow_forward</i></a><a class="pi-card" href="06-nastaveni.html"><span class="pi-tag pi-p2">P2</span><b>Nastavení a oznámení</b><span>Celé Nastavení (profil, Lenka, platby hlasem, brýle, hlas, přístupnost, účet ČS, pro vývojáře), oznámení včetně toho, co dostane Lenka.</span><i class="ms">arrow_forward</i></a><a class="pi-card" href="07-nove-stavy.html"><span class="pi-tag pi-p2">P2</span><b>Nové stavy z hackathonu</b><span>NAME_MISMATCH (Energie Plus), podvodný odkaz v SMS/dopisu, asistent: odpověď banky, mimo téma, časté otázky.</span><i class="ms">arrow_forward</i></a><a class="pi-card" href="08-pruvodce.html"><span class="pi-tag pi-p3">P3</span><b>Průvodce</b><span>Úvodní obrazovka s kruhy a 7 kroků prvního spuštění.</span><i class="ms">arrow_forward</i></a><a class="pi-card" href="09-pristupnost.html"><span class="pi-tag pi-p2">P2</span><b>Přístupnost</b><span>Domů, Zaplatit?, Zastaveno a Aktivita ve 4 variantách: světlý, tmavý, velké písmo, vysoký kontrast. Tokeny podle režimu, TalkBack.</span><i class="ms">arrow_forward</i></a><a class="pi-card" href="10-tiskoviny.html"><span class="pi-tag pi-p3">P3</span><b>Tiskoviny</b><span>Kartičky pro porotu ve stylu Iris, rekvizity bez značky: faktura Energie Plus, podvodná SMS.</span><i class="ms">arrow_forward</i></a><a class="pi-card" href="11-drobnosti.html"><span class="pi-tag pi-p3">P3</span><b>Drobnosti</b><span>Banner problémů s brýlemi (7 variant), Zrušeno, Chyba, shrnutí dopisu, cenovka, „Potvrďte v Georgi“, splash, přihlášení ČS, DemoControls, koncept.</span><i class="ms">arrow_forward</i></a></div></section>
+<section><h2>Soubory</h2>
+<div class="pi-files">
+<div><code>docs/design/iris/iris.css</code><span>Design systém pro mockupy. Tokeny 1:1 s <code>ui/theme/Theme.kt</code>.</span></div>
+<div><code>docs/design/iris/assets/*.svg</code><span>Symbol, logo, logo s podpisem (světlé i inverzní), jednobarevný symbol, ikona aplikace.</span></div>
+<div><code>docs/design/iris/assets/android/</code><span>Adaptivní ikona pro <code>app/src/main/res/</code>: <code>mipmap-anydpi-v26/ic_launcher.xml</code> + <code>drawable/ic_launcher_*.xml</code>.</span></div>
+<div><code>docs/design/iris/png/</code><span>Export všech obrazovek a pláten do PNG (2×) a ikony 512 px: <code>node docs/design/iris/render.js</code>.</span></div>
+<div><code>docs/design/iris/slidy/</code><span>Slidy pitche ve vzhledu Iris (nová verze vedle <code>pitch/slides.html</code>, převzít po schválení).</span></div>
+<div><code>docs/design/iris/tiskoviny/</code><span>Kartičky pro porotu a rekvizity k tisku (vedle <code>print/*.html</code>).</span></div>
+<div><code>docs/superpowers/specs/2026-11-27-iris-visual-design.md</code><span>Spec: tokeny, komponenty, pravidla, mapování do Compose, postup implementace.</span></div>
+</div>
+<div class="note" style="margin-top:16px">Stránky jsou statické HTML. Otevřete <code>docs/design/iris/index.html</code> v prohlížeči (písma Geist a Material Symbols se načítají z Google Fonts, potřebuje internet).</div>
+</section>
+<div class="doc-foot">Iris by Česká spořitelna · design pro hackathon · 27. 11. 2026</div>
+</body></html>

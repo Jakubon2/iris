@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Rekvizita F – podvodná SMS o zásilce (DEMO)</title>
+<!--
+  Rekvizita F pro LinkGuard / FlowState.ScamText (Poppy): vytištěná podvodná SMS o zásilce, telefon v nativním (obecném) stylu.
+  BEZ značky Iris a bez skutečné značky (žádná pošta ani přepravce). Odesílatel „ZASILKA-INFO“ a doména
+  zasilka-doplatek.example jsou smyšlené (.example je rezervovaná doména, nikdy nebude skutečná).
+  Text SMS v DemoData zatím není → sladit s testy ScamTextScorer (Poppy), aby OCR z brýlí dalo stejný text.
+  Telefon je zvětšený (≈ 1,5× skutečné velikosti), aby kamera brýlí přečetla text z ~40 cm. Tisk: A4, 100 %, bez okrajů.
+-->
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #e9ecec; color: #111; font-family: Roboto, "Segoe UI", "DejaVu Sans", Arial, sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 210mm; height: 297mm; margin: 8mm auto; background: #fff; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  @media print { html, body { background: #fff; } .page { margin: 0; } }
+  .demo-band { position: absolute; top: 0; left: 0; right: 0; background: #111; color: #fff; text-align: center; font-weight: 700; letter-spacing: .08em; font-size: 9pt; padding: 2.2mm 0; }
+  .demo-foot { position: absolute; bottom: 7mm; left: 16mm; right: 16mm; border-top: 0.3mm solid #999; padding-top: 2mm; font-size: 8pt; color: #555; display: flex; justify-content: space-between; }
+
+  /* Telefon – obecný Android, světlý režim */
+  .phone { width: 120mm; height: 236mm; border-radius: 13mm; background: #1b1c1f; padding: 3mm; margin-top: 2mm; }
+  .scr { width: 100%; height: 100%; border-radius: 10.5mm; background: #fff; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+  .sb { display: flex; justify-content: space-between; align-items: center; height: 10mm; padding: 2.5mm 7mm 0; font-size: 10pt; font-weight: 500; color: #1f1f1f; }
+  .sb svg { height: 3.4mm; width: auto; display: block; }
+  .cam { position: absolute; top: 3mm; left: 50%; width: 3.6mm; height: 3.6mm; margin-left: -1.8mm; border-radius: 50%; background: #1b1c1f; }
+  .bar { display: flex; align-items: center; gap: 3.5mm; padding: 3mm 4.5mm 3.5mm; border-bottom: 0.25mm solid #e3e3e3; }
+  .bar svg { width: 5.5mm; height: 5.5mm; display: block; fill: none; stroke: #1f1f1f; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .av { width: 10mm; height: 10mm; border-radius: 50%; background: #c9d6e8; color: #2b3a52; display: flex; align-items: center; justify-content: center;
+    font-size: 13pt; font-weight: 500; flex-shrink: 0; }
+  .who { flex: 1; min-width: 0; }
+  .who b { display: block; font-size: 13pt; font-weight: 500; letter-spacing: .01em; }
+  .who span { display: block; font-size: 8.5pt; color: #5f6368; margin-top: .4mm; }
+  .msgs { flex: 1; padding: 6mm 4mm 0; display: flex; flex-direction: column; }
+  .day { align-self: center; font-size: 8.5pt; color: #5f6368; margin-bottom: 5mm; }
+  .bub { align-self: flex-start; max-width: 96%; background: #eceef1; color: #1f1f1f; border-radius: 6mm 6mm 6mm 1.8mm; padding: 4mm 4.6mm;
+    font-size: 13.5pt; line-height: 1.4; }
+  .bub a { color: #1a56c4; text-decoration: underline; white-space: nowrap; }
+  .time { font-size: 8pt; color: #5f6368; margin: 1.6mm 0 0 1.5mm; }
+  .sys { align-self: center; margin-top: auto; margin-bottom: 3mm; font-size: 8pt; color: #5f6368; text-align: center; }
+  .input { margin: 0 4mm 5mm; height: 12mm; border-radius: 6mm; background: #f1f3f4; display: flex; align-items: center; padding: 0 5mm; font-size: 10.5pt; color: #80868b; }
+  .home { position: absolute; bottom: 1.6mm; left: 50%; width: 30mm; height: 1.1mm; margin-left: -15mm; border-radius: 1mm; background: #1f1f1f; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <div class="demo-band">DEMO – FIKTIVNÍ ZPRÁVA, HACKATHON · ODESÍLATEL I ODKAZ JSOU SMYŠLENÉ</div>
+
+  <div class="phone"><div class="scr">
+    <span class="cam"></span>
+    <div class="sb"><span>9:41</span>
+      <svg viewBox="0 0 44 12"><path d="M1 11 9 1v10z" fill="#1f1f1f"/><path d="M13 11a8 8 0 0 1 10-8l-5 8z" fill="#1f1f1f"/><rect x="27" y="2" width="15" height="8.5" rx="2" fill="none" stroke="#1f1f1f" stroke-width="1.2"/><rect x="28.6" y="3.6" width="9" height="5.3" rx="1" fill="#1f1f1f"/><rect x="42.6" y="4.6" width="1.4" height="3.2" rx=".6" fill="#1f1f1f"/></svg></div>
+    <div class="bar">
+      <svg viewBox="0 0 24 24"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>
+      <div class="av">Z</div>
+      <div class="who"><b>ZASILKA-INFO</b><span>SMS</span></div>
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg>
+    </div>
+    <div class="msgs">
+      <div class="day">Dnes 9:12</div>
+      <div class="bub">Vaše zásilka CZ4471 čeká na doplacení poštovného 39&nbsp;Kč. Bez platby bude do 24&nbsp;hodin vrácena odesílateli. Zaplaťte zde:<br><a>https://zasilka-doplatek.example/4471</a></div>
+      <div class="time">9:12</div>
+      <div class="sys">Odesílatel nepodporuje odpovědi</div>
+    </div>
+    <div class="input">Textová zpráva</div>
+    <span class="home"></span>
+  </div></div>
+
+  <div class="demo-foot"><span>Rekvizita F · DEMO</span><span>Smyšlená zpráva – doména .example neexistuje.</span></div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Iris · Značka a design systém</title>
+<link rel="stylesheet" href="iris.css">
+<style>
+  .p01-logo-row { display:grid; grid-template-columns:repeat(2,1fr); gap:20px; }
+  .p01-mono { display:block; width:28px; height:28px; -webkit-mask:url(assets/iris-symbol-mono.svg) center/contain no-repeat; mask:url(assets/iris-symbol-mono.svg) center/contain no-repeat; }
+  .p01-tile { border-radius:12px; padding:56px 48px; display:flex; align-items:center; justify-content:center; min-height:220px; }
+  .p01-tile.w { background:#fff; } .p01-tile.g { background:#0F1113; } .p01-tile.l { background:#F5F6F8; }
+  .p01-tile img { max-width:100%; }
+  .p01-tile-cap { font-size:13px; color:#5C6370; margin-top:8px; }
+  .p01-sizes { display:flex; align-items:flex-end; gap:36px; flex-wrap:wrap; background:#fff; border-radius:12px; padding:32px; }
+  .p01-sizes div { display:flex; flex-direction:column; gap:10px; align-items:flex-start; font-size:12px; color:#5C6370; }
+  .p01-clear { position:relative; display:inline-block; padding:38px; outline:1.5px dashed #C8241A; outline-offset:0; background:
+      repeating-linear-gradient(45deg, rgba(200,36,26,.06) 0 6px, transparent 6px 12px); }
+  .p01-clear img { display:block; width:300px; background:#fff; }
+  .p01-clear i { position:absolute; font-style:normal; font-size:11px; color:#C8241A; }
+  .p01-build { background:#fff; border-radius:12px; padding:28px; display:flex; gap:40px; align-items:center; flex-wrap:wrap; }
+  .p01-build ul { margin:0; padding-left:18px; font-size:14px; line-height:1.7; color:#0F1113; }
+  .p01-dont { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; }
+  .p01-dont > div { background:#fff; border-radius:12px; padding:22px; display:flex; flex-direction:column; align-items:center; gap:14px; font-size:13px; color:#5C6370; text-align:center; }
+  .p01-dont .x { color:#C8241A; font-weight:600; }
+  .p01-icons { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-end; }
+  .p01-icons > div { display:flex; flex-direction:column; gap:10px; align-items:center; font-size:12px; color:#5C6370; }
+  .p01-wall { width:240px; height:150px; border-radius:16px; display:flex; align-items:center; justify-content:center; gap:22px; }
+  .p01-swatches { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:14px; }
+  .p01-sw { background:#fff; border-radius:12px; overflow:hidden; font-size:13px; }
+  .p01-sw .c { height:84px; display:flex; align-items:flex-end; padding:10px 12px; font-size:12px; font-weight:500; }
+  .p01-sw .m { padding:12px 14px 14px; line-height:1.5; color:#5C6370; }
+  .p01-sw .m b { color:#0F1113; font-weight:600; display:block; }
+  .p01-type { background:#fff; border-radius:12px; padding:8px 28px; }
+  .p01-type .r { display:grid; grid-template-columns:150px 1fr 260px; gap:20px; align-items:baseline; padding:16px 0; border-top:1px solid #E6E8EB; }
+  .p01-type .r:first-child { border-top:0; }
+  .p01-type .r code { font-family:ui-monospace,Menlo,monospace; font-size:12px; color:#5C6370; }
+  .p01-type .r span:last-child { font-size:13px; color:#5C6370; }
+  .p01-space { display:flex; gap:22px; align-items:flex-end; background:#fff; border-radius:12px; padding:28px; flex-wrap:wrap; }
+  .p01-space div { display:flex; flex-direction:column; align-items:center; gap:8px; font-size:12px; color:#5C6370; }
+  .p01-space i { display:block; background:#C6FF1A; height:40px; }
+  .p01-rad { display:flex; gap:22px; flex-wrap:wrap; }
+  .p01-rad div { background:#fff; border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:12px; align-items:center; font-size:12.5px; color:#5C6370; width:170px; }
+  .p01-rad i { display:block; width:110px; height:70px; background:#0F1113; }
+  .p01-ic { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+  .p01-ic div { background:#fff; border-radius:10px; padding:14px; display:flex; gap:10px; align-items:center; font-size:12.5px; }
+  .p01-ic .ms { font-size:22px; }
+  .p01-ic small { display:block; color:#5C6370; font-size:11px; font-family:ui-monospace,Menlo,monospace; }
+  .p01-motif { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:18px; }
+  .p01-motif > div { display:flex; flex-direction:column; gap:10px; }
+  .p01-motif .demo { height:200px; border-radius:12px; position:relative; overflow:hidden; }
+  .p01-comp { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:20px; align-items:start; }
+  .p01-comp > .tok { background:var(--bg); border-radius:12px; padding:22px; color:var(--ink); font-family:'Geist',sans-serif; font-size:var(--f14); }
+  .p01-comp h4 { margin:0 0 14px; font-size:13px; font-weight:500; color:#5C6370; }
+  .p01-row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+</style>
+</head>
+<body class="doc">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="roh" viewBox="0 0 40 40"><clipPath id="roh-c"><path d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0Z"/></clipPath><g clip-path="url(#roh-c)"><path fill-rule="evenodd" style="fill:var(--roh-body,#0F1113)" d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0ZM27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0ZM21.95 0A18.05 18.05 0 1 0 58.05 0A18.05 18.05 0 1 0 21.95 0ZM20.05 0A19.95 19.95 0 1 0 59.95 0A19.95 19.95 0 1 0 20.05 0ZM15.45 0A24.55 24.55 0 1 0 64.55 0A24.55 24.55 0 1 0 15.45 0ZM13.55 0A26.45 26.45 0 1 0 66.45 0A26.45 26.45 0 1 0 13.55 0ZM8.95 0A31.05 31.05 0 1 0 71.05 0A31.05 31.05 0 1 0 8.95 0ZM7.05 0A32.95 32.95 0 1 0 72.95 0A32.95 32.95 0 1 0 7.05 0Z"/><path style="fill:var(--roh-corner,#C6FF1A)" d="M27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0Z"/></g></symbol></svg>
+<header class="doc-top"><a href="index.html" class="brand"><svg class="sym" style="width:22px;height:22px"><use href="#roh"/></svg><span class="bw">iris</span><span style="font-size:12px;color:#5C6370;margin-left:8px;letter-spacing:0">design</span></a><nav><a href="index.html">Přehled</a><a href="01-znacka.html" class="on">Značka</a><a href="02-tok-platby.html">Tok platby</a><a href="03-projektor.html">Projektor</a><a href="04-slidy.html">Slidy</a><a href="05-aktivita.html">Aktivita</a><a href="06-nastaveni.html">Nastavení</a><a href="07-nove-stavy.html">Nové stavy</a><a href="08-pruvodce.html">Průvodce</a><a href="09-pristupnost.html">Přístupnost</a><a href="10-tiskoviny.html">Tiskoviny</a><a href="11-drobnosti.html">Drobnosti</a></nav></header>
+
+<div class="doc-hero">
+  <h1>Značka a design systém</h1>
+  <p>Logo Roh, ikona aplikace, barvy, písmo, mezery, ikony, motiv soustředných kruhů a základní komponenty. Všechno ostatní (aplikace, projektor, slidy, tiskoviny) se skládá jen z toho, co je na této stránce. Soubory loga jsou v <code>docs/design/iris/assets/</code>, styly v <code>iris.css</code>.</p>
+</div>
+
+<!-- ================= LOGO ================= -->
+<section>
+  <h2>Logo</h2>
+  <p class="desc">Symbol Roh: ostrý čtverec, ze kterého z pravého horního rohu vycházejí soustředné kruhy. Stejný motiv jako na úvodní obrazovce, kartě Iris, projektoru a slidech. Nápis „iris“ je Geist 560 převedený do křivek, takže logo nepotřebuje písmo. Podpis „by Česká spořitelna“ je přesně stejně široký jako logo nad ním.</p>
+  <div class="p01-logo-row">
+    <div><div class="p01-tile w"><img src="assets/iris-logo-cs.svg" alt="iris by Česká spořitelna" style="width:330px"></div><div class="p01-tile-cap"><b>iris-logo-cs.svg</b> · hlavní logo s podpisem, na světlé</div></div>
+    <div><div class="p01-tile g"><img src="assets/iris-logo-cs-inverse.svg" alt="iris by Česká spořitelna – inverzní" style="width:330px"></div><div class="p01-tile-cap"><b>iris-logo-cs-inverse.svg</b> · na tmavé: limetkové tělo, roh v barvě pozadí</div></div>
+    <div><div class="p01-tile l"><img src="assets/iris-logo.svg" alt="iris" style="width:260px"></div><div class="p01-tile-cap"><b>iris-logo.svg</b> · bez podpisu: hlavička aplikace, malé plochy</div></div>
+    <div><div class="p01-tile g"><img src="assets/iris-logo-inverse.svg" alt="iris – inverzní" style="width:260px"></div><div class="p01-tile-cap"><b>iris-logo-inverse.svg</b> · bez podpisu na tmavé (projektor, karta Iris)</div></div>
+  </div>
+
+  <h3>Konstrukce</h3>
+  <div class="p01-build">
+    <svg width="320" height="320" viewBox="-4 -4 48 48" aria-label="konstrukce symbolu">
+      <rect x="0" y="0" width="40" height="40" fill="none" stroke="#C6CBD2" stroke-width=".15"/>
+      <use href="#roh" x="0" y="0" width="40" height="40"/>
+      <g fill="none" stroke="#C8241A" stroke-width=".12" stroke-dasharray=".6 .5">
+        <circle cx="40" cy="0" r="12.5"/><circle cx="40" cy="0" r="19"/><circle cx="40" cy="0" r="25.5"/><circle cx="40" cy="0" r="32"/>
+        <line x1="0" y1="7" x2="40" y2="7"/><line x1="33" y1="0" x2="33" y2="40"/>
+      </g>
+      <circle cx="40" cy="0" r=".6" fill="#C8241A"/>
+    </svg>
+    <ul>
+      <li>Mřížka 40 × 40, zaoblení rohů 7 (17,5 %).</li>
+      <li>Střed kruhů v pravém horním rohu čtverce.</li>
+      <li>Limetková čtvrtkruhová výseč r = 12,5.</li>
+      <li>Řezy r = 19 / 25,5 / 32, krok 6,5, šířka řezu 1,9. Řezy jsou průhledné.</li>
+      <li>V lockupu je symbol vysoký jako verzálky + 8 %, sedí na účaří, mezera k nápisu = 30 % výšky symbolu.</li>
+      <li>Jednobarevná verze má navíc řez r = 12,5, aby roh zůstal čitelný.</li>
+    </ul>
+  </div>
+
+  <h3>Ochranná zóna a minimální velikost</h3>
+  <div class="grid" style="gap:28px">
+    <div class="p01-clear"><img src="assets/iris-logo-cs.svg" alt=""><i style="top:12px;left:50%">x</i><i style="left:14px;top:50%">x</i></div>
+    <div class="note" style="max-width:520px">Kolem loga nechte volné místo <b>x = poloměr limetkového rohu</b> (31 % výšky symbolu). Do zóny nesmí zasahovat text, okraj ani jiné logo.<br><br><b>Minimum:</b> symbol samotný 16 px (ikona v liště, favicon), logo bez podpisu 72 px na šířku, logo s podpisem 120 px na šířku. Pod tím se podpis nečte.</div>
+  </div>
+  <h3>Velikosti</h3>
+  <div class="p01-sizes">
+    <div><img src="assets/iris-logo-cs.svg" style="width:200px" alt="">200 px</div>
+    <div><img src="assets/iris-logo-cs.svg" style="width:120px" alt="">120 px (minimum s podpisem)</div>
+    <div><img src="assets/iris-logo.svg" style="width:72px" alt="">72 px (minimum)</div>
+    <div><svg class="sym" style="width:32px;height:32px"><use href="#roh"/></svg>32 px</div>
+    <div><svg class="sym" style="width:20px;height:20px"><use href="#roh"/></svg>20 px</div>
+    <div><svg class="sym" style="width:16px;height:16px"><use href="#roh"/></svg>16 px</div>
+  </div>
+
+  <h3>Takhle ne</h3>
+  <div class="p01-dont">
+    <div><svg style="width:64px;height:64px;--roh-body:#C6FF1A;--roh-corner:#0F1113"><use href="#roh"/></svg><span><span class="x">Limetkové tělo na bílé.</span> Limetka má na bílé kontrast 1,2:1, inverzní verze jen na tmavé.</span></div>
+    <div><svg style="width:64px;height:64px;transform:rotate(90deg)"><use href="#roh"/></svg><span><span class="x">Neotáčet.</span> Kruhy vždy vycházejí z pravého horního rohu.</span></div>
+    <div><svg style="width:84px;height:56px" preserveAspectRatio="none" viewBox="0 0 40 40"><use href="#roh"/></svg><span><span class="x">Nedeformovat</span> a neměnit poměr symbolu a nápisu.</span></div>
+    <div><svg style="width:64px;height:64px;--roh-corner:#C8241A"><use href="#roh"/></svg><span><span class="x">Neměnit barvu rohu.</span> Roh je vždy limetkový (na tmavé barvy pozadí).</span></div>
+    <div><svg style="width:64px;height:64px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))"><use href="#roh"/></svg><span><span class="x">Bez stínů, přechodů a obrysů.</span> Logo je vždy ploché.</span></div>
+  </div>
+</section>
+
+<!-- ================= IKONA ================= -->
+<section>
+  <h2>Ikona aplikace</h2>
+  <p class="desc">Adaptivní ikona Androidu: grafitové pozadí, inverzní symbol 44 dp uprostřed plátna 108 dp (vejde se do bezpečné zóny 66 dp i při kruhové masce). Jednobarevná vrstva pro motivy Androidu 13+ má navíc řez kolem rohu. Hotové soubory: <code>assets/android/</code> (ic_launcher.xml, ic_launcher_foreground.xml, ic_launcher_monochrome.xml, ic_launcher_background.xml) a SVG v <code>assets/</code>.</p>
+  <div class="p01-icons">
+    <div><img src="assets/ic_launcher_full.svg" style="width:96px;border-radius:50%" alt="">Kruh (Pixel)</div>
+    <div><img src="assets/ic_launcher_full.svg" style="width:96px;border-radius:30%" alt="">Squircle (Samsung)</div>
+    <div><img src="assets/ic_launcher_full.svg" style="width:96px;border-radius:22%" alt="">Zaoblený čtverec</div>
+    <div><img src="assets/ic_launcher_full.svg" style="width:160px;border-radius:0" alt="">Plné plátno 108 dp / Google Play 512 px</div>
+    <div class="p01-wall" style="background:linear-gradient(135deg,#D7E3F7,#E9DDF3)">
+      <div style="width:60px;height:60px;border-radius:50%;background:#1E2A44;display:flex;align-items:center;justify-content:center"><i class="p01-mono" style="background:#C9D6F2"></i></div>
+      <div style="width:60px;height:60px;border-radius:50%;background:#DCE5F6;display:flex;align-items:center;justify-content:center"><i class="p01-mono" style="background:#22345A"></i></div>
+    </div>
+    <div style="align-self:center;max-width:150px">Motivové ikony (Android 13+) – barvu dodává systém</div>
+  </div>
+  <h3>Na ploše a úvodní obrazovka (splash)</h3>
+  <div class="grid">
+    <div class="shot">
+      <div class="phone"><div class="scr" style="background:linear-gradient(160deg,#2B3442,#11151B);color:#fff">
+        <div class="sb w"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:26px 0;padding:60px 18px 0;text-align:center;font-size:11px">
+          <div><div style="width:56px;height:56px;border-radius:50%;background:#3B4656;margin:0 auto 6px"></div>Telefon</div>
+          <div><div style="width:56px;height:56px;border-radius:50%;background:#3B4656;margin:0 auto 6px"></div>Zprávy</div>
+          <div><img src="assets/ic_launcher_full.svg" style="width:56px;border-radius:50%;display:block;margin:0 auto 6px" alt="">Iris</div>
+          <div><div style="width:56px;height:56px;border-radius:50%;background:#3B4656;margin:0 auto 6px"></div>Meta AI</div>
+          <div><div style="width:56px;height:56px;border-radius:50%;background:#3B4656;margin:0 auto 6px"></div>George</div>
+          <div><div style="width:56px;height:56px;border-radius:50%;background:#3B4656;margin:0 auto 6px"></div>Fotky</div>
+          <div><div style="width:56px;height:56px;border-radius:50%;background:#3B4656;margin:0 auto 6px"></div>Mapy</div>
+          <div><div style="width:56px;height:56px;border-radius:50%;background:#3B4656;margin:0 auto 6px"></div>Nastavení</div>
+        </div>
+      </div></div>
+      <div class="cap"><b>Ikona na ploše</b>Grafitová ikona s limetkovým rohem je mezi ostatními aplikacemi dobře k nalezení. Pod ikonou název „Iris“ (<code>app_name</code>).</div>
+    </div>
+    <div class="shot">
+      <div class="phone"><div class="scr" style="background:#0F1113">
+        <div class="sb w"><span>9:41</span><span><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><svg class="inv" style="width:96px;height:96px"><use href="#roh"/></svg></div>
+        <div style="position:absolute;left:0;right:0;bottom:48px;text-align:center"><img src="assets/iris-logo-cs-inverse.svg" style="width:92px;opacity:.0" alt=""><div style="color:#A9AFB8;font-size:11px;font-family:Geist">by Česká spořitelna</div></div>
+      </div></div>
+      <div class="cap"><b>Splash (Android 12+)</b><code>windowSplashScreenBackground</code> #0F1113, <code>windowSplashScreenAnimatedIcon</code> = ic_launcher_foreground, dole <code>windowSplashScreenBrandingImage</code> „by Česká spořitelna“ (#A9AFB8). Bez animace.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= BARVY ================= -->
+<section>
+  <h2>Barvy</h2>
+  <p class="desc">Světlý základ jako George, grafit pro text a hlavní tlačítka, limetka jen jako akcent (5–10 % plochy). Kontrasty podle WCAG 2.2, text vždy alespoň 4,5:1.</p>
+  <div class="p01-swatches">
+    <div class="p01-sw"><div class="c" style="background:#0F1113;color:#fff">#0F1113</div><div class="m"><b>Grafit · ink / dark</b>Text, primární tlačítko, karta Iris, hero. Na bílé 18,9:1.</div></div>
+    <div class="p01-sw"><div class="c" style="background:#F5F6F8;color:#0F1113">#F5F6F8</div><div class="m"><b>Pozadí · bg</b>Pozadí obrazovek a slidů.</div></div>
+    <div class="p01-sw"><div class="c" style="background:#FFFFFF;color:#0F1113;box-shadow:inset 0 -1px #E6E8EB">#FFFFFF</div><div class="m"><b>Plocha · surface</b>Karty, seznamy, lišta navigace.</div></div>
+    <div class="p01-sw"><div class="c" style="background:#5C6370;color:#fff">#5C6370</div><div class="m"><b>Sekundární text · mut</b>Popisky, čas, nadpisy skupin. Na bílé 6,0:1, na #F5F6F8 5,6:1.</div></div>
+    <div class="p01-sw"><div class="c" style="background:#E6E8EB;color:#0F1113">#E6E8EB</div><div class="m"><b>Linka · line</b>Oddělovače v seznamech, okraje čipů. Ne pro text.</div></div>
+    <div class="p01-sw"><div class="c" style="background:#C6FF1A;color:#0F1113">#C6FF1A</div><div class="m"><b>Limetka · lime</b>Jen výplň s grafitovým obsahem (16:1) nebo akcent na tmavé. Na bílé 1,2:1 – nikdy text ani jediný nositel informace.</div></div>
+    <div class="p01-sw"><div class="c" style="background:#4D7A00;color:#fff">#4D7A00</div><div class="m"><b>Tmavá limetka · lime-text</b>Text „Ověřeno“ na světlé. Na bílé 5,1:1.</div></div>
+    <div class="p01-sw"><div class="c" style="background:#C8241A;color:#fff">#C8241A</div><div class="m"><b>Červená · red</b>Jen zastavená platba a podvod, vždy se slovem. Na bílé 5,6:1. Podklad #FBE9E7.</div></div>
+    <div class="p01-sw"><div class="c" style="background:#B54708;color:#fff">#B54708</div><div class="m"><b>Jantar · amber</b>Upozornění (nový příjemce, neobvyklá částka, brýle). Na bílé 5,4:1. Podklad #FEF0E1.</div></div>
+    <div class="p01-sw"><div class="c" style="background:#A9AFB8;color:#0F1113">#A9AFB8</div><div class="m"><b>Text na tmavé · mut-dark</b>Sekundární text na grafitu, 8,6:1.</div></div>
+  </div>
+  <div class="note" style="margin-top:16px">Tmavý režim a vysoký kontrast mají vlastní hodnoty stejných tokenů – viz <a href="09-pristupnost.html">Přístupnost</a>.</div>
+</section>
+
+<!-- ================= PÍSMO ================= -->
+<section>
+  <h2>Písmo</h2>
+  <p class="desc">Geist (OFL, Google Fonts), číslice tabulkové (<code>tnum</code>). Nadpisy a částky řez 500, text 400, nápis v logu 560 (jen v logu). Režim velkého písma násobí celou škálu 1,25×.</p>
+  <div class="p01-type tok">
+    <div class="r"><code>f34 · 34/1.0 · 500</code><span style="font-size:34px;font-weight:500;letter-spacing:-.035em">1&nbsp;249&nbsp;Kč</span><span>Částka v detailu a na kartě Iris</span></div>
+    <div class="r"><code>f28 · 28/1.15 · 500</code><span style="font-size:28px;font-weight:500;letter-spacing:-.03em">Dobrý den, Marie</span><span>Nadpis obrazovky, hero</span></div>
+    <div class="r"><code>f22 · 22/1.2 · 500</code><span style="font-size:22px;font-weight:500;letter-spacing:-.02em">Energie Plus</span><span>Příjemce v detailu</span></div>
+    <div class="r"><code>f18 · 18/1.3 · 500</code><span style="font-size:18px;font-weight:500;letter-spacing:-.015em">Ťukněte na brýle a podívejte se na platbu.</span><span>Titulek karty Iris</span></div>
+    <div class="r"><code>f15 · 15 · 500</code><span style="font-size:15px;font-weight:500">Zavolat Lence</span><span>Velké tlačítko</span></div>
+    <div class="r"><code>f14 · 14/1.45 · 400 / 500</code><span style="font-size:14px">Tomuto účtu jste nikdy neplatila.</span><span>Text, řádky seznamu (název 500)</span></div>
+    <div class="r"><code>f13 · 13 · 500</code><span style="font-size:13px;font-weight:500;color:#5C6370">Poslední aktivita</span><span>Nadpis skupiny, čip</span></div>
+    <div class="r"><code>f12 · 12 · 400</code><span style="font-size:12px;color:#5C6370">Dnes 8:47 · účet … 4821</span><span>Meta, čas, popisky</span></div>
+    <div class="r"><code>f11 · 11 · 400</code><span style="font-size:11px;color:#5C6370">Domů · Aktivita · Nastavení</span><span>Popisky navigace</span></div>
+  </div>
+</section>
+
+<!-- ================= MEZERY, ZAOBLENÍ, IKONY ================= -->
+<section>
+  <h2>Mezery a zaoblení</h2>
+  <p class="desc">Mřížka 4 px. Okraj obrazovky 20 px, uvnitř karet 16–20 px, mezi bloky 24–36 px. Zaoblení: karty a panely 12, tlačítka/čipy/ikony 8, štítky 6. Kruhy jen u stavových znaků, avatarů a teček.</p>
+  <div class="p01-space">
+    <div><i style="width:4px"></i>4</div><div><i style="width:8px"></i>8</div><div><i style="width:12px"></i>12</div><div><i style="width:16px"></i>16</div>
+    <div><i style="width:20px"></i>20 · okraj</div><div><i style="width:24px"></i>24 · mezi bloky</div><div><i style="width:28px"></i>28</div><div><i style="width:36px"></i>36 · nová sekce</div>
+  </div>
+  <div class="p01-rad" style="margin-top:16px">
+    <div><i style="border-radius:12px"></i>12 · karty, panely, hero sheet</div>
+    <div><i style="border-radius:8px"></i>8 · tlačítka, čipy, přepínač</div>
+    <div><i style="border-radius:6px"></i>6 · štítky (badge)</div>
+    <div><i style="border-radius:50%;width:70px"></i>kruh · znak, avatar</div>
+  </div>
+
+  <h2>Ikony</h2>
+  <p class="desc">Material Symbols Outlined, tah 300, velikost 19–22 px v aplikaci (systémové ikony Compose <code>Icons.Outlined</code> nebo stažené Material Symbols). Vždy s textem, nikdy jako jediný nositel významu.</p>
+  <div class="p01-ic">
+    <div><span class="ms">photo_camera</span><span>Podívat se<small>photo_camera</small></span></div>
+    <div><span class="ms">verified_user</span><span>Známý příjemce<small>verified_user</small></span></div>
+    <div><span class="ms">front_hand</span><span>Zastaveno<small>front_hand</small></span></div>
+    <div><span class="ms">error</span><span>Upozornění<small>error</small></span></div>
+    <div><span class="ms">person_alert</span><span>Jméno nesedí<small>person_alert</small></span></div>
+    <div><span class="ms">report</span><span>Nahlášený účet<small>report</small></span></div>
+    <div><span class="ms">sms</span><span>Zpráva<small>sms</small></span></div>
+    <div><span class="ms">link_off</span><span>Podvodný odkaz<small>link_off</small></span></div>
+    <div><span class="ms">history</span><span>Historie plateb<small>history</small></span></div>
+    <div><span class="ms">content_copy</span><span>Dvojí platba<small>content_copy</small></span></div>
+    <div><span class="ms">trending_up</span><span>Neobvyklá částka<small>trending_up</small></span></div>
+    <div><span class="ms">fingerprint</span><span>Otisk<small>fingerprint</small></span></div>
+    <div><span class="ms">graphic_eq</span><span>Iris mluví<small>graphic_eq</small></span></div>
+    <div><span class="ms">mic</span><span>Poslouchá<small>mic</small></span></div>
+    <div><span class="ms">call</span><span>Zavolat<small>call</small></span></div>
+    <div><span class="ms">flag</span><span>Nahlásit<small>flag</small></span></div>
+    <div><span class="ms">eyeglasses</span><span>Brýle<small>eyeglasses</small></span></div>
+    <div><span class="ms">account_balance</span><span>Dotaz na banku<small>account_balance</small></span></div>
+  </div>
+</section>
+
+<!-- ================= MOTIV ================= -->
+<section>
+  <h2>Motiv soustředných kruhů</h2>
+  <p class="desc">Jediný ozdobný prvek značky – v logu, aplikaci, na projektoru, slidech i tiskovinách. Kruhy vždy vycházejí z jednoho bodu: z rohu plochy, nebo ze stavového znaku. Linky 1 px po 13–18 px, na tmavé bílé 5–7 %, na světlé grafitové 7–9 %. Záře v barvě stavu: limetka = klid a značka, červená = zastaveno, jantar = upozornění.</p>
+  <div class="p01-motif">
+    <div><div class="demo glow"></div><div class="cap"><b>Tmavá karta, z rohu</b>Karta Iris, shrnutí měsíce, panel. CSS <code>.glow</code></div></div>
+    <div><div class="demo glow-red"></div><div class="cap"><b>Zastaveno</b>Karta ve stavu zastaveno. <code>.glow-red</code></div></div>
+    <div><div class="demo glow-amber"></div><div class="cap"><b>Upozornění</b>Nový příjemce, neobvyklá částka. <code>.glow-amber</code></div></div>
+    <div><div class="demo" style="background:#F5F6F8"><div class="rings-corner"></div></div><div class="cap"><b>Světlá úvodní obrazovka</b>Jen úvod a průvodce, z pravého horního rohu. <code>.rings-corner</code></div></div>
+    <div><div class="demo hero" style="height:200px"><div class="emb" style="margin-top:66px"><span class="ms">front_hand</span></div></div><div class="cap"><b>Ze stavového znaku</b>Celá obrazovka rozhodnutí. <code>.hero</code>, <code>.hero.lime</code>, <code>.hero.amber</code></div></div>
+    <div><div class="demo" style="background:#fff;display:flex;align-items:center;justify-content:center;gap:56px"><div class="emb red"><span class="ms">front_hand</span></div><div class="emb ok"><span class="ms">check</span></div></div><div class="cap"><b>Kolem znaku na světlé</b>Detail události, prázdný stav. Dva tenké kruhy. <code>.emb</code></div></div>
+  </div>
+  <div class="note" style="margin-top:16px"><b>Pravidla:</b><ul>
+    <li>Na jedné obrazovce nejvýš jeden zdroj kruhů.</li>
+    <li>Kruhy nikdy pod textem na bílé kartě a nikdy přes čísla částek.</li>
+    <li>Na světlých obrazovkách jen úvod a průvodce, jinak jen tmavé plochy a znaky.</li>
+    <li>Kruhy se nehýbou, kromě jemné animace „poslouchám“ (vlna) – kvůli citlivosti na pohyb vypnout při <code>Odstranit animace</code>.</li>
+  </ul></div>
+</section>
+
+<!-- ================= KOMPONENTY ================= -->
+<section>
+  <h2>Komponenty</h2>
+  <p class="desc">Třídy z <code>iris.css</code>, v Compose jako samostatné composable v <code>ui/</code>. Všechny používají jen tokeny výše.</p>
+  <div class="p01-comp">
+    <div class="tok"><h4>Karta Iris · <code>.ic.glow</code></h4>
+      <div class="ic glow">
+        <div class="ic-top"><span class="stt"><i class="dot live"></i>Připravená</span><span class="dev"><span class="ms">eyeglasses</span>Ray-Ban Meta</span></div>
+        <div class="ic-title">Ťukněte na brýle a podívejte se na platbu.</div>
+        <div class="b1"><span class="ms">photo_camera</span>Podívat se</div>
+      </div>
+    </div>
+    <div class="tok"><h4>Tlačítka · <code>.btn</code></h4>
+      <div class="btns" style="margin-top:0">
+        <div class="btn pri">Ano, zaplatit</div>
+        <div class="btn sec2">Ne</div>
+        <div class="btn lime"><span class="ms">photo_camera</span>Podívat se</div>
+        <div class="p01-row"><div class="btn sm pri" style="flex:1"><span class="ms">call</span>Zavolat</div><div class="btn sm sec2" style="flex:1">Nahlásit</div></div>
+        <div class="btn link">Zavřít</div>
+      </div>
+    </div>
+    <div class="tok"><h4>Řádky seznamu · <code>.list .it</code></h4>
+      <div class="list">
+        <div class="it"><span class="ico"><span class="ms">smartphone</span></span><div class="tt"><b>O2</b><span>Ověřeno podle historie</span></div><div class="am"><b>−1&nbsp;249&nbsp;Kč</b><span class="st ok"><i class="dot"></i>Zaplaceno</span></div></div>
+        <div class="it"><span class="ico"><span class="ms">bolt</span></span><div class="tt"><b>Energie Plus</b><span>Jméno nesedí s účtem</span></div><div class="am"><b>3&nbsp;200&nbsp;Kč</b><span class="st bad">Zastaveno</span></div></div>
+        <div class="it"><span class="ico"><span class="ms">sms</span></span><div class="tt"><b>SMS o zásilce</b><span>Podvodný odkaz</span></div><div class="am"><b>&nbsp;</b><span class="st warn">Varování</span></div></div>
+      </div>
+    </div>
+    <div class="tok"><h4>Štítky, čipy, tečky · <code>.badge .chip .dot</code></h4>
+      <div class="p01-row"><span class="badge red">Zastaveno</span><span class="badge amber">Upozornění</span><span class="badge ok">Ověřeno</span><span class="badge neutral">Zrušeno</span></div>
+      <div class="chips"><span class="chip on">Vše</span><span class="chip">Zastavené</span><span class="chip">Zaplacené</span></div>
+      <div class="p01-row" style="margin-top:14px;font-size:13px;gap:16px"><span><i class="dot"></i> zaplaceno</span><span style="color:var(--lime-text);font-weight:500">Ověřeno</span><span style="color:var(--red);font-weight:500">Zastaveno</span><span style="color:var(--amber);font-weight:500">Varování</span></div>
+    </div>
+    <div class="tok"><h4>Stavové znaky · <code>.emb</code></h4>
+      <div class="p01-row" style="gap:46px;padding:26px 0 30px;justify-content:center;flex-wrap:nowrap">
+        <div class="emb sm ok"><span class="ms">check</span></div><div class="emb sm amber"><span class="ms">error</span></div><div class="emb sm red"><span class="ms">front_hand</span></div><div class="emb sm neutral"><span class="ms">close</span></div>
+      </div>
+    </div>
+    <div class="tok"><h4>Proč a údaje · <code>.why .kv</code></h4>
+      <div class="list why"><div class="r"><span class="ms">report</span><span>Jiní klienti tento účet nahlásili jako podvodný.</span></div><div class="r"><span class="ms">history</span><span>Tomuto účtu jste nikdy neplatila.</span></div></div>
+      <div class="list kv" style="margin-top:12px"><div class="r"><span>Účet</span>…&nbsp;2233</div><div class="r"><span>Zdroj</span>QR z brýlí</div></div>
+    </div>
+    <div class="tok"><h4>Iris mluví · <code>.say</code></h4>
+      <div class="say" style="margin-top:0"><span class="wv"><span class="ms">graphic_eq</span></span><span><b>Iris:</b> Doporučuji neplatit. Chcete zavolat Lence?</span></div>
+      <div class="ic glow" style="margin-top:16px;padding:16px 20px"><div class="ic-top"><span class="stt"><i class="dot live"></i>Poslouchám…</span></div><div style="margin-top:10px"><span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div></div>
+    </div>
+    <div class="tok"><h4>Bannery · <code>.banner</code></h4>
+      <div class="banner warn"><span class="ms">eyeglasses</span><div class="tt"><b>Brýle nejsou připojené</b><span>Zapněte je a otevřete Meta AI.</span><span class="act">Připojit<span class="ms" style="font-size:18px">chevron_right</span></span></div></div>
+      <div class="banner bad" style="margin-top:10px"><span class="ms">link_off</span><div class="tt"><b>Podvodný odkaz</b><span>Na odkaz neklikejte.</span></div></div>
+      <div class="banner info" style="margin-top:10px"><span class="ms">info</span><div class="tt"><b>Demo banka</b><span>Peníze se neposílají naostro.</span></div></div>
+    </div>
+    <div class="tok"><h4>Nastavení · <code>.set .tg .seg .field</code></h4>
+      <div class="list"><div class="set"><span class="ms">record_voice_over</span><div class="tt"><b>Pomalejší řeč</b></div><span class="tg on"></span></div><div class="set"><span class="ms">contrast</span><div class="tt"><b>Vysoký kontrast</b></div><span class="tg"></span></div></div>
+      <div class="seg" style="margin-top:12px"><span class="on">Vždy otisk</span><span>200 Kč</span><span>500 Kč</span></div>
+      <div class="field" style="margin-top:12px"><label>Blízká osoba</label><div>Lenka</div></div>
+    </div>
+    <div class="tok"><h4>Shrnutí měsíce · <code>.sum.glow</code></h4>
+      <div class="sum glow"><div class="lbl">Listopad</div><div class="row"><div><div class="n">3</div><div class="d">zastavené platby</div></div><div><div class="n">4&nbsp;529&nbsp;Kč</div><div class="d">ochráněno</div></div></div><div class="foot">Zaplaceno přes Iris: 2× · 1&nbsp;749&nbsp;Kč</div></div>
+    </div>
+  </div>
+</section>
+
+<div class="doc-foot">Iris by Česká spořitelna · design pro hackathon · 27. 11. 2026</div>
+</body></html>
