@@ -669,7 +669,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val cam = _settings.value.camera
     if (!inPractice && (cam == CameraMode.GLASSES || cam == CameraMode.MOCK_GLASSES)) glasses.prewarm()
     questionRouter?.let { r -> safeScope.launch { r.keepWarm() } }
-    launchInteraction { it.smart() }
+    // Kamera telefonu: tlačítko = rovnou kamera, bez „Poslouchám“ a „Moment.“ (člověk chce fotit).
+    val listen = inPractice || cam != CameraMode.PHONE_CAMERA
+    launchInteraction { it.smart(listen) }
   }
 
   /**

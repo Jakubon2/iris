@@ -4,6 +4,7 @@ import java.time.LocalDateTime
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Deferred
@@ -185,10 +186,13 @@ class PaymentFlow(
   /**
    * Chytré ťuknutí: „Moment.“ a SOUČASNĚ fotka + poslech. QR/faktura má přednost (platba),
    * jinak otázka na banku, jinak dopis, jinak cenovka v cizí měně, jinak „nic jsem nenašla“.
+   *
+   * @param listen false = rovnou kamera bez poslechu a bez „Moment.“ (tlačítko v režimu Kamera telefonu:
+   *   člověk chce fotit, ne mluvit; stav hned [FlowState.Capturing]).
    */
-  suspend fun smart() = interaction {
+  suspend fun smart(listen: Boolean = true) = interaction {
     try {
-      smartInternal()
+      smartInternal(listen)
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
@@ -418,9 +422,9 @@ class PaymentFlow(
     return withTimeoutOrNull(left) { runCatching { fallback.capture() }.getOrNull() }
   }
 
-  private suspend fun smartInternal() {
+  private suspend fun smartInternal(listen: Boolean = true) {
     val t0 = clock()
-    _state.value = FlowState.Listening
+    _state.value = if (listen) FlowState.Listening else FlowState.Capturing
     val today = now().toLocalDate()
     val source = photoSource() ?: return
 
@@ -428,16 +432,21 @@ class PaymentFlow(
       // Fotka startuje HNED po ťuknutí – souběžně s tónem a „Moment.“ (dřív až po dořečení, ~1 s navíc).
       val tc = clock()
       val photoJob = async { captureWithFallback(source) }
-      voice.tone(Tone.LISTENING)
-      if (phrases.moment.isNotBlank()) say(phrases.moment)
-      record("ťuknutí → první slovo", clock() - t0)
+      if (listen) {
+        voice.tone(Tone.LISTENING)
+        if (phrases.moment.isNotBlank()) say(phrases.moment)
+        record("ťuknutí → první slovo", clock() - t0)
+      }
       _state.value = FlowState.Capturing
       // Poslech souběžně s fotkou. Bez tlačítek (tlačítka patří k otázkám „Zaplatit?“).
       // Mikrofon brýlí (přepnutí Bluetooth) pozastaví kameru brýlí → nejdřív dofotit, pak poslouchat.
-      if (voice.switchesAudioRoute) photoJob.join()
-      val listening = async { runCatching { voice.listen(smartListenMs) }.getOrNull() }
+      if (listen && voice.switchesAudioRoute) photoJob.join()
+      // Bez poslechu (kamera telefonu z tlačítka): nikdo nemluví, člověk míří telefonem – nic neříkat.
+      val listening: Deferred<Heard?> =
+          if (listen) async { runCatching { voice.listen(smartListenMs) }.getOrNull() } else CompletableDeferred(null)
       // Žádné dlouhé ticho: když uživatel nic neřekl a fotka ještě není, ozvat se („Moment, dívám se.“).
-      val workingSaid = AtomicBoolean(false)
+      // Bez poslechu se neozývat: kamera čeká na člověka, „Moment, dívám se.“ by ho popoháněla.
+      val workingSaid = AtomicBoolean(!listen)
       val filler = launch {
         val heard = listening.await()
         if (photoJob.isActive && heard?.text.isNullOrBlank() && workingSaid.compareAndSet(false, true)) say(phrases.working)
