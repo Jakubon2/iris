@@ -463,7 +463,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     // Režim Kamera telefonu: čekat, až náhled uvidí QR kód; jako záloha za brýle jen krátce.
     phoneCamera.scanMs = cz.druheoci.camera.PhoneCameraPolicy.scanMs(s.camera == CameraMode.PHONE_CAMERA)
-    if (s.camera == CameraMode.PHONE_CAMERA) phoneCamera.prewarm()
+    if (s.camera == CameraMode.PHONE_CAMERA || s.camera == CameraMode.GLASSES) phoneCamera.prewarm()
     val reader: PaymentQrReader =
         if (s.realQrReader) MlKitPaymentQrReader(readInvoiceText = s.readInvoices)
         else FakePaymentQrReader(s.scenario, today)
@@ -495,9 +495,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // Brýle nepřipojené nebo bez fotky → pokračovat kamerou telefonu.
         fallbackPhotos = if (s.camera == CameraMode.GLASSES) phoneCamera else null,
         // Kamera telefonu čeká na člověka (QR kód / Vyfotit / Zrušit) – tok ji nesmí po 10 s utnout.
-        captureTimeoutMs =
-            if (s.camera == CameraMode.PHONE_CAMERA) cz.druheoci.camera.PhoneCameraPolicy.PHONE_CAPTURE_TIMEOUT_MS
-            else 10_000,
+        cameraWaitTimeoutMs = cz.druheoci.camera.PhoneCameraPolicy.PHONE_CAPTURE_TIMEOUT_MS,
         actions = actions,
         accountData = accountData,
         history = history,
@@ -670,8 +668,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val cam = _settings.value.camera
     if (!inPractice && (cam == CameraMode.GLASSES || cam == CameraMode.MOCK_GLASSES)) glasses.prewarm()
     questionRouter?.let { r -> safeScope.launch { r.keepWarm() } }
-    // Kamera telefonu: tlačítko = rovnou kamera, bez „Poslouchám“ a „Moment.“ (člověk chce fotit).
-    val listen = inPractice || cam != CameraMode.PHONE_CAMERA
+    // Fotí-li telefon (režim Kamera telefonu, nebo brýle odpojené → záloha), tlačítko = rovnou kamera:
+    // bez „Poslouchám“ a „Moment.“, kamera čeká na QR kód / Vyfotit / Zrušit (člověk chce fotit).
+    val phoneShoots =
+        cam == CameraMode.PHONE_CAMERA || (cam == CameraMode.GLASSES && glasses.state.value != cz.druheoci.core.GlassesState.READY)
+    val listen = inPractice || !phoneShoots
+    phoneCamera.scanMs = cz.druheoci.camera.PhoneCameraPolicy.scanMs(phoneCameraMode = !listen)
+    if (!listen) phoneCamera.prewarm()
     launchInteraction { it.smart(listen) }
   }
 

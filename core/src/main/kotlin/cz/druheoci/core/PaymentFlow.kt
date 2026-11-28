@@ -102,6 +102,8 @@ class PaymentFlow(
     private val bank: Bank,
     private val phrases: Phrases,
     private val captureTimeoutMs: Long = 10_000,
+    /** Limit fotky bez poslechu (kamera telefonu z tlačítka čeká na člověka: QR kód / Vyfotit / Zrušit). */
+    private val cameraWaitTimeoutMs: Long = captureTimeoutMs,
     private val listenTimeoutMs: Long = 6_000,
     private val fallbackPhotos: PhotoSource? = null,
     private val actions: Actions? = null,
@@ -395,10 +397,11 @@ class PaymentFlow(
   }
 
   /** Brýle nepřipojené: buď kamera telefonu, nebo jasná chyba (ne „brýle nepořídily fotku“). null = ohlášená chyba. */
-  private suspend fun photoSource(): PhotoSource? =
+  private suspend fun photoSource(announce: Boolean = true): PhotoSource? =
       if (photos.state.value == GlassesState.READY) photos
       else if (fallbackPhotos != null) {
-        say(phrases.disconnected)
+        // Z tlačítka bez poslechu člověk míří telefonem – nemluvit mu do toho o brýlích.
+        if (announce) say(phrases.disconnected)
         fallbackPhotos
       } else {
         fail(phrases.glassesNotConnected)
@@ -409,10 +412,11 @@ class PaymentFlow(
    * Fotka z brýlí; když do [GLASSES_FAST_MS] nepřijde (nebo selže), okamžitě vyfotí telefon (pokud je
    * k dispozici). Na pódiu nesmí být 8 s ticha kvůli pomalému startu kamery brýlí.
    */
-  private suspend fun captureWithFallback(source: PhotoSource): Photo? {
+  private suspend fun captureWithFallback(source: PhotoSource, waitForPerson: Boolean = false): Photo? {
     val fallback = fallbackPhotos
     if (source !== photos || fallback == null) {
-      return withTimeoutOrNull(captureTimeoutMs) { runCatching { source.capture() }.getOrNull() }
+      val limit = if (waitForPerson) cameraWaitTimeoutMs else captureTimeoutMs
+      return withTimeoutOrNull(limit) { runCatching { source.capture() }.getOrNull() }
     }
     val t0 = clock()
     val fromGlasses = withTimeoutOrNull(GLASSES_FAST_MS) { runCatching { source.capture() }.getOrNull() }
@@ -426,12 +430,12 @@ class PaymentFlow(
     val t0 = clock()
     _state.value = if (listen) FlowState.Listening else FlowState.Capturing
     val today = now().toLocalDate()
-    val source = photoSource() ?: return
+    val source = photoSource(announce = listen) ?: return
 
     coroutineScope {
       // Fotka startuje HNED po ťuknutí – souběžně s tónem a „Moment.“ (dřív až po dořečení, ~1 s navíc).
       val tc = clock()
-      val photoJob = async { captureWithFallback(source) }
+      val photoJob = async { captureWithFallback(source, waitForPerson = !listen) }
       if (listen) {
         voice.tone(Tone.LISTENING)
         if (phrases.moment.isNotBlank()) say(phrases.moment)
