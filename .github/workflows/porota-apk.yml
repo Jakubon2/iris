@@ -1,0 +1,66 @@
+# APK Iris pro porotu: sestaví aplikaci z repa a přiloží ji k GitHub Release.
+# Spouští se tagem iris-v* (např. iris-v42) nebo ručně (Actions → APK pro porotu → Run workflow).
+# Bez tajných klíčů: local.properties v repu není, takže platí demo banka a otázky jen podle pravidel.
+name: APK pro porotu
+
+on:
+  push:
+    tags: ["iris-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Testy a build
+        run: |
+          chmod +x gradlew
+          ./gradlew :core:test assembleDebug --no-daemon --stacktrace
+
+      - name: Název APK
+        id: name
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+          [[ "$VERSION" == iris-v* ]] || VERSION="iris-${GITHUB_SHA::7}"
+          echo "file=${VERSION}.apk" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          cp app/build/outputs/apk/debug/app-debug.apk "${VERSION}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.name.outputs.version }}
+          path: ${{ steps.name.outputs.file }}
+
+      - name: Release pro porotu
+        if: startsWith(github.ref, 'refs/tags/iris-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Iris ${{ steps.name.outputs.version }} – APK pro porotu"
+          files: ${{ steps.name.outputs.file }}
+          body: |
+            **Iris by Česká spořitelna** – hackathonový prototyp. Nikdy se neplatí skutečné peníze (vždy demo banka).
+
+            **Instalace (Android 10+, ARM telefon):** stáhněte `${{ steps.name.outputs.file }}` níže, otevřete ho v telefonu
+            a povolte instalaci z tohoto zdroje. Průvodce vás provede oprávněními.
+
+            **Bez brýlí Meta:** na úvodní obrazovce klepněte na **Podívat se** – kamera telefonu sama vyfotí, jakmile uvidí
+            QR kód (dopis bez QR vyfotíte tlačítkem **Vyfotit**). Iris pak česky řekne, co zjistila.
+            Platbu potvrdíte hlasem „ano“ a otiskem prstu.
+
+            Tato verze je sestavená automaticky z repozitáře **bez přístupových klíčů**: platí demo banka s ukázkovými daty
+            a otázky na peníze se vyhodnocují jen pravidly v telefonu (bez jazykového modelu).
