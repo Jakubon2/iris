@@ -227,14 +227,14 @@ private fun PromiseList(items: List<Pair<KitGlyph, String>>) {
 @Composable
 private fun Welcome() {
   val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-  Column(Modifier.padding(top = 26.dp, bottom = 30.dp).semantics(mergeDescendants = true) { contentDescription = "Iris by Česká spořitelna" }) {
+  Column(Modifier.padding(top = 26.dp, bottom = 30.dp).semantics(mergeDescendants = true) { contentDescription = "Iris, concept for Česká spořitelna" }) {
     Image(
         painterResource(if (dark) R.drawable.ic_iris_logo_inverse else R.drawable.ic_iris_logo),
         contentDescription = null,
         modifier = Modifier.height(36.dp),
     )
     Text(
-        "by Česká spořitelna",
+        "concept for Česká spořitelna",
         style = MaterialTheme.typography.bodySmall,
         color = LocalSemantic.current.muted,
         modifier = Modifier.padding(top = 6.dp),

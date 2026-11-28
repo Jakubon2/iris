@@ -2,7 +2,7 @@
   <img src="docs/readme/hero.jpg" alt="Iris – concept for Česká spořitelna" width="100%">
 </p>
 
-<h1 align="center">Iris by Česká spořitelna</h1>
+<h1 align="center">Iris, concept for Česká spořitelna</h1>
 
 <p align="center">
   <b>Ťuknete. Podíváte se. Iris vám to řekne.</b><br>
