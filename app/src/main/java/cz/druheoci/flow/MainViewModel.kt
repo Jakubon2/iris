@@ -461,6 +461,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
           CameraMode.PHONE_CAMERA -> phoneCamera
           CameraMode.MOCK_GLASSES, CameraMode.GLASSES -> glasses
         }
+    // Režim Kamera telefonu: čekat, až náhled uvidí QR kód; jako záloha za brýle jen krátce.
+    phoneCamera.scanMs = cz.druheoci.camera.PhoneCameraPolicy.scanMs(s.camera == CameraMode.PHONE_CAMERA)
     val reader: PaymentQrReader =
         if (s.realQrReader) MlKitPaymentQrReader(readInvoiceText = s.readInvoices)
         else FakePaymentQrReader(s.scenario, today)

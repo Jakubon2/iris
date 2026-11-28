@@ -17,11 +17,34 @@ object PhoneCameraPolicy {
 
   /** Co uživatel vidí nad náhledem kamery. */
   enum class Status(val text: String) {
-    OPENING("Zapínám kameru telefonu…"),
-    FOCUSING("Namiřte telefon na QR kód, fakturu nebo dopis a držte ho v klidu."),
-    QR_SEEN("QR kód vidím. Fotím."),
+    OPENING("Zapínám kameru…"),
+    FOCUSING("Namiřte telefon na QR kód. Vyfotím ho sama, jakmile ho uvidím."),
+    /** Po [HINT_MS] bez QR kódu: rada, ne spěch. Dopis bez QR kódu se vyfotí tlačítkem (nebo sám na konci). */
+    HINT("QR kód zatím nevidím. Zkuste telefon trochu oddálit. Dopis vyfotíte tlačítkem Vyfotit."),
+    QR_SEEN("Mám QR kód."),
     SHOOTING("Fotím…"),
+    /** Po fotce chvíli zůstane náhled s potvrzením – žádný skok zpět na Domů uprostřed pohybu. */
+    DONE("Mám to. Čtu…"),
   }
+
+  /**
+   * Jak dlouho v režimu Kamera telefonu čekat, až náhled uvidí QR kód (pak se fotí hned). Když ho do té doby
+   * nevidí (dopis, faktura bez QR), vyfotí se i tak – text přečte OCR. Uživatel může vyfotit dřív tlačítkem.
+   * Vejde se do `captureTimeoutMs` toku (10 s): start kamery ~1 s + [SCAN_MS] + fotka.
+   */
+  const val SCAN_MS = 6_000L
+
+  /** Po kolika ms bez QR kódu ukázat radu [Status.HINT]. */
+  const val HINT_MS = 3_000L
+
+  /** Jak dlouho po fotce nechat náhled s „Mám to.“, než zmizí. Nový pokus ho převezme bez probliknutí. */
+  const val DONE_HOLD_MS = 900L
+
+  /**
+   * Doba hledání QR kódu: v režimu Kamera telefonu člověk míří telefonem a má mít čas ([SCAN_MS]);
+   * jako záloha za brýle (telefon v ruce nečeká) jen krátké zaostření ([FOCUS_MS]) – záloha má od toku jen ~3,5 s.
+   */
+  fun scanMs(phoneCameraMode: Boolean): Long = if (phoneCameraMode) SCAN_MS else FOCUS_MS
 
   /** Jak dlouho nechat kameru zaostřit a vyrovnat expozici, než vyfotí (když QR kód nevidí dřív). */
   const val FOCUS_MS = 1_300L

@@ -32,8 +32,13 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -49,8 +54,8 @@ import kotlinx.coroutines.sync.withLock
 /**
  * Zadní kamera telefonu přes CameraX – kamera se při každé fotce opravdu zapne a uživatel vidí náhled
  * ([active] → `PhoneCameraOverlay`). Postup: Preview + ImageCapture + ImageAnalysis (hledá QR kód) →
- * zaostření na střed → fotka po [PhoneCameraPolicy.FOCUS_MS], nebo hned, když náhled uvidí QR kód →
- * kamera se vypne.
+ * zaostření na střed → fotka hned, když náhled uvidí QR kód, nebo po klepnutí na Vyfotit ([shootNow]),
+ * nejpozději po [scanMs] → kamera se vypne a náhled ještě chvíli ukazuje „Mám to.“.
  *
  * Dřív se ImageCapture navázal bez náhledu a fotil hned po startu kamery: nezaostřená, tmavá fotka
  * (expozice ještě nedoběhla), na obrazovce nic, a jedna chyba nechala zdroj trvale v ERROR (tok pak hlásil
@@ -77,6 +82,24 @@ class PhoneCameraPhotoSource(
   private val _permissionRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
   /** Aktivita má požádat o oprávnění CAMERA (s vysvětlením). */
   val permissionRequests: SharedFlow<Unit> = _permissionRequests.asSharedFlow()
+
+  /**
+   * Jak dlouho čekat, až náhled uvidí QR kód ([PhoneCameraPolicy.scanMs]). Nastavuje ViewModel podle režimu:
+   * Kamera telefonu = dost času na zamíření, záloha za brýle = krátce.
+   */
+  @Volatile var scanMs: Long = PhoneCameraPolicy.FOCUS_MS
+
+  /** Tlačítko Vyfotit v náhledu (dopis, faktura bez QR kódu). null = kamera právě nečeká na fotku. */
+  @Volatile private var shootNowSignal: CompletableDeferred<Unit>? = null
+
+  /** Vyfotit hned (tlačítko Vyfotit v náhledu). */
+  fun shootNow() {
+    shootNowSignal?.complete(Unit)
+  }
+
+  // Po fotce náhled chvíli drží „Mám to.“ (DONE_HOLD_MS); další pokus to zruší a navazuje bez probliknutí.
+  private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+  private var holdJob: Job? = null
 
   private var surfaceProvider: Preview.SurfaceProvider? = null
   private var preview: Preview? = null
@@ -110,13 +133,16 @@ class PhoneCameraPhotoSource(
     }
     return captureLock.withLock { withContext(Dispatchers.Main) {
       val started = System.currentTimeMillis()
+      holdJob?.cancel()
+      holdJob = null
       _status.value = Status.OPENING
       _active.value = true
+      var photo: Photo? = null
       val analysisExecutor = Executors.newSingleThreadExecutor()
       var provider: ProcessCameraProvider? = null
       try {
         provider = providerFuture()
-        val photo = shoot(provider, owner!!, analysisExecutor)
+        photo = shoot(provider, owner!!, analysisExecutor)
         if (photo == null) onUnavailable(Unavailable.FAILED)
         Log.i(TAG, "LATENCE fotka telefonem: ${System.currentTimeMillis() - started} ms (${if (photo != null) "ok" else "bez fotky"})")
         photo
@@ -130,8 +156,19 @@ class PhoneCameraPhotoSource(
         // Kamera se po každé fotce vypne (i při zrušení ťuknutím).
         runCatching { provider?.unbindAll() }
         preview = null
+        shootNowSignal = null
         analysisExecutor.shutdown()
-        _active.value = false
+        if (photo != null) {
+          // Potvrzení místo okamžitého skoku na Domů: „Mám to. Čtu…“ ještě chvíli nad náhledem.
+          _status.value = Status.DONE
+          holdJob =
+              uiScope.launch {
+                delay(PhoneCameraPolicy.DONE_HOLD_MS)
+                _active.value = false
+              }
+        } else {
+          _active.value = false
+        }
       }
     } }
   }
@@ -174,7 +211,27 @@ class PhoneCameraPhotoSource(
       val center = SurfaceOrientedMeteringPointFactory(1f, 1f).createPoint(0.5f, 0.5f)
       camera.cameraControl.startFocusAndMetering(FocusMeteringAction.Builder(center).build())
     }
-    val sawQr = withTimeoutOrNull(PhoneCameraPolicy.FOCUS_MS) { qrSeen.await() } != null
+    // Fotí se, až náhled uvidí QR kód, nebo když uživatel klepne na Vyfotit – ne natvrdo po zaostření.
+    // Bez QR kódu do [scanMs] (dopis) se vyfotí i tak. Po [PhoneCameraPolicy.HINT_MS] klidná rada.
+    val manual = CompletableDeferred<Unit>().also { shootNowSignal = it }
+    val go = CompletableDeferred<Boolean>() // true = QR kód v náhledu
+    qrSeen.invokeOnCompletion { go.complete(true) }
+    manual.invokeOnCompletion { go.complete(false) }
+    val scan = scanMs
+    val sawQr =
+        coroutineScope {
+          val hint =
+              if (scan > PhoneCameraPolicy.HINT_MS)
+                  launch {
+                    delay(PhoneCameraPolicy.HINT_MS)
+                    if (!go.isCompleted) _status.value = Status.HINT
+                  }
+              else null
+          val r = withTimeoutOrNull(scan) { go.await() } == true
+          hint?.cancel()
+          r
+        }
+    shootNowSignal = null
     _status.value = if (sawQr) Status.QR_SEEN else Status.SHOOTING
     return takePicture(ic)
   }

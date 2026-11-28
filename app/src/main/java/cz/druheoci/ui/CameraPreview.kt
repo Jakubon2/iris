@@ -23,11 +23,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -54,6 +57,15 @@ fun PhoneCameraOverlay(
   val active by camera.active.collectAsState()
   if (!active) return
   val status by camera.status.collectAsState()
+  val haptics = LocalHapticFeedback.current
+  // Slabozraký člověk nemusí text číst: krátké zavibrování, když kamera QR kód uvidí a když má fotku.
+  LaunchedEffect(status) {
+    if (status == PhoneCameraPolicy.Status.QR_SEEN || status == PhoneCameraPolicy.Status.DONE) {
+      haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+  }
+  val waiting = status == PhoneCameraPolicy.Status.FOCUSING || status == PhoneCameraPolicy.Status.HINT
+  val done = status == PhoneCameraPolicy.Status.DONE
   IrisTheme(largeText = largeText, dark = true) {
     BackHandler { onCancel() }
     Box(
@@ -74,11 +86,18 @@ fun PhoneCameraOverlay(
           )
           DisposableEffect(Unit) { onDispose { camera.attachPreview(null) } }
 
-          // Rámeček na QR kód / doklad.
+          // Po fotce ztlumit náhled – je jasné, že už se nemíří.
+          if (done) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
+
+          // Rámeček na QR kód / doklad: bílý při hledání, limetkový, když kód vidí nebo je vyfoceno.
+          val found = status == PhoneCameraPolicy.Status.QR_SEEN || done
           Box(
               Modifier.align(Alignment.Center)
                   .size(260.dp)
-                  .border(4.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(24.dp)))
+                  .border(
+                      if (found) 8.dp else 4.dp,
+                      if (found) MaterialTheme.colorScheme.primary else Color.White,
+                      RoundedCornerShape(24.dp)))
 
           Column(
               Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
@@ -96,16 +115,32 @@ fun PhoneCameraOverlay(
                         .padding(16.dp)
                         .semantics { liveRegion = LiveRegionMode.Polite },
             )
-            Button(
-                onClick = onCancel,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = Color.White,
-                        contentColor = Color.Black,
-                    ),
-            ) {
-              Text("Zrušit", style = MaterialTheme.typography.titleLarge)
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+              // Dopis nebo faktura bez QR kódu: vyfotit hned, nečekat na konec hledání.
+              if (waiting) {
+                Button(
+                    onClick = { camera.shootNow() },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                ) {
+                  Text("Vyfotit", style = MaterialTheme.typography.titleLarge)
+                }
+              }
+              Button(
+                  onClick = onCancel,
+                  modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
+                  colors =
+                      ButtonDefaults.buttonColors(
+                          containerColor = Color.White,
+                          contentColor = Color.Black,
+                      ),
+              ) {
+                Text("Zrušit", style = MaterialTheme.typography.titleLarge)
+              }
             }
           }
         }

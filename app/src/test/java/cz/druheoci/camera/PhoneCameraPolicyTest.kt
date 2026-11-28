@@ -33,4 +33,14 @@ class PhoneCameraPolicyTest {
     assertTrue(PhoneCameraPolicy.FOCUS_MS in 800L..1_500L)
     assertTrue(PhoneCameraPolicy.NO_ANALYSIS_WARMUP_MS + PhoneCameraPolicy.FOCUS_MS < 3_000L)
   }
+
+  @Test
+  fun `v rezimu kamery telefonu ceka na QR kod, jako zaloha jen kratce`() {
+    // Režim Kamera telefonu: start kamery ~1 s + hledání + fotka se vejde do 10 s toku.
+    assertEquals(PhoneCameraPolicy.SCAN_MS, PhoneCameraPolicy.scanMs(phoneCameraMode = true))
+    assertTrue(PhoneCameraPolicy.SCAN_MS + 2_000L < 10_000L)
+    assertTrue(PhoneCameraPolicy.HINT_MS < PhoneCameraPolicy.SCAN_MS)
+    // Záloha za brýle má od toku jen ~3,5 s – zůstává krátké zaostření.
+    assertEquals(PhoneCameraPolicy.FOCUS_MS, PhoneCameraPolicy.scanMs(phoneCameraMode = false))
+  }
 }
