@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Jakubon2/druhe-oci/releases/download/iris-v42/iris-v42.apk"><b>⬇ Stáhnout aplikaci (APK, Android 10+)</b></a>
+  <a href="https://github.com/Jakubon2/iris/releases/download/iris-v42/iris-v42.apk"><b>⬇ Stáhnout aplikaci (APK, Android 10+)</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/Jakubon2/druhe-oci/releases/tag/iris-v42">Release v42</a>
+  <a href="https://github.com/Jakubon2/iris/releases/tag/iris-v42">Release v42</a>
   &nbsp;·&nbsp;
   <a href="docs/otazky-poroty.md">Otázky a odpovědi</a>
 </p>
@@ -60,7 +60,7 @@ platila jste tomuto účtu už někdy, nahlásili ho jiní klienti, je částka 
 
 ## Vyzkoušejte si to (i bez brýlí)
 
-1. Stáhněte **[iris-v42.apk](https://github.com/Jakubon2/druhe-oci/releases/download/iris-v42/iris-v42.apk)**
+1. Stáhněte **[iris-v42.apk](https://github.com/Jakubon2/iris/releases/download/iris-v42/iris-v42.apk)**
    do telefonu s Androidem 10+ a nainstalujte (povolit instalaci z tohoto zdroje).
 2. Projděte krátkého průvodce – každý krok jde přeskočit.
 3. Na úvodní obrazovce klepněte na **Podívat se** a namiřte telefon na QR kód z našich rekvizit
