@@ -4,6 +4,8 @@ Záznam toho, co se dělalo, zatímco byl tým pryč. Nejnovější nahoře.
 
 ## Pá 27. 11. – noc
 
+- **APK v40** (`iris-v40.apk`, sha256 začíná `d3e29bccea1cb299`, commit `2290b70`) – doklad DEMO-, tlačítka varování nahoře, po zamítnutém otisku Zrušeno
+
 - **APK v39** (`iris-v39.apk`, sha256 začíná `a9a50cbf0d4c186c`, commit `a4e7198`) – brýle: když neodpovídají (SERVICE_NOT_FOUND), nabídne restart a Aktualizovat v Meta AI
 
 - **APK v38** (`iris-v38.apk`, sha256 začíná `435d7992f7357bf9`, commit `8413be3`) – skutečná poloha, Aktivita se šipkou a přejížděním, rozkliknutelná poslední aktivita, Nastavení s hláškami a zelenými brýlemi, Hlas+vývojář schované, kamera telefonu s náhledem Nainstalováno: Pixel 10.
