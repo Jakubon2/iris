@@ -4,6 +4,8 @@ Záznam toho, co se dělalo, zatímco byl tým pryč. Nejnovější nahoře.
 
 ## Pá 27. 11. – noc
 
+- **APK v42** (`iris-v42.apk`, sha256 začíná `cc657f9b268020ab`, commit `134c929`) – průvodce po přihlášení do Spořitelny pokračuje, nezačíná znovu Nainstalováno: Pixel 10.
+
 - **APK v41** (`iris-v41.apk`, sha256 začíná `907919dcca4772e3`, commit `6b96766`) – kamera telefonu čeká na QR kód (tlačítko Vyfotit, vibrace, bez falešného Mám to), tlačítko Podívat se bez brýlí rovnou kamera Nainstalováno: Pixel 10.
 
 - **APK v40** (`iris-v40.apk`, sha256 začíná `d3e29bccea1cb299`, commit `2290b70`) – doklad DEMO-, tlačítka varování nahoře, po zamítnutém otisku Zrušeno
