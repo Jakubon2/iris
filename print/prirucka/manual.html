@@ -152,6 +152,9 @@ b { font-weight:500; }
 .kv tr:last-child td { border-bottom:.25mm solid var(--line); }
 .kv td:first-child { width:24mm; font-weight:500; font-size:8pt; }
 .kv td:last-child { color:var(--mut); }
+.qs { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:1.2mm; }
+.qs li { background:var(--fill); border-radius:1.4mm; padding:1.1mm 2mm; font-size:7pt; }
+.kv td:first-child { width:20mm !important; font-size:7.4pt !important; }
 .steps { margin:0; padding-left:4mm; }
 .steps li { padding-bottom:.6mm; color:var(--mut); }
 </style>
@@ -199,18 +202,13 @@ b { font-weight:500; }
     <li><span class="ic"><svg><use href="#i-glasses"/></svg></span><div><h3>Brýle Ray-Ban Meta</h3><p>spárované v aplikaci Meta AI. Nemáte je? Stačí sluchátka a kamera telefonu.</p></div></li>
     <li><span class="ic"><svg><use href="#i-bank"/></svg></span><div><h3>Účet České spořitelny</h3><p>připojíte v průvodci, Iris pak zná historii vašich plateb</p></div></li>
   </ul>
-  <div class="sp"></div>
-  <h3>První spuštění</h3>
-  <p class="mut" style="margin:0 0 1.4mm">Aplikace vás provede pěti kroky:</p>
-  <ol class="steps">
-    <li>povolíte kameru, mikrofon a upozornění,</li>
-    <li>připojíte brýle přes aplikaci Meta AI,</li>
-    <li>vyzkoušíte hlas: po tónu řeknete „ano“,</li>
-    <li>zadáte blízkou osobu, třeba dceru,</li>
-    <li>připojíte účet České spořitelny.</li>
-  </ol>
   <div class="grow"></div>
-  <p class="small" style="margin:0">Pak si projděte 5 krátkých lekcí. Iris vám je přečte nahlas a při cvičení se nic nezaplatí.</p>
+  <div class="card dk">
+    <h3 style="font-size:9.4pt">V aplikaci je kompletní průvodce i tutoriál</h3>
+    <p class="small" style="margin:.4mm 0 2mm">Při prvním spuštění vás provede průvodce. Vy jen odpovíte a vyplníte, nic nenastavujete ručně:</p>
+    <ul class="dots"><li>povolení kamery, mikrofonu a upozornění</li><li>připojení brýlí přes Meta AI</li><li>zkouška hlasu: po tónu řeknete „ano“</li><li>blízká osoba a účet České spořitelny</li></ul>
+    <p class="small" style="margin:1.4mm 0 0">Pak tutoriál: 5 krátkých lekcí s cvičením, Iris vám je přečte nahlas a nic se při nich nezaplatí. A můžete začít používat.</p>
+  </div>
   <div class="foot"><span>Iris · concept for Česká spořitelna</span><b>2</b></div>
 </section>
 
@@ -255,19 +253,24 @@ b { font-weight:500; }
   <div class="rings"></div>
   <div class="top"><img src="assets/iris-logo.svg" alt=""><span class="chap">Hlas</span></div>
   <h2>Co můžete říct</h2>
+  <p class="mut" style="margin:0 0 2mm">Žádné přesné příkazy se učit nemusíte. Mluvte normálně, Iris rozumí běžné řeči. Například:</p>
   <table class="kv">
-    <tr><td>„Ano“</td><td>zaplatit, souhlasit</td></tr>
-    <tr><td>„Ne“</td><td>nezaplatit</td></tr>
-    <tr><td>„Zopakuj“</td><td>Iris řekne větu znovu</td></tr>
-    <tr><td>„Podrobnosti“</td><td>účet, variabilní symbol, splatnost</td></tr>
-    <tr><td>„Zrušit“</td><td>okamžitě skončit</td></tr>
+    <tr><td>Zaplatit</td><td>„ano“, „jo“, „dobře“, „jasně“, „zaplať“</td></tr>
+    <tr><td>Nezaplatit</td><td>„ne“, „nechci“, „neplať“</td></tr>
+    <tr><td>Zopakovat</td><td>„cože?“, „ještě jednou“, „zopakuj“</td></tr>
+    <tr><td>Víc informací</td><td>„podrobnosti“, „kdo to je?“, „víc“</td></tr>
+    <tr><td>Skončit</td><td>„stop“, „konec“, „zrušit“</td></tr>
   </table>
   <div class="sp"></div>
   <h3>Zeptejte se na své peníze</h3>
-  <p class="mut" style="margin:0 0 1.6mm">Ťukněte a rovnou se zeptejte:</p>
-  <div class="say"><span class="who">Vy</span><span class="t">Kolik mám na účtu?</span></div>
-  <div class="say"><span class="who">Vy</span><span class="t">Kolik jsem tento měsíc utratila?</span></div>
-  <div class="say"><span class="who">Vy</span><span class="t">Kde je nejbližší bankomat?</span></div>
+  <p class="mut" style="margin:0 0 1.4mm">Ťukněte a rovnou se zeptejte, třeba:</p>
+  <ul class="qs">
+    <li>Kolik mám na účtu?</li>
+    <li>Kolik jsem utratil za potraviny?</li>
+    <li>Kolik jsem v říjnu utratil za benzín?</li>
+    <li>Co mě čeká za platby?</li>
+    <li>Kde je nejbližší bankomat?</li>
+  </ul>
   <div class="grow"></div>
   <p class="small" style="margin:0">Nevíte si rady? Zeptejte se „Co umíš?“. Iris kdykoli zastavíte dalším ťuknutím na brýle.</p>
   <div class="foot"><span>Iris · concept for Česká spořitelna</span><b>5</b></div>
