@@ -112,6 +112,12 @@ class PhoneCameraPhotoSource(
     BarcodeScanning.getClient(BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build())
   }
 
+  /** Načíst CameraX dopředu (první start je jinak o ~0,5 s pomalejší). Nic nezapíná. */
+  fun prewarm() {
+    if (!hasPermission()) return
+    runCatching { ProcessCameraProvider.getInstance(context) }
+  }
+
   fun hasPermission(): Boolean =
       ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
@@ -236,10 +242,16 @@ class PhoneCameraPhotoSource(
     return takePicture(ic)
   }
 
-  /** Hledá QR kód v náhledu, aby se fotilo hned, jak je kód vidět. Každý snímek se musí zavřít. */
+  /**
+   * Hledá QR kód v náhledu, aby se fotilo hned, jak je kód vidět. Každý snímek se musí zavřít.
+   * Falešné „Mám to“ (podlaha, látka): ML Kit občas ohlásí kód bez obsahu – fotí se, až je
+   * stejný neprázdný kód vidět [PhoneCameraPolicy.QR_STABLE_FRAMES]× za sebou.
+   */
   @SuppressLint("UnsafeOptInUsageError")
   private fun qrAnalyzer(firstFrame: CompletableDeferred<Unit>, qrSeen: CompletableDeferred<Unit>): ImageAnalysis.Analyzer {
     val busy = AtomicBoolean(false)
+    var lastValue: String? = null
+    var streak = 0
     return ImageAnalysis.Analyzer { proxy ->
       firstFrame.complete(Unit)
       val media = proxy.image
@@ -250,7 +262,12 @@ class PhoneCameraPhotoSource(
       try {
         scanner
             .process(InputImage.fromMediaImage(media, proxy.imageInfo.rotationDegrees))
-            .addOnSuccessListener { codes -> if (codes.isNotEmpty()) qrSeen.complete(Unit) }
+            .addOnSuccessListener { codes ->
+              val value = codes.firstNotNullOfOrNull { c -> c.rawValue?.takeIf { it.isNotBlank() } }
+              streak = if (value != null && value == lastValue) streak + 1 else if (value != null) 1 else 0
+              lastValue = value
+              if (PhoneCameraPolicy.qrConfirmed(streak)) qrSeen.complete(Unit)
+            }
             .addOnCompleteListener {
               proxy.close()
               busy.set(false)

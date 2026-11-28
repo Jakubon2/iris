@@ -36,6 +36,11 @@ object PhoneCameraPolicy {
   /** Časový limit fotky pro tok v režimu Kamera telefonu: celé čekání + start kamery a fotka. */
   const val PHONE_CAPTURE_TIMEOUT_MS = SCAN_MS + 8_000L
 
+  /** Kolikrát za sebou musí náhled vidět stejný neprázdný QR kód, než se fotí (proti falešnému „Mám to“). */
+  const val QR_STABLE_FRAMES = 2
+
+  fun qrConfirmed(streak: Int): Boolean = streak >= QR_STABLE_FRAMES
+
   /** Po kolika ms bez QR kódu ukázat radu [Status.HINT]. */
   const val HINT_MS = 3_000L
 

@@ -465,7 +465,10 @@ class PaymentFlow(
       // Každý pokus jen do zbytku rozpočtu (audit #38: dřív až ~9 s ticha) a „Dívám se.“ nejvýš jednou.
       var attempt = 1
       var retryFiller: Job? = null
-      while (photo != null && qr is QrResult.NoQr && attempt < QR_ATTEMPTS && !spoke(listening) && !hasDocumentText(photo)) {
+      // Bez poslechu (kamera telefonu) se znovu nefotí: kamera fotila až po QR kódu v náhledu, nové
+      // otevření kamery by obrazovku jen seklo.
+      val attempts = if (listen) QR_ATTEMPTS else 1
+      while (photo != null && qr is QrResult.NoQr && attempt < attempts && !spoke(listening) && !hasDocumentText(photo)) {
         val left = QR_RETRY_BUDGET_MS - (clock() - tc)
         if (left < QR_RETRY_MIN_MS) break
         attempt++

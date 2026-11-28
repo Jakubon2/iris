@@ -44,4 +44,11 @@ class PhoneCameraPolicyTest {
     // Záloha za brýle má od toku jen ~3,5 s – zůstává krátké zaostření.
     assertEquals(PhoneCameraPolicy.FOCUS_MS, PhoneCameraPolicy.scanMs(phoneCameraMode = false))
   }
+
+  @Test
+  fun `jeden zahlednuty kod nestaci, fotí se az pri stejnem kodu dvakrat`() {
+    assertTrue(!PhoneCameraPolicy.qrConfirmed(0))
+    assertTrue(!PhoneCameraPolicy.qrConfirmed(1))
+    assertTrue(PhoneCameraPolicy.qrConfirmed(2))
+  }
 }
