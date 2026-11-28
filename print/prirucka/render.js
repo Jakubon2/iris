@@ -6,15 +6,17 @@
 //    List 2 (vnitřní): líc [6 | 3]; rub [4 | 5] – prostředek sešitu, tady jdou sponky.
 //    Tisk: oboustranně, otáčet podél KRATŠÍ strany, měřítko 100 %.
 //  - shots/NN.png – náhled každé strany. Hlídá přetečení obsahu přes patičku.
-// Spuštění: NODE_PATH=<node_modules s playwright> node print/prirucka/render.js
+// Spuštění: NODE_PATH=<node_modules s playwright> node print/prirucka/render.js [prirucka|manual]
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
 (async () => {
   let b;
   try { b = await chromium.launch(); } catch (e) { b = await chromium.launch({ channel: 'chrome' }); }
+  const name = process.argv[2] || 'prirucka';
+  const shots = name === 'prirucka' ? 'shots' : 'shots-' + name;
   const p = await b.newPage({ viewport: { width: 600, height: 900 }, deviceScaleFactor: 3 });
-  await p.goto('file://' + path.join(__dirname, 'prirucka.html'));
+  await p.goto('file://' + path.join(__dirname, name + '.html'));
   await p.evaluate(() => document.fonts.ready);
   const fonts = await p.evaluate(() => [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family + ' ' + f.weight));
   console.log('písma:', fonts.join(', ') || 'ŽÁDNÉ');
@@ -27,11 +29,11 @@ const fs = require('fs');
   console.log(bad.length ? 'PŘETEČENÍ: ' + JSON.stringify(bad, null, 1) : 'bez přetečení');
   const n = await p.locator('.page').count();
   if (n % 4) console.log('POZOR: počet stran', n, 'není násobek 4');
-  fs.mkdirSync(path.join(__dirname, 'shots'), { recursive: true });
+  fs.mkdirSync(path.join(__dirname, shots), { recursive: true });
   for (let i = 0; i < n; i++)
-    await p.locator('.page').nth(i).screenshot({ path: path.join(__dirname, 'shots', String(i + 1).padStart(2, '0') + '.png') });
+    await p.locator('.page').nth(i).screenshot({ path: path.join(__dirname, shots, String(i + 1).padStart(2, '0') + '.png') });
   await p.emulateMedia({ media: 'print' });
-  await p.pdf({ path: path.join(__dirname, 'prirucka-stranky.pdf'), width: '105mm', height: '148mm', printBackground: true, preferCSSPageSize: true });
+  await p.pdf({ path: path.join(__dirname, name + '-stranky.pdf'), width: '105mm', height: '148mm', printBackground: true, preferCSSPageSize: true });
 
   // Sešitová vazba: list s (0 = vnější) má na líci [n-2s | 1+2s], na rubu [2+2s | n-1-2s].
   const order = [];
@@ -51,7 +53,7 @@ const fs = require('fs');
     }
     pages.forEach(pg => pg.remove());
   }, order);
-  await p.pdf({ path: path.join(__dirname, 'prirucka-tisk-a5.pdf'), width: '210mm', height: '148mm', printBackground: true, preferCSSPageSize: true });
+  await p.pdf({ path: path.join(__dirname, name + '-tisk-a5.pdf'), width: '210mm', height: '148mm', printBackground: true, preferCSSPageSize: true });
   console.log('stran:', n, '· listů A5:', n / 4, '· pořadí:', order.map(x => x.join('|')).join('  '));
   await b.close();
 })();

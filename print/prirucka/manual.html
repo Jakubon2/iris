@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8">
+<title>Iris · Návod k použití</title>
+<!--
+  Iris concept for Česká spořitelna – návod k použití pro uživatele. 8 stran A6 (105 × 148 mm) v pořadí čtení.
+  Tiskne se na A5 na šířku oboustranně (2 listy), přeloží se v půlce, vloží do sebe a sešije sešívačkou uprostřed
+  (sešitová vazba V1). Rozložení dělá render.js (prirucka-tisk-a5.pdf). Okraj u hřbetu 10 mm se zrcadlí.
+  Vzhled podle pitch decku pitch/deck/index.html (větev docs/gameplan): bílé pozadí, kruhy s limetkou, Geist, ikony z decku.
+  Render: NODE_PATH=<node_modules s playwright> node print/prirucka/render.js
+  1,34 mld Kč = vlastní výpočet týmu, vždy s tímto označením.
+-->
+<style>
+@font-face { font-family:'Geist'; src:url('fonts/geist-400.ttf') format('truetype'); font-weight:400; }
+@font-face { font-family:'Geist'; src:url('fonts/geist-500.ttf') format('truetype'); font-weight:500; }
+@font-face { font-family:'Geist'; src:url('fonts/geist-600.ttf') format('truetype'); font-weight:600; }
+@page { size:105mm 148mm; margin:0; }
+:root { --ink:#0F1113; --mut:#5C6370; --line:#E6E8EB; --fill:#F5F6F8; --stroke:#D5D9DE; --lime:#C6FF1A; --off:#C2C7CD;
+  --red:#C8241A; --red-tint:#FBE9E7; --in:10mm; --out:8mm; }
+* { box-sizing:border-box; }
+html, body { margin:0; padding:0; background:#9AA0A6; }
+body { font-family:'Geist',system-ui,sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased;
+  -webkit-print-color-adjust:exact; print-color-adjust:exact; font-size:7.4pt; line-height:1.42; font-feature-settings:'tnum'; }
+@media screen { .page { margin:6mm auto; box-shadow:0 2mm 6mm rgba(0,0,0,.25); } }
+
+.page { position:relative; width:105mm; height:148mm; overflow:hidden; background:#fff; break-after:page; page-break-after:always;
+  padding:10mm var(--out) 12mm var(--in); display:flex; flex-direction:column; }
+.page:last-child { break-after:auto; page-break-after:auto; }
+.page.even { padding-left:var(--out); padding-right:var(--in); }
+.page > * { position:relative; z-index:1; }
+.rings { position:absolute !important; inset:0; z-index:0 !important; pointer-events:none; --cx:100%; background:
+    radial-gradient(circle at var(--cx) 0%, rgba(198,255,26,.55) 0, rgba(198,255,26,.18) 13mm, rgba(198,255,26,0) 28mm),
+    repeating-radial-gradient(circle at var(--cx) 0%, rgba(15,17,19,.075) 0 .2mm, transparent .2mm 2.6mm);
+  -webkit-mask:radial-gradient(circle at var(--cx) 0%, #000 0 15mm, transparent 44mm);
+          mask:radial-gradient(circle at var(--cx) 0%, #000 0 15mm, transparent 44mm); }
+.even .rings { --cx:0%; }
+.rings.big { -webkit-mask:radial-gradient(circle at var(--cx) 0%, #000 0 36mm, transparent 96mm);
+                     mask:radial-gradient(circle at var(--cx) 0%, #000 0 36mm, transparent 96mm); }
+.rings.mid { background:
+    radial-gradient(circle at var(--cx) 55%, rgba(198,255,26,.62) 0, rgba(198,255,26,.22) 16mm, rgba(198,255,26,0) 38mm),
+    repeating-radial-gradient(circle at var(--cx) 55%, rgba(15,17,19,.07) 0 .2mm, transparent .2mm 2.7mm);
+  -webkit-mask:radial-gradient(circle at var(--cx) 55%, #000 0 26mm, transparent 72mm);
+          mask:radial-gradient(circle at var(--cx) 55%, #000 0 26mm, transparent 72mm); }
+
+.top { display:flex; align-items:center; justify-content:space-between; height:4mm; margin-bottom:6mm; }
+.top img { height:3.4mm; width:auto; display:block; }
+.even .top { flex-direction:row-reverse; }
+.chap { font-size:6pt; font-weight:500; color:var(--mut); }
+.foot { position:absolute !important; bottom:6mm; left:var(--in); right:var(--out); display:flex; justify-content:space-between; font-size:5.6pt; color:var(--mut); }
+.even .foot { left:var(--out); right:var(--in); flex-direction:row-reverse; }
+.foot b { font-weight:500; color:var(--ink); }
+
+.kick { font-size:6.6pt; font-weight:500; color:var(--mut); margin:0 0 1.6mm; }
+h1 { font-size:21pt; line-height:1.04; font-weight:500; letter-spacing:-.04em; margin:0; }
+h2 { font-size:14pt; line-height:1.08; font-weight:500; letter-spacing:-.035em; margin:0 0 3.4mm; }
+h3 { font-size:8.2pt; line-height:1.2; font-weight:500; letter-spacing:-.012em; margin:0 0 .6mm; }
+p { margin:0 0 1.8mm; }
+.lead { font-size:8.6pt; line-height:1.36; letter-spacing:-.01em; }
+.mut { color:var(--mut); }
+.small { font-size:5.9pt; line-height:1.4; color:var(--mut); }
+b { font-weight:500; }
+.mark { background:var(--lime); border-radius:.9mm; padding:0 .7mm; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
+.grow { flex:1; }
+.sp { height:3mm; }
+
+.ic { width:6.6mm; height:6.6mm; flex-shrink:0; border-radius:1.2mm; background:var(--fill); display:grid; place-items:center; }
+.ic svg { width:3.8mm; height:3.8mm; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+.ic.on { background:var(--lime); }
+.rows { list-style:none; margin:0; padding:0; }
+.rows li { display:flex; gap:3mm; align-items:flex-start; padding:2.4mm 0; border-top:.25mm solid var(--line); }
+.rows li:last-child { border-bottom:.25mm solid var(--line); }
+.rows li > div { flex:1; min-width:0; }
+.rows h3 { margin-top:.4mm; }
+.rows p { margin:0; color:var(--mut); }
+
+.num { font-size:27pt; line-height:1; font-weight:500; letter-spacing:-.05em; white-space:nowrap; margin:0; }
+.num small { font-size:.42em; letter-spacing:-.03em; margin-left:.16em; }
+.lbar { width:16mm; height:1.1mm; border-radius:.55mm; background:var(--lime); margin:3.4mm 0 3mm; }
+
+.say { display:flex; gap:2mm; align-items:flex-start; margin:0 0 1.6mm; }
+.say .who { width:8.5mm; flex-shrink:0; font-size:5.8pt; font-weight:500; color:var(--mut); padding-top:.8mm; }
+.say .t { flex:1; border-radius:1.5mm; padding:1.6mm 2.2mm; font-size:7.1pt; line-height:1.34; background:var(--fill); }
+.say.iris .t { background:var(--ink); color:#fff; }
+.say.iris .who { color:var(--ink); }
+.say.red .t { background:var(--red); color:#fff; }
+.say.red .who { color:var(--red); }
+.say.act .t { background:none; border:.25mm dashed var(--stroke); color:var(--mut); font-size:6.4pt; }
+.scene { font-size:6.6pt; font-weight:500; margin:0 0 1.6mm; }
+.scene.red { color:var(--red); }
+
+.flow { list-style:none; margin:0; padding:0; position:relative; }
+.flow::before { content:''; position:absolute; left:3.2mm; top:3mm; bottom:3mm; width:.25mm; background:var(--stroke); }
+.flow li { position:relative; display:flex; gap:3mm; align-items:flex-start; padding:0 0 2.5mm; }
+.flow .m { width:6.6mm; height:6.6mm; flex-shrink:0; border-radius:50%; background:#fff; border:.25mm solid var(--stroke); display:grid; place-items:center;
+  font-size:5.8pt; font-weight:500; color:var(--mut); }
+.flow li.key .m { background:var(--ink); border-color:var(--ink); color:var(--lime); box-shadow:0 0 0 1.2mm rgba(198,255,26,.45); }
+.flow h3 { margin:1mm 0 .3mm; }
+.flow p { margin:0; color:var(--mut); }
+
+.card { background:var(--fill); border-radius:1.6mm; padding:2.8mm 3.2mm; }
+.card.dk { background:var(--ink); color:#fff; }
+.card.dk .small { color:#A9AFB8; }
+.cols { display:grid; grid-template-columns:1fr 1fr; gap:2.4mm; }
+.dots { list-style:none; margin:0; padding:0; }
+.dots li { position:relative; padding:0 0 1mm 3.4mm; }
+.dots li::before { content:''; position:absolute; left:0; top:1.1mm; width:1.4mm; height:1.4mm; border-radius:50%; border:.25mm solid var(--lime); }
+
+.tech { display:grid; grid-template-columns:11mm 1fr; gap:0 3mm; align-items:center; }
+.tile { width:11mm; height:11mm; border-radius:1.6mm; background:var(--fill); display:grid; place-items:center; }
+.tile svg { width:5.6mm; height:5.6mm; fill:none; stroke:currentColor; stroke-width:1.3; stroke-linecap:round; stroke-linejoin:round; }
+.tile.hub { background:var(--ink); color:var(--lime); }
+.wire { height:5mm; }
+.wire i { display:block; width:.3mm; height:100%; background:var(--ink); margin-left:5.35mm; }
+.wl { font-size:5.8pt; font-weight:500; color:var(--mut); }
+.wl .k { background:var(--lime); color:var(--ink); border-radius:.8mm; padding:.1mm 1mm; }
+.tech p { margin:0; color:var(--mut); }
+
+.lockup .logo { display:block; }
+.lockup span { display:block; margin-top:1.6mm; font-size:7.6pt; color:var(--mut); }
+.cover .logo { width:38mm; height:auto; }
+.back .logo { width:32mm; height:auto; }
+.back .lockup span { font-size:6.6pt; margin-top:1.3mm; }
+.lines p { font-size:13pt; line-height:1.12; font-weight:500; letter-spacing:-.04em; margin:0 0 1mm; }
+.lines p.off { color:var(--off); }
+.more { display:grid; grid-template-columns:1fr 1fr; gap:0 3mm; }
+.more > div { display:flex; gap:2mm; align-items:flex-start; padding:2.1mm 0; border-top:.25mm solid var(--line); }
+.more .ic { width:5.8mm; height:5.8mm; }
+.more .ic svg { width:3.4mm; height:3.4mm; }
+.more h3 { font-size:7pt; margin:.2mm 0 .3mm; }
+.more p { font-size:5.9pt; line-height:1.3; color:var(--mut); margin:0; }
+.tile.on { background:var(--lime); }
+.card.cs { background:#fff; border:.5mm solid var(--lime); box-shadow:inset 0 0 0 .1mm var(--lime); }
+.badge { display:inline-flex; align-items:center; gap:1.4mm; height:5.4mm; padding:0 2.4mm; border-radius:1.2mm; background:var(--ink); color:var(--lime); font-size:7pt; font-weight:500; }
+.badge::before { content:''; width:1.5mm; height:1.5mm; border-radius:50%; background:var(--lime); box-shadow:0 0 0 .8mm rgba(198,255,26,.25); }
+.nejen { margin-top:3mm; }
+.nejen h3 { margin-bottom:1.4mm; }
+.nejen .dots li { color:var(--mut); padding-bottom:1.2mm; }
+.nejen .dots li b { color:var(--ink); }
+.nejen .dots li::before { border-color:var(--ink); top:.75mm; }
+.lv { width:100%; border-collapse:collapse; }
+.lv td { padding:1.9mm 0; border-top:.25mm solid var(--line); vertical-align:top; }
+.lv tr:last-child td { border-bottom:.25mm solid var(--line); }
+.lv td:first-child { width:25mm; padding-right:2mm; }
+.lv .q { font-size:7pt; line-height:1.32; }
+.lv .r { font-size:5.9pt; color:var(--mut); margin-top:.4mm; }
+.b { display:inline-flex; align-items:center; gap:1mm; height:4mm; padding:0 1.5mm; border-radius:.9mm; font-size:5.9pt; font-weight:500; white-space:nowrap; }
+.b::before { content:''; width:1.1mm; height:1.1mm; border-radius:50%; background:currentColor; }
+.b.ok { background:var(--ink); color:var(--lime); }
+.b.warn { background:#FEF0E1; color:#B54708; }
+.b.bad { background:var(--red-tint); color:var(--red); }
+.kv { width:100%; border-collapse:collapse; }
+.kv td { padding:1.7mm 0; border-top:.25mm solid var(--line); }
+.kv tr:last-child td { border-bottom:.25mm solid var(--line); }
+.kv td:first-child { width:24mm; font-weight:500; font-size:8pt; }
+.kv td:last-child { color:var(--mut); }
+.steps { margin:0; padding-left:4mm; }
+.steps li { padding-bottom:.6mm; color:var(--mut); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.2 19 6v5.2c0 4.4-2.9 8-7 9.6-4.1-1.6-7-5.2-7-9.6V6z"/><path d="m8.9 12.1 2.2 2.2 4.1-4.4"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="9.5" cy="8.2" r="3.6"/><path d="M3.2 20c.6-3.7 3.2-6 6.3-6s5.7 2.3 6.3 6"/><path d="M19.6 4.6v6.2"/><path d="M19.6 14.4v.1"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14.2 8.1 16a3.3 3.3 0 0 1-4.7-4.7l2.6-2.6a3.3 3.3 0 0 1 4.7 0"/><path d="M14 9.8 15.9 8a3.3 3.3 0 0 1 4.7 4.7l-2.6 2.6a3.3 3.3 0 0 1-4.7 0"/><path d="m4 4 16 16"/></symbol>
+  <symbol id="i-ask" viewBox="0 0 24 24"><path d="M4 4.8h16v11.4H9.2L4 20.2z"/><path d="M10 8.9a2.1 2.1 0 1 1 3.1 1.8c-.7.4-1.1.9-1.1 1.7"/><path d="M12 14.4v.1"/></symbol>
+  <symbol id="i-glasses" viewBox="0 0 24 24"><path d="M2 10.2h20"/><path d="M2.6 10.2h7.6v3.2a2.6 2.6 0 0 1-2.6 2.6H5.2a2.6 2.6 0 0 1-2.6-2.6z"/><path d="M13.8 10.2h7.6v3.2a2.6 2.6 0 0 1-2.6 2.6h-2.4a2.6 2.6 0 0 1-2.6-2.6z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.8" width="11" height="18.4" rx="2.2"/><path d="M10.8 18h2.4"/></symbol>
+  <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3.5 9.4 12 4.4l8.5 5z"/><path d="M5.8 11v6.2M9.9 11v6.2M14.1 11v6.2M18.2 11v6.2M3.5 19.8h17"/></symbol>
+  <symbol id="i-fp" viewBox="0 0 24 24"><path d="M5.2 9.4a7.4 7.4 0 0 1 13.6 0"/><path d="M7.4 19.2a10.6 10.6 0 0 0 1.4-5.4 3.2 3.2 0 0 1 6.4 0c0 1.3-.1 2.5-.4 3.7"/><path d="M12 13.8c0 2.6-.6 5-1.8 7"/><path d="M17.9 16.6c.2-.9.3-1.9.3-2.8a6.2 6.2 0 0 0-11.6-3"/><path d="M4.6 15.4c.4-.9.6-1.6.6-2.6"/><path d="M14.4 20.6c.5-.9.9-1.8 1.1-2.8"/></symbol>
+  <symbol id="i-sms" viewBox="0 0 24 24"><path d="M4 4.8h16v11.4H9.2L4 20.2z"/><path d="M12 7.9v3.4"/><path d="M12 13.5v.1"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3.5h7.5l4 4v13H7z"/><path d="M14.3 3.7v4h4"/><path d="M9.8 12.2h5.6M9.8 15.6h5.6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M5.6 15.5H5A1.5 1.5 0 0 1 3.5 14V5A1.5 1.5 0 0 1 5 3.5h9A1.5 1.5 0 0 1 15.5 5v.6"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="m3.5 17.5 6-6 3.6 3.6 7.2-7.4"/><path d="M15.1 7.5h5.4v5.4"/></symbol>
+  <symbol id="i-call" viewBox="0 0 24 24"><path d="M6.2 3.8h3l1.5 3.8-1.9 1.3a10.5 10.5 0 0 0 4.3 4.3l1.3-1.9 3.8 1.5v3a1.8 1.8 0 0 1-2 1.8A14.6 14.6 0 0 1 4.4 5.8a1.8 1.8 0 0 1 1.8-2z"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M3.5 10.2h17"/><path d="M7 14.6h3.6"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4.5 9.8v4.4h3.2l4.3 3.6V6.2L7.7 9.8z"/><path d="M15.2 9.4a3.6 3.6 0 0 1 0 5.2"/><path d="M17.7 7a7 7 0 0 1 0 10"/></symbol>
+  <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M4.5 14.5v-2.2a7.5 7.5 0 0 1 15 0v2.2"/><rect x="3.6" y="13.6" width="3.8" height="6" rx="1.6"/><rect x="16.6" y="13.6" width="3.8" height="6" rx="1.6"/></symbol>
+  <symbol id="i-ai" viewBox="0 0 24 24"><path d="M11 3.6c.7 4.6 2.4 6.3 7 7-4.6.7-6.3 2.4-7 7-.7-4.6-2.4-6.3-7-7 4.6-.7 6.3-2.4 7-7z"/><path d="M18.6 15.2c.3 1.7.9 2.3 2.6 2.6-1.7.3-2.3.9-2.6 2.6-.3-1.7-.9-2.3-2.6-2.6 1.7-.3 2.3-.9 2.6-2.6z"/></symbol>
+</svg>
+
+<!-- 1 · obálka -->
+<section class="page cover">
+  <div class="rings big"></div>
+  <div class="lockup"><img class="logo" src="assets/iris-logo.svg" alt="Iris"><span>concept for Česká spořitelna</span></div>
+  <div class="grow"></div>
+  <p class="kick">Návod k použití</p>
+  <h1>Ťukněte. Podívejte se. Iris vám to řekne.</h1>
+  <div class="lbar"></div>
+  <p class="lead mut">Jak s Iris platit složenky a faktury, poznat podvod a zeptat se na své peníze. Hlasem, bez vypisování čísel účtů.</p>
+  <p class="small" style="margin-top:2mm">Plně funkční prototyp z hackathonu 4FIS · 27.–28. 11. 2026</p>
+</section>
+
+<!-- 2 · než začnete -->
+<section class="page even">
+  <div class="rings"></div>
+  <div class="top"><img src="assets/iris-logo.svg" alt=""><span class="chap">Než začnete</span></div>
+  <h2>Co budete potřebovat</h2>
+  <ul class="rows">
+    <li><span class="ic"><svg><use href="#i-phone"/></svg></span><div><h3>Telefon s Androidem</h3><p>s aplikací Iris a otiskem prstu</p></div></li>
+    <li><span class="ic"><svg><use href="#i-glasses"/></svg></span><div><h3>Brýle Ray-Ban Meta</h3><p>spárované v aplikaci Meta AI. Nemáte je? Stačí sluchátka a kamera telefonu.</p></div></li>
+    <li><span class="ic"><svg><use href="#i-bank"/></svg></span><div><h3>Účet České spořitelny</h3><p>připojíte v průvodci, Iris pak zná historii vašich plateb</p></div></li>
+  </ul>
+  <div class="sp"></div>
+  <h3>První spuštění</h3>
+  <p class="mut" style="margin:0 0 1.4mm">Aplikace vás provede pěti kroky:</p>
+  <ol class="steps">
+    <li>povolíte kameru, mikrofon a upozornění,</li>
+    <li>připojíte brýle přes aplikaci Meta AI,</li>
+    <li>vyzkoušíte hlas: po tónu řeknete „ano“,</li>
+    <li>zadáte blízkou osobu, třeba dceru,</li>
+    <li>připojíte účet České spořitelny.</li>
+  </ol>
+  <div class="grow"></div>
+  <p class="small" style="margin:0">Pak si projděte 5 krátkých lekcí. Iris vám je přečte nahlas a při cvičení se nic nezaplatí.</p>
+  <div class="foot"><span>Iris · concept for Česká spořitelna</span><b>2</b></div>
+</section>
+
+<!-- 3 · zaplatit -->
+<section class="page">
+  <div class="rings"></div>
+  <div class="top"><img src="assets/iris-logo.svg" alt=""><span class="chap">Platba</span></div>
+  <h2>Jak zaplatit složenku</h2>
+  <ol class="flow">
+    <li><span class="m">01</span><div><h3>Podívejte se na QR kód</h3><p>na složence, faktuře nebo automatu</p></div></li>
+    <li><span class="m">02</span><div><h3>Ťukněte na nožičku brýlí</h3><p>Iris zapípá a řekne „Moment.“</p></div></li>
+    <li class="key"><span class="m">03</span><div><h3>Poslouchejte</h3><p>Iris řekne komu a kolik a zeptá se „Zaplatit?“</p></div></li>
+    <li><span class="m">04</span><div><h3>Řekněte „ano“</h3><p>nebo „ne“, když platit nechcete</p></div></li>
+    <li><span class="m">05</span><div><h3>Přiložte prst k telefonu</h3><p>Iris předtím znovu řekne komu a kolik</p></div></li>
+  </ol>
+  <div class="say iris" style="margin-top:1mm"><span class="who">Iris</span><span class="t">Platba odeslána.</span></div>
+  <div class="grow"></div>
+  <p class="small" style="margin:0">Faktura bez QR kódu? Iris najde účet a částku v textu a přečte vám konec čísla účtu, ať ho porovnáte s papírem.</p>
+  <div class="foot"><span>Iris · concept for Česká spořitelna</span><b>3</b></div>
+</section>
+
+<!-- 4 · co Iris řekne -->
+<section class="page even">
+  <div class="rings"></div>
+  <div class="top"><img src="assets/iris-logo.svg" alt=""><span class="chap">Kontrola příjemce</span></div>
+  <h2>Co vám Iris řekne</h2>
+  <table class="lv">
+    <tr><td><span class="b ok">Známý příjemce</span></td><td><div class="q">„Tomuto účtu platíte každý měsíc.“</div><div class="r">vše v pořádku, můžete zaplatit</div></td></tr>
+    <tr><td><span class="b warn">Nový příjemce</span></td><td><div class="q">„…kterému jste ještě neplatila.“</div><div class="r">porovnejte konec účtu s papírem</div></td></tr>
+    <tr><td><span class="b warn">Neobvyklá částka</span></td><td><div class="q">„Obvykle platíte kolem…“</div><div class="r">zkontrolujte částku</div></td></tr>
+    <tr><td><span class="b warn">Už zaplaceno</span></td><td><div class="q">„Tuto platbu jste už zaplatila.“</div><div class="r">nejspíš neplaťte znovu</div></td></tr>
+    <tr><td><span class="b bad">Jméno nesedí</span></td><td><div class="q">„Jméno majitele účtu nesedí.“</div><div class="r">neplaťte, ověřte si to</div></td></tr>
+    <tr><td><span class="b bad">Nahlášený účet</span></td><td><div class="q">„Jiní klienti ho nahlásili jako podvodný.“</div><div class="r">Iris platbu nenabídne</div></td></tr>
+  </table>
+  <div class="grow"></div>
+  <p class="small" style="margin:0">Při varování Iris nabídne zavolat vaší blízké osobě. Rozhodujete vždy vy.</p>
+  <div class="foot"><span>Iris · concept for Česká spořitelna</span><b>4</b></div>
+</section>
+
+<!-- 5 · co říkat -->
+<section class="page">
+  <div class="rings"></div>
+  <div class="top"><img src="assets/iris-logo.svg" alt=""><span class="chap">Hlas</span></div>
+  <h2>Co můžete říct</h2>
+  <table class="kv">
+    <tr><td>„Ano“</td><td>zaplatit, souhlasit</td></tr>
+    <tr><td>„Ne“</td><td>nezaplatit</td></tr>
+    <tr><td>„Zopakuj“</td><td>Iris řekne větu znovu</td></tr>
+    <tr><td>„Podrobnosti“</td><td>účet, variabilní symbol, splatnost</td></tr>
+    <tr><td>„Zrušit“</td><td>okamžitě skončit</td></tr>
+  </table>
+  <div class="sp"></div>
+  <h3>Zeptejte se na své peníze</h3>
+  <p class="mut" style="margin:0 0 1.6mm">Ťukněte a rovnou se zeptejte:</p>
+  <div class="say"><span class="who">Vy</span><span class="t">Kolik mám na účtu?</span></div>
+  <div class="say"><span class="who">Vy</span><span class="t">Kolik jsem tento měsíc utratila?</span></div>
+  <div class="say"><span class="who">Vy</span><span class="t">Kde je nejbližší bankomat?</span></div>
+  <div class="grow"></div>
+  <p class="small" style="margin:0">Nevíte si rady? Zeptejte se „Co umíš?“. Iris kdykoli zastavíte dalším ťuknutím na brýle.</p>
+  <div class="foot"><span>Iris · concept for Česká spořitelna</span><b>5</b></div>
+</section>
+
+<!-- 6 · ukažte Iris -->
+<section class="page even">
+  <div class="rings"></div>
+  <div class="top"><img src="assets/iris-logo.svg" alt=""><span class="chap">Co dalšího</span></div>
+  <h2>Ukažte Iris i něco jiného</h2>
+  <ul class="rows">
+    <li><span class="ic"><svg><use href="#i-sms"/></svg></span><div><h3>Podezřelou SMS nebo e-mail</h3><p>Iris řekne, jestli to vypadá jako podvod a proč. Na odkazy ve zprávách raději neklikejte.</p></div></li>
+    <li><span class="ic"><svg><use href="#i-doc"/></svg></span><div><h3>Dopis</h3><p>Iris ho krátce shrne, a když je v něm platba, nabídne ji.</p></div></li>
+    <li><span class="ic"><svg><use href="#i-card"/></svg></span><div><h3>Cenovku v cizí měně</h3><p>přepočítá ji na koruny</p></div></li>
+    <li><span class="ic"><svg><use href="#i-volume"/></svg></span><div><h3>Jakýkoli text</h3><p>řekněte „Přečti mi to“</p></div></li>
+    <li><span class="ic"><svg><use href="#i-call"/></svg></span><div><h3>Podezřelý hovor</h3><p>Zeptejte se „Volá mi banka, je to pravda?“ a Iris poradí, co dělat.</p></div></li>
+  </ul>
+  <div class="grow"></div>
+  <div class="foot"><span>Iris · concept for Česká spořitelna</span><b>6</b></div>
+</section>
+
+<!-- 7 · nastavení a potíže -->
+<section class="page">
+  <div class="rings"></div>
+  <div class="top"><img src="assets/iris-logo.svg" alt=""><span class="chap">Nastavení a potíže</span></div>
+  <h2>Když něco nejde</h2>
+  <ul class="rows">
+    <li><div><h3>Iris mi nerozumí</h3><p>Stáhněte v telefonu češtinu pro rozpoznávání řeči. Odpovídat můžete i tlačítky Ano a Ne.</p></div></li>
+    <li><div><h3>Brýle nevyfotí</h3><p>Do 3 sekund to převezme kamera telefonu. Namiřte ho na QR kód.</p></div></li>
+    <li><div><h3>„Brýle potřebují aktualizaci“</h3><p>Klepněte v aplikaci na Aktualizovat, otevře se aplikace Meta AI.</p></div></li>
+  </ul>
+  <div class="grow"></div>
+  <div class="card">
+    <h3>Nastavení podle vás</h3>
+    <p class="mut" style="margin:0">velké písmo · vysoký kontrast · tmavý režim · pomalejší řeč · vibrace při varování · blízká osoba</p>
+  </div>
+  <div class="foot"><span>Iris · concept for Česká spořitelna</span><b>7</b></div>
+</section>
+
+<!-- 8 · zadní strana: zásady -->
+<section class="page even back">
+  <div class="rings mid"></div>
+  <div class="lockup"><img class="logo" src="assets/iris-logo.svg" alt="Iris"><span>concept for Česká spořitelna</span></div>
+  <div class="grow"></div>
+  <p class="kick">Tři věci, které platí vždy</p>
+  <ul class="rows">
+    <li><span class="ic on"><svg><use href="#i-fp"/></svg></span><div><h3>Bez vašeho otisku se nic nezaplatí.</h3><p>Ticho ani cizí hlas nikdy neznamenají souhlas.</p></div></li>
+    <li><span class="ic on"><svg><use href="#i-shield"/></svg></span><div><h3>Banka nikdy nechce PIN ani převod na „bezpečný účet“.</h3><p>Kdo to chce, je podvodník.</p></div></li>
+    <li><span class="ic on"><svg><use href="#i-glasses"/></svg></span><div><h3>Kamera jen po ťuknutí.</h3><p>Fotky se neukládají, údaje o účtu zůstávají v telefonu.</p></div></li>
+  </ul>
+  <div class="grow"></div>
+  <p class="small" style="margin:0">Concept for Česká spořitelna. Prototyp z hackathonu 4FIS. Napojeno na Sandbox API České spořitelny.</p>
+</section>
+
+<script>
+// Pevné mezery po jednopísmenných předložkách a spojkách a mezi číslem a jednotkou.
+(function () {
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = w.nextNode())) {
+    n.nodeValue = n.nodeValue
+      .replace(/(^|[\s(„])([vskzouaiVSKZOUAI])\s+/g, '$1$2 ')
+      .replace(/(\d)\s+(Kč|s|mm|%|let|měsíce)(?=[\s.,)“]|$)/g, '$1 $2');
+  }
+})();
+</script>
+</body>
+</html>
