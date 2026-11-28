@@ -1,4 +1,4 @@
-# Iris concept by Česká spořitelna – banka vidí, co vidíte vy. A řekne, když něco nesedí.
+# Iris, concept for Česká spořitelna – banka vidí, co vidíte vy. A řekne, když něco nesedí.
 
 *Finální brief · hackathon Česká spořitelna · výzva „Za hranicemi bankovní aplikace“*
 *Prošlo kritikou 4 mentorů (produkt banky, hlasové UX, Android/hardware, porotce a pitch).*
