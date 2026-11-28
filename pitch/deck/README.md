@@ -49,7 +49,7 @@ tenká limetková linka, kolik z něj uběhlo. Zatemnění **B** taky kryje cel�
   2,2 mld Kč; 1,34 mld je škoda bez podvodných telefonátů falešných bankéřů, které Iris neřeší. Na slidu je proto
   „Vlastní výpočet podle: ČBA, … (cit. Budín, 2026)“. Neříkat „ročně“ ani „podle ČBA 1,34 miliardy“ a mít po ruce,
   jaký podíl falešných bankéřů jste odečetli a odkud je. Číslo se mění na jednom místě: `BIG` v `index.html`.
-- **Slide 7:** „vlastní ML model na podvodné SMS“ = `core/…/ScamTextModel.kt` a `tools/ml/` na větvi `main`.
+- **Slide 7:** „vlastní ML model na rozpoznání podvodu“ = `core/…/ScamTextModel.kt` a `tools/ml/` na větvi `main`.
 
 ## Záloha
 
