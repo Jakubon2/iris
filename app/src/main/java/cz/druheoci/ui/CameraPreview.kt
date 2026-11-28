@@ -78,6 +78,8 @@ fun PhoneCameraOverlay(
                 PreviewView(ctx).apply {
                   scaleType = PreviewView.ScaleType.FILL_CENTER
                   implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                  // Kamera čeká na člověka – obrazovka nesmí mezitím zhasnout.
+                  keepScreenOn = true
                   camera.attachPreview(surfaceProvider)
                 }
               },

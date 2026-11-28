@@ -493,6 +493,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         rates = rates,
         // Brýle nepřipojené nebo bez fotky → pokračovat kamerou telefonu.
         fallbackPhotos = if (s.camera == CameraMode.GLASSES) phoneCamera else null,
+        // Kamera telefonu čeká na člověka (QR kód / Vyfotit / Zrušit) – tok ji nesmí po 10 s utnout.
+        captureTimeoutMs =
+            if (s.camera == CameraMode.PHONE_CAMERA) cz.druheoci.camera.PhoneCameraPolicy.PHONE_CAPTURE_TIMEOUT_MS
+            else 10_000,
         actions = actions,
         accountData = accountData,
         history = history,

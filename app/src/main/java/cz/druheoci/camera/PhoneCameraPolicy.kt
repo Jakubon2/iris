@@ -20,7 +20,7 @@ object PhoneCameraPolicy {
     OPENING("Zapínám kameru…"),
     FOCUSING("Namiřte telefon na QR kód. Vyfotím ho sama, jakmile ho uvidím."),
     /** Po [HINT_MS] bez QR kódu: rada, ne spěch. Dopis bez QR kódu se vyfotí tlačítkem (nebo sám na konci). */
-    HINT("QR kód zatím nevidím. Zkuste telefon trochu oddálit. Dopis vyfotíte tlačítkem Vyfotit."),
+    HINT("Nespěchejte. Jakmile uvidím QR kód, vyfotím ho sama. Dopis vyfotíte tlačítkem Vyfotit."),
     QR_SEEN("Mám QR kód."),
     SHOOTING("Fotím…"),
     /** Po fotce chvíli zůstane náhled s potvrzením – žádný skok zpět na Domů uprostřed pohybu. */
@@ -28,11 +28,13 @@ object PhoneCameraPolicy {
   }
 
   /**
-   * Jak dlouho v režimu Kamera telefonu čekat, až náhled uvidí QR kód (pak se fotí hned). Když ho do té doby
-   * nevidí (dopis, faktura bez QR), vyfotí se i tak – text přečte OCR. Uživatel může vyfotit dřív tlačítkem.
-   * Vejde se do `captureTimeoutMs` toku (10 s): start kamery ~1 s + [SCAN_MS] + fotka.
+   * Režim Kamera telefonu: kamera čeká, dokud náhled neuvidí QR kód, nebo dokud člověk neklepne na Vyfotit
+   * či Zrušit – nikdo nemá být ve stresu. Tohle je jen pojistka (zapomenutý telefon), pak se vyfotí.
    */
-  const val SCAN_MS = 6_000L
+  const val SCAN_MS = 120_000L
+
+  /** Časový limit fotky pro tok v režimu Kamera telefonu: celé čekání + start kamery a fotka. */
+  const val PHONE_CAPTURE_TIMEOUT_MS = SCAN_MS + 8_000L
 
   /** Po kolika ms bez QR kódu ukázat radu [Status.HINT]. */
   const val HINT_MS = 3_000L

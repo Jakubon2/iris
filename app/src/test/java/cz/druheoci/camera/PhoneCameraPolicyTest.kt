@@ -36,9 +36,10 @@ class PhoneCameraPolicyTest {
 
   @Test
   fun `v rezimu kamery telefonu ceka na QR kod, jako zaloha jen kratce`() {
-    // Režim Kamera telefonu: start kamery ~1 s + hledání + fotka se vejde do 10 s toku.
+    // Režim Kamera telefonu: čeká na člověka (aspoň minutu), tok ji neutne dřív než kamera sama.
     assertEquals(PhoneCameraPolicy.SCAN_MS, PhoneCameraPolicy.scanMs(phoneCameraMode = true))
-    assertTrue(PhoneCameraPolicy.SCAN_MS + 2_000L < 10_000L)
+    assertTrue(PhoneCameraPolicy.SCAN_MS >= 60_000L)
+    assertTrue(PhoneCameraPolicy.PHONE_CAPTURE_TIMEOUT_MS > PhoneCameraPolicy.SCAN_MS + PhoneCameraPolicy.FIRST_FRAME_MS)
     assertTrue(PhoneCameraPolicy.HINT_MS < PhoneCameraPolicy.SCAN_MS)
     // Záloha za brýle má od toku jen ~3,5 s – zůstává krátké zaostření.
     assertEquals(PhoneCameraPolicy.FOCUS_MS, PhoneCameraPolicy.scanMs(phoneCameraMode = false))
