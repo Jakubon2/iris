@@ -1,4 +1,4 @@
-# Iris by Česká spořitelna
+# Iris, concept for Česká spořitelna
 
 Hlasový bankovní strážce pro Meta Ray-Ban brýle. Ťukneš na brýle a podíváš se na QR Platbu nebo fakturu
 (nebo se zeptáš banky). Aplikace ověří příjemce podle historie plateb a česky to řekne do ucha.

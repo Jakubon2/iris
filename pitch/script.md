@@ -33,7 +33,7 @@ Iris (porota čte titulky a slyší zvuk): „Platba tisíc dvě stě čtyřicet
 
 ## 0:55–1:25 · Co je Iris (slide 3)
 **Řečník:**
-„Iris je koncept pro Českou spořitelnu – značku jsme si půjčili, abyste viděli cílový stav.
+„Iris, concept for Česká spořitelna – značku jsme si půjčili, abyste viděli cílový stav.
 Jedno ťuknutí: brýle vyfotí, co vidíte, a Iris to porovná s vaší historií plateb a s účty, které nahlásili jiní klienti.
 A nejen QR. Když faktura tvrdí Energie Plus, ale účet patří někomu jinému, Iris platbu zastaví – a nikdy neřekne, komu účet patří.
 Pozná podvodný odkaz v SMS. A zeptat se jí můžete jen na peníze.
@@ -66,7 +66,7 @@ podpis přes George Klíč – visí na slidu, nečíst.)*
 
 ## Otázky poroty – odpovědi (max. 2 věty)
 1. **Je to nová aplikace?** – Ano, samostatná aplikace Iris, v cílovém stavu od Spořitelny a napojená na váš účet. Není to nový George – nemá přehled účtu ani ruční platby, jen hlas a ochranu u rozhodnutí.
-2. **Proč máte logo Spořitelny?** – Je to koncept pro Českou spořitelnu, ne její produkt. Značku jsme si půjčili, abyste viděli cílový stav.
+2. **Proč máte logo Spořitelny?** – Je to Iris, concept for Česká spořitelna, ne produkt Spořitelny. Značku jsme si půjčili, abyste viděli cílový stav.
 3. **Kdo má brýle Meta?** – Brýle jsou jeden kanál. Stejný tok běží se sluchátky a kamerou telefonu; nevidomí a slabozrací brýle Meta s asistenčními aplikacemi už reálně používají.
 4. **Kam tečou data? Co jde do AI?** – Do jazykového modelu jde jen text otázky, nikdy data účtu – model z ní udělá záměr a čísla spočítá telefon. QR, kontrola příjemce i hlasové věty běží v telefonu; Meta dostane jen fotku papíru na pokyn.
 5. **Jak je to s SCA / PSD2? Co když „ano“ řekne někdo jiný?** – Hlas je jen záměr. Podpis je otisk prstu až poté, co telefon přečte a ukáže, komu a kolik platíte („Podepisujete … pro …“) – to je dynamic linking; v produkci přes George Klíč.
@@ -81,5 +81,5 @@ podpis přes George Klíč – visí na slidu, nečíst.)*
 
 ## Tři věty zpaměti
 1. „Bankovní aplikace chrání skvěle – ale jen uvnitř aplikace. Rozhodnutí o penězích padá venku, u papíru. Tam banka nevidí.“
-2. „Iris je koncept pro Českou spořitelnu – značku jsme si půjčili, abyste viděli cílový stav.“
+2. „Iris, concept for Česká spořitelna – značku jsme si půjčili, abyste viděli cílový stav.“
 3. „Za hranicemi obrazovek a formulářů: banka, která se dívá s vámi.“
