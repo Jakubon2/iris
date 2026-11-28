@@ -62,6 +62,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -125,6 +126,8 @@ fun MainScreen(vm: MainViewModel, callbacks: AppCallbacks) {
   IrisTheme(largeText = profile.largeText, highContrast = profile.highContrast) {
     val session = vm.csas
     val pendingSign = signUrl
+    // Krok průvodce přežije přihlášení do Spořitelny (CsasLoginScreen průvodce na chvíli nahradí).
+    val onboardingStep = rememberSaveable { mutableIntStateOf(0) }
     when {
       pendingSign != null -> CsasSignScreen(url = pendingSign, onClose = vm::onCsasSignClosed)
       csasLogin && session != null ->
@@ -137,7 +140,7 @@ fun MainScreen(vm: MainViewModel, callbacks: AppCallbacks) {
               onClose = { csasLogin = false },
           )
       StatsNav.open -> StatsScreen(vm)
-      !profile.onboardingDone -> Onboarding(vm, callbacks, onCsasLogin = { csasLogin = true })
+      !profile.onboardingDone -> Onboarding(vm, callbacks, onCsasLogin = { csasLogin = true }, stepState = onboardingStep)
       TutorialNav.open -> TutorialScreen(vm, callbacks) { TutorialNav.open = false }
       settings.demoMode -> DemoScreen(vm)
       else -> {

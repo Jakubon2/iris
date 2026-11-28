@@ -106,8 +106,15 @@ private const val STEPS = 7
  * Kruhy z rohu jen na uvítací obrazovce. Vrátit se k průvodci jde v Nastavení.
  */
 @Composable
-fun Onboarding(vm: MainViewModel, callbacks: AppCallbacks, onCsasLogin: () -> Unit) {
-  var step by rememberSaveable { mutableIntStateOf(0) }
+fun Onboarding(
+    vm: MainViewModel,
+    callbacks: AppCallbacks,
+    onCsasLogin: () -> Unit,
+    // Krok drží volající (MainScreen): přihlášení do Spořitelny průvodce dočasně nahradí, a kdyby byl
+    // krok jen tady, po návratu by průvodce začal od začátku.
+    stepState: androidx.compose.runtime.MutableIntState = rememberSaveable { mutableIntStateOf(0) },
+) {
+  var step by stepState
   val next: () -> Unit = { if (step < STEPS - 1) step += 1 else vm.completeOnboarding() }
   val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
   Box(

@@ -40,6 +40,8 @@ import cz.druheoci.ui.theme.LocalSemantic
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun CsasLoginScreen(session: CsasSession, onCode: (String) -> Unit, onClose: () -> Unit) {
+  // Systémové Zpět zavře jen přihlášení (dřív zavřelo celou aplikaci a průvodce začal znovu).
+  androidx.activity.compose.BackHandler { onClose() }
   Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
       WebHeader(
