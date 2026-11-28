@@ -131,6 +131,11 @@ b { font-weight:500; }
 .card.cs { background:#fff; border:.5mm solid var(--lime); box-shadow:inset 0 0 0 .1mm var(--lime); }
 .badge { display:inline-flex; align-items:center; gap:1.4mm; height:5.4mm; padding:0 2.4mm; border-radius:1.2mm; background:var(--ink); color:var(--lime); font-size:7pt; font-weight:500; }
 .badge::before { content:''; width:1.5mm; height:1.5mm; border-radius:50%; background:var(--lime); box-shadow:0 0 0 .8mm rgba(198,255,26,.25); }
+.nejen { margin-top:3mm; }
+.nejen h3 { margin-bottom:1.4mm; }
+.nejen .dots li { color:var(--mut); padding-bottom:1.2mm; }
+.nejen .dots li b { color:var(--ink); }
+.nejen .dots li::before { border-color:var(--ink); top:.75mm; }
 </style>
 </head>
 <body>
@@ -162,7 +167,7 @@ b { font-weight:500; }
   <p class="kick">Příručka k produktu</p>
   <h1>Banka vidí, co vidíte vy. A řekne, když něco nesedí.</h1>
   <div class="lbar"></div>
-  <p class="lead mut">Hlasový strážce plateb přes chytré brýle a telefon. Ťuknete, podíváte se na QR kód nebo fakturu a Iris vám česky řekne, jestli příjemce sedí.</p>
+  <p class="lead mut">Ťuknete na brýle a podíváte se na QR kód, fakturu nebo SMS. Iris ověří, komu posíláte peníze, a do ucha vám řekne, jestli něco nesedí. Zaplatíte slovem „ano“ a otiskem prstu.</p>
   <p class="small" style="margin-top:2mm">Plně funkční prototyp z hackathonu 4FIS · 27.–28. 11. 2026</p>
 </section>
 
@@ -178,6 +183,14 @@ b { font-weight:500; }
   <div class="card">
     <h3>Paní Marie, 66 let</h3>
     <p class="mut" style="margin:0">Stojí u parkovacího automatu. Neví, že přes pravý QR kód někdo nalepil svůj. Aplikace ji chrání jen uvnitř aplikace, jenže peníze se rozhodují venku, u papíru.</p>
+  </div>
+  <div class="nejen">
+    <h3>A nejen Marie</h3>
+    <ul class="dots">
+      <li><b>Studentka</b> dostane SMS o nedoručené zásilce s odkazem. Iris řekne, že to vypadá jako podvod.</li>
+      <li><b>Táta s kočárkem</b> platí fakturu od řemeslníka hlasem, ruce má plné. Iris pohlídá neobvyklou částku.</li>
+      <li><b>Na dovolené</b> se podíváte na cenovku v eurech a Iris řekne, kolik to je v korunách.</li>
+    </ul>
   </div>
   <div class="foot"><span>Iris · concept for Česká spořitelna</span><b>2</b></div>
 </section>
