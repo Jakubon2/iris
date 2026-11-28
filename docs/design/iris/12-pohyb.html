@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iris – pohyb kruhů</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300,0,0">
+<style>
+@font-face{font-family:GeistLocal;src:url("assets/android/font/geist_regular.ttf");font-weight:400}
+@font-face{font-family:GeistLocal;src:url("assets/android/font/geist_medium.ttf");font-weight:500}
+:root{--ink:#0F1113;--bg:#F5F6F8;--mut:#5C6370;--line:#E6E8EB;--lime:#C6FF1A;--red:#C8241A;--slow:1}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:GeistLocal,Geist,system-ui,sans-serif;background:#E4E6EA;color:var(--ink);padding:40px 24px 80px;-webkit-font-smoothing:antialiased}
+.ms{font-family:'Material Symbols Outlined';font-weight:300;font-style:normal;font-size:22px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;font-feature-settings:'liga';font-variation-settings:'wght' 300}
+code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--mut);background:#F1F2F4;padding:2px 6px;border-radius:5px}
+.wrap{max-width:1180px;margin:0 auto}
+header{display:flex;gap:40px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+header h1{font-size:40px;font-weight:500;letter-spacing:-.035em;line-height:1.05;display:flex;align-items:center;gap:14px}
+header p{color:var(--mut);font-size:16px;line-height:1.5;max-width:640px;margin-top:12px}
+header p b{color:var(--ink);font-weight:500}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+.controls button,.pbtn{font:inherit;font-size:14px;font-weight:500;height:40px;padding:0 16px;border-radius:8px;border:1px solid #D5D9DE;background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.controls button[aria-pressed=true],.pbtn[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.oldnote{display:none;margin-top:14px;font-size:14px;color:#B54708;background:#FEF0E1;border-radius:8px;padding:8px 12px}
+.old .oldnote{display:inline-block}
+h2{font-size:22px;font-weight:500;letter-spacing:-.02em;margin:48px 0 6px}
+.lead{color:var(--mut);font-size:15px;margin-bottom:22px;max-width:780px;line-height:1.5}
+.stage{display:flex;gap:48px;justify-content:center;flex-wrap:wrap}
+.player{display:flex;gap:22px;align-items:flex-start}
+.player .side{width:250px}
+.player h3{font-size:17px;font-weight:500;letter-spacing:-.01em}
+.player .side>p{color:var(--mut);font-size:13px;margin:4px 0 14px}
+ol.steps{list-style:none;display:flex;flex-direction:column;gap:4px}
+ol.steps li{padding:9px 12px;border-radius:8px;cursor:pointer;border:1px solid transparent;line-height:1.35}
+ol.steps li b{display:block;font-size:14px;font-weight:500}
+ol.steps li span{display:block;font-size:12.5px;color:var(--mut)}
+ol.steps li:hover{background:rgba(255,255,255,.6)}
+ol.steps li.on{background:#fff;border-color:#D5D9DE}
+ol.steps li.on b::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ink);margin-right:7px;vertical-align:1px}
+
+/* trojice karet */
+.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.trio .panel{background:var(--bg);border-radius:16px;padding:20px}
+.trio .card{margin:0}
+.trio .cap{margin-top:14px}
+.trio .cap b{font-size:15px;font-weight:500;margin-right:6px}
+.trio .cap p{font-size:13px;color:var(--mut);line-height:1.45;margin-top:6px}
+
+/* telefon */
+.phone{width:380px;height:780px;border-radius:50px;background:#0F1113;padding:10px;box-shadow:0 30px 60px -20px rgba(15,17,19,.35);flex:none}
+.screen{position:relative;width:360px;height:760px;border-radius:40px;overflow:hidden;background:var(--bg)}
+.view{position:absolute;inset:0;opacity:0;transition:opacity calc(150ms * var(--slow)) ease}
+.view.on{opacity:1}
+.sb{position:absolute;top:0;left:0;right:0;height:36px;display:flex;justify-content:space-between;align-items:center;padding:6px 28px 0;font-size:14px;font-weight:500;z-index:2}
+.sb .ms{font-size:15px;letter-spacing:2px}
+.sb.dark{color:#fff}
+.home{padding:40px 20px 0}
+.top{display:flex;justify-content:space-between;align-items:center;height:52px}
+.logo{display:flex;align-items:center;gap:8px;font-size:26px;font-weight:500;letter-spacing:-.05em}
+.av{width:38px;height:38px;border-radius:50%;background:#E6E8EB;display:grid;place-items:center;font-size:15px;font-weight:500}
+.home h1{font-size:28px;font-weight:500;letter-spacing:-.03em;margin-top:16px;line-height:1.15}
+.home .mut{color:var(--mut);font-size:15px;margin-top:6px}
+.card{position:relative;margin-top:22px;border-radius:12px;background:#0F1113;overflow:hidden;color:#fff}
+.card canvas,.herobox canvas,.proj canvas,.tile canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cin{position:relative;padding:20px;display:flex;flex-direction:column;gap:10px;min-height:236px}
+.crow{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500}
+.dot{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;flex:none;position:relative}
+.dot::before{content:'';position:absolute;inset:0;border-radius:50%;background:rgba(198,255,26,.25)}
+.dot::after{content:'';width:9px;height:9px;border-radius:50%;background:var(--lime);position:relative}
+.dot.breath::before{animation:breath calc(2.4s * var(--slow)) ease-in-out infinite alternate}
+@keyframes breath{from{transform:scale(.85);opacity:.6}to{transform:scale(1.1);opacity:1}}
+.dot.pulse{animation:pulse calc(.7s * var(--slow)) ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(1.18)}}
+.dot.check::before{animation:ping calc(1.2s * var(--slow)) ease-out infinite}
+@keyframes ping{from{transform:scale(.6);opacity:1}to{transform:scale(1.6);opacity:0}}
+.gl{margin-left:auto;color:#A9AFB8;font-weight:400;font-size:13px;display:flex;align-items:center;gap:5px}
+.ctitle{font-size:20px;font-weight:500;letter-spacing:-.02em;line-height:1.25}
+.cbody{color:#A9AFB8;font-size:14px;line-height:1.45}
+.swap{animation:swapIn calc(240ms * var(--slow)) ease-out both}
+.swap.d1{animation-delay:calc(40ms * var(--slow))}
+@keyframes swapIn{from{opacity:0;transform:translateY(4px)}}
+.cbtn{margin-top:auto}
+.bl,.bo{height:52px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px;font-weight:500}
+.bl{background:var(--lime);color:#0F1113}
+.bo{border:1px solid rgba(255,255,255,.35);color:#fff}
+.rh{display:flex;justify-content:space-between;margin:26px 0 10px;font-size:15px;color:var(--mut)}
+.rh b{color:var(--ink);font-weight:500}
+.recent{background:#fff;border-radius:12px}
+.ri{display:flex;align-items:center;gap:14px;padding:14px 16px}
+.ri+.ri{border-top:1px solid var(--line)}
+.rico{width:40px;height:40px;border-radius:8px;background:#F1F2F4;display:grid;place-items:center;font-size:20px;flex:none}
+.ri div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ri b{font-size:15px;font-weight:500}
+.ri small{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri .ra{margin-left:auto;align-items:flex-end;flex:none}
+nav{position:absolute;bottom:0;left:0;right:0;height:72px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;font-size:11px;color:var(--mut);padding-bottom:6px}
+nav>span{display:flex;flex-direction:column;align-items:center;gap:4px}
+nav>span .ms{width:56px;height:30px;border-radius:8px;display:grid;place-items:center}
+nav>span.on{color:var(--ink);font-weight:500}
+nav>span.on .ms{background:var(--lime)}
+
+/* obrazovka rozhodnutí */
+.dec{background:var(--ink);display:flex;flex-direction:column}
+.dec[data-hue=lime]{--hue:#C6FF1A;--onhue:#0F1113;--hue-a:rgba(198,255,26,.35);--rc:#4D7A00}
+.dec[data-hue=red]{--hue:#C8241A;--onhue:#fff;--hue-a:rgba(200,36,26,.45);--rc:#C8241A}
+.herobox{position:relative;height:344px;flex:none;color:#fff;text-align:center}
+.hin{position:relative;padding:38px 20px 0;display:flex;flex-direction:column;align-items:center}
+.xbtn{align-self:flex-start;color:#fff;height:34px;font-size:24px}
+.emb{width:108px;height:108px;border-radius:50%;border:1px solid var(--hue-a);display:grid;place-items:center;will-change:transform}
+.embi{width:88px;height:88px;border-radius:50%;background:var(--hue);display:grid;place-items:center;color:var(--onhue)}
+.embi .ms{font-size:40px}
+.dec h4{font-size:30px;font-weight:500;letter-spacing:-.03em;margin-top:18px;line-height:1.1}
+.sub{color:#A9AFB8;font-size:15px;margin-top:8px}
+.chip{margin-top:12px;background:rgba(255,255,255,.1);border-radius:8px;padding:7px 13px;font-size:14px;font-weight:500;display:inline-flex;gap:8px;align-items:center}
+.sheet{flex:1;background:var(--bg);border-radius:12px 12px 0 0;padding:16px 20px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.st{color:var(--mut);font-size:14px;font-weight:500}
+.reasons{background:#fff;border-radius:12px;padding:0 16px}
+.reasons>div{display:flex;gap:12px;padding:11px 0;font-size:14px;line-height:1.4}
+.reasons>div+div{border-top:1px solid var(--line)}
+.reasons .ms{color:var(--rc);font-size:20px;flex:none}
+.says{display:flex;gap:12px;font-size:14px;line-height:1.45}
+.says b{font-weight:500}
+.badge{flex:none;width:36px;height:36px;border-radius:8px;background:var(--lime);display:grid;place-items:center;color:#0F1113}
+.acts{display:flex;gap:10px}
+.btn{flex:1;height:48px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:500}
+.btn .ms{font-size:20px}
+.pri{background:var(--ink);color:#fff}
+.sec{background:#fff;border:1px solid #D5D9DE}
+.lis{display:flex;gap:10px;align-items:center;color:var(--mut);font-size:13px}
+.lis .wave{color:var(--ink)}
+.wave{display:inline-flex;gap:2.5px;align-items:center;height:18px}
+.wave i{width:2.5px;border-radius:2px;background:currentColor;height:calc(var(--h) * 100%)}
+.wave.live i{animation:wv calc(1.2s * var(--slow)) ease-in-out infinite alternate;animation-delay:calc(var(--d) * -1s)}
+@keyframes wv{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
+
+/* projektor */
+.projwrap{max-width:1000px;margin:0 auto}
+.pbtns{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.pbtns .plabel{margin-left:auto;color:var(--mut);font-size:14px}
+.proj{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0F1113;color:#fff;container-type:inline-size;box-shadow:0 30px 60px -24px rgba(15,17,19,.4)}
+.pbar{position:absolute;left:0;right:0;top:0;height:7%;display:none;align-items:center;gap:1.2cqw;padding:0 3.5cqw;font-size:2.5cqw;font-weight:500;letter-spacing:.03em;z-index:2}
+.pbar .ms{font-size:2.8cqw}
+.pbar.ok{display:flex;background:var(--lime);color:#0F1113}
+.pbar.stop{display:flex;background:var(--red);color:#fff}
+.ptop{position:absolute;left:3.5cqw;top:3.5cqw;transition:top calc(150ms * var(--slow))}
+.proj.hasbar .ptop{top:9.5cqw}
+.plogo{display:flex;align-items:center;gap:1.2cqw;font-size:5cqw;font-weight:500;letter-spacing:-.05em;line-height:1}
+.plogo svg{width:3.9cqw;height:3.9cqw}
+.pgl{font-size:1.55cqw;color:#A9AFB8;margin-top:1.4cqw;display:flex;gap:.8cqw;align-items:center}
+.pgl::before{content:'';width:.8cqw;height:.8cqw;border-radius:50%;background:var(--lime)}
+.pcap{position:absolute;left:34%;right:4cqw;bottom:6cqw;font-size:2.9cqw;line-height:1.25}
+.pcap b{font-weight:500}
+.pcap.idle{color:#A9AFB8;font-size:4cqw}
+
+/* slovník */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.tile{background:#fff;border-radius:12px;overflow:hidden}
+.tile .cv{position:relative;height:170px;background:#0F1113}
+.tile .tx{padding:14px 16px 16px}
+.tile b{display:block;font-size:15px;font-weight:500}
+.tile b code{margin-left:6px;vertical-align:1px}
+.tile p{font-size:13px;color:var(--mut);line-height:1.45;margin-top:6px}
+.tile.new .tx b::after{content:'nové';margin-left:8px;font-size:11px;font-weight:500;background:var(--lime);color:#0F1113;padding:2px 6px;border-radius:5px;vertical-align:1px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:8px}
+.rules div{background:#fff;border-radius:12px;padding:16px 18px;font-size:14px;line-height:1.5;color:var(--mut)}
+.rules b{display:block;color:var(--ink);font-weight:500;font-size:15px;margin-bottom:4px}
+footer{margin-top:48px;color:var(--mut);font-size:13px;line-height:1.5}
+
+.reduce *{animation:none !important;transition:none !important}
+.paused *{animation-play-state:paused !important}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<clipPath id="cA"><path d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0Z"/></clipPath>
+<symbol id="sym" viewBox="0 0 40 40"><g clip-path="url(#cA)"><path fill-rule="evenodd" fill="#0F1113" d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0ZM27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0ZM21.95 0A18.05 18.05 0 1 0 58.05 0A18.05 18.05 0 1 0 21.95 0ZM20.05 0A19.95 19.95 0 1 0 59.95 0A19.95 19.95 0 1 0 20.05 0ZM15.45 0A24.55 24.55 0 1 0 64.55 0A24.55 24.55 0 1 0 15.45 0ZM13.55 0A26.45 26.45 0 1 0 66.45 0A26.45 26.45 0 1 0 13.55 0ZM8.95 0A31.05 31.05 0 1 0 71.05 0A31.05 31.05 0 1 0 8.95 0ZM7.05 0A32.95 32.95 0 1 0 72.95 0A32.95 32.95 0 1 0 7.05 0Z"/><path fill="#C6FF1A" d="M27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0Z"/></g></symbol>
+<symbol id="symInv" viewBox="0 0 40 40"><g clip-path="url(#cA)"><path fill-rule="evenodd" fill="#C6FF1A" d="M7 0H33A7 7 0 0 1 40 7V33A7 7 0 0 1 33 40H7A7 7 0 0 1 0 33V7A7 7 0 0 1 7 0ZM27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0ZM21.95 0A18.05 18.05 0 1 0 58.05 0A18.05 18.05 0 1 0 21.95 0ZM20.05 0A19.95 19.95 0 1 0 59.95 0A19.95 19.95 0 1 0 20.05 0ZM15.45 0A24.55 24.55 0 1 0 64.55 0A24.55 24.55 0 1 0 15.45 0ZM13.55 0A26.45 26.45 0 1 0 66.45 0A26.45 26.45 0 1 0 13.55 0ZM8.95 0A31.05 31.05 0 1 0 71.05 0A31.05 31.05 0 1 0 8.95 0ZM7.05 0A32.95 32.95 0 1 0 72.95 0A32.95 32.95 0 1 0 7.05 0Z"/><path fill="#0F1113" d="M27.5 0A12.5 12.5 0 1 0 52.5 0A12.5 12.5 0 1 0 27.5 0Z"/></g></symbol>
+</defs></svg>
+
+<div class="wrap">
+<header>
+  <div>
+    <h1><svg width="40" height="40" viewBox="0 0 40 40"><use href="#sym"/></svg>Kruhy jako duhovka</h1>
+    <p><b>Klid dýchá, práce plyne.</b> Připravená Iris jen pomalu dýchá. Když se dívá, zornice zaostří.
+      Když kontroluje příjemce, posílá signál. Když je platba v pořádku, clona se otevře. Když vidí podvod, clona se zavře.</p>
+  </div>
+  <div class="controls">
+    <button id="bOld" aria-pressed="false"><span class="ms">compare</span>Předchozí verze</button>
+    <button id="bPause" aria-pressed="false"><span class="ms">pause</span>Pauza</button>
+    <button id="bSlow" aria-pressed="false"><span class="ms">slow_motion_video</span>Zpomalit 3×</button>
+    <button id="bReduce" aria-pressed="false"><span class="ms">motion_photos_off</span>Odstranit animace</button>
+  </div>
+</header>
+<div class="oldnote">Zobrazena předchozí verze: Připravená stojí, Dívám se i Kontroluji mají stejný slabý pohyb.</div>
+
+<h2>Karta Iris – tři stavy</h2>
+<p class="lead">Co Marie vidí na Domů, než se objeví otázka. Každý stav má vlastní pohyb, aby šlo poznat, co Iris
+  zrovna dělá, i bez čtení. Pořád je tu jen jeden zdroj kruhů a nízký kontrast.</p>
+<div class="trio" id="trio"></div>
+
+<h2>Telefon</h2>
+<p class="lead">Smyčka scén z dema. Klikem na krok vpravo se skočí přímo na něj.</p>
+<div class="stage">
+  <div class="player"><div class="host" id="phA"></div><div class="side"><h3>Scéna A · O2</h3><p>Známý příjemce → zaplaceno</p><ol class="steps"></ol></div></div>
+  <div class="player"><div class="host" id="phB"></div><div class="side"><h3>Scéna B · Parkování</h3><p>Nahlášený účet → zastaveno</p><ol class="steps"></ol></div></div>
+</div>
+
+<h2>Projektor</h2>
+<p class="lead">Stejný pohyb z rohu plátna. Tohle uvidí porota zezadu.</p>
+<div class="projwrap">
+  <div class="pbtns">
+    <button class="pbtn" id="pA" aria-pressed="true">Scéna A · O2</button>
+    <button class="pbtn" id="pB" aria-pressed="false">Scéna B · Parkování</button>
+    <span class="plabel" id="pLabel"></span>
+  </div>
+  <div class="proj" id="proj">
+    <canvas></canvas>
+    <div class="pbar" id="pBar"></div>
+    <div class="ptop"><div class="plogo"><svg viewBox="0 0 40 40"><use href="#symInv"/></svg>iris</div><div class="pgl">Brýle připojené · Ray-Ban Meta</div></div>
+    <div class="pcap" id="pCap"></div>
+  </div>
+</div>
+
+<h2>Slovník pohybu</h2>
+<p class="lead">Osm pohybů, každý jen pro jeden význam.</p>
+<div class="grid" id="grid"></div>
+
+<h2>Pravidla</h2>
+<div class="rules">
+  <div><b>Klid dýchá, práce plyne</b>Připravená jen pomalu dýchá. Plynutí a signály znamenají, že Iris pracuje. Pohyb tak nese informaci i bez čtení.</div>
+  <div><b>Jeden zdroj, jedna barva</b>Na obrazovce nejvýš jeden zdroj kruhů. Zvýraznění jen v barvě stavu a slabě. Nikdy pod textem na bílé ani přes částky.</div>
+  <div><b>Odstranit animace</b>Při systémovém „Odstranit animace“ je vše hned v koncovém stavu. Stav nese vždy slovo a ikona, kruhy jsou dekorace a TalkBack je nečte.</div>
+</div>
+
+<footer>Náhled v prohlížeči (canvas). V aplikaci bude stejná matematika v Compose <code>drawBehind</code>
+  (poloměr = (k + fáze) · krok · rozestup, zvýrazněné kruhy jako podíl vzdálenosti). Texty a částky jsou z demo scénářů.</footer>
+</div>
+
+<script>
+const LIME=[198,255,26], RED=[200,36,26], WHITE=[255,255,255], TAU=Math.PI*2;
+const rgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const frac=x=>x-Math.floor(x);
+const easeOut=x=>1-Math.pow(1-x,3);
+const easeInOut=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const clamp01=x=>Math.max(0,Math.min(1,x));
+let T=0, DT=0, last=performance.now(), PAUSED=false, SLOW=1, REDUCE=false, OLD=false;
+
+const BASE=()=>({phase:0,spread:1,glow:1,glowR:1,ripple:-1,sym:1,lineK:1,hl:[]});
+function P(m,t){
+  const p=BASE(); if(REDUCE) return p;
+  if(OLD){ if(m==='IDLE') m='STILL'; if(m==='LOOK'||m==='CHECK') m='LOOK0'; }
+  switch(m){
+    case 'STILL': return p;
+    case 'IDLE': { // záře pomalu dýchá, kruhy stojí
+      const b=.5-.5*Math.cos(TAU*t/4.8); p.glow=.72+.28*b; p.glowR=.88+.12*b; return p; }
+    case 'LOOK': { // kruhy plynou dovnitř a zjasní, zaostřovací kruh se stahuje
+      const inn=easeOut(clamp01(t/.4)), u=frac(t/1.4);
+      p.phase=1-u; p.lineK=1+.7*inn; p.glowR=1-.32*inn; p.glow=1+.15*Math.sin(TAU*u)*inn;
+      p.hl=[[.8-.66*easeInOut(u), .34*Math.sin(Math.PI*u)*inn]]; return p; }
+    case 'CHECK': { // kruhy stojí, od zdroje odcházejí dva slabé signály
+      p.lineK=1.4; p.glowR=.85; p.glow=1+.1*Math.sin(TAU*t/1.2);
+      p.hl=[0,.5].map(o=>{const u=frac(t/1.2+o); return [.06+.8*easeOut(u), .28*(1-u)*clamp01(u/.08)];}); return p; }
+    case 'LOOK0': p.phase=1-frac(t/1.6); p.glow=.8+.2*Math.sin(TAU*t/1.6); p.glowR=1-.3*easeOut(clamp01(t/.5)); return p;
+    case 'LISTEN': p.phase=frac(t/2.4); p.glow=1+.15*Math.sin(TAU*t/2.4); return p;
+    case 'WORK': p.phase=frac(t/3); return p;
+    case 'OPEN': {const e=easeOut(clamp01(t/.7)); p.spread=.55+.45*e; p.glow=e; p.sym=.85+.15*e; return p;}
+    case 'CLOSE': {const d=Math.exp(-8*t)*Math.cos(13.9*t); p.spread=1+.6*d; p.glow=clamp01(t/.15); p.sym=1-.3*d; return p;}
+    case 'DONE': {const q=P('OPEN',t), r=(t-.15)/.9; q.ripple=(r>=0&&r<=1)?r:-1; return q;}
+    case 'ASK': return t<.8?P('OPEN',t):P('LISTEN',t-.8);
+    case 'WARN': return t<.6?P('CLOSE',t):P('LISTEN',t-.6);
+  }
+  return p;
+}
+/* Plynulé přechody mezi stavy: kruhy zůstanou na místě, jas a záře se dolévají (~110 ms). */
+class Smooth{
+  constructor(){this.off=0;this.lastPhase=0;this.lineK=1;this.glowR=1;this.prev=null;}
+  apply(key,p){
+    if(key!==this.prev){this.off=this.lastPhase-p.phase;this.prev=key;}
+    p.phase=frac(p.phase+this.off); this.lastPhase=p.phase;
+    const k=REDUCE?1:1-Math.exp(-DT*9);
+    this.lineK+=(p.lineK-this.lineK)*k; this.glowR+=(p.glowR-this.glowR)*k;
+    p.lineK=this.lineK; p.glowR=this.glowR; return p;
+  }
+}
+
+function fit(cv){
+  const dpr=window.devicePixelRatio||1, w=cv.clientWidth, h=cv.clientHeight;
+  const W=Math.round(w*dpr), H=Math.round(h*dpr);
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+  const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  return [ctx,w,h];
+}
+function drawRings(cv,o,p){
+  const [ctx,W,H]=fit(cv); ctx.clearRect(0,0,W,H); if(!W||!H) return;
+  const [cx,cy]=o.center;
+  const far=Math.max(Math.hypot(cx,cy),Math.hypot(W-cx,cy),Math.hypot(cx,H-cy),Math.hypot(W-cx,H-cy));
+  if(o.glow){
+    if(o.stops){
+      const R=far*p.glowR, g=ctx.createRadialGradient(cx,cy,0,cx,cy,R);
+      g.addColorStop(0,rgba(o.glow,Math.min(1,o.stops[0]*p.glow)));
+      g.addColorStop(.22,rgba(o.glow,Math.min(1,o.stops[1]*p.glow)));
+      g.addColorStop(.42,rgba(o.glow,0)); g.addColorStop(1,rgba(o.glow,0));
+      ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    } else {
+      const R=(o.glowRadius||far*.58)*p.glowR, g=ctx.createRadialGradient(cx,cy,0,cx,cy,R);
+      g.addColorStop(0,rgba(o.glow,Math.min(1,o.glowA*p.glow))); g.addColorStop(1,rgba(o.glow,0));
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,R,0,TAU); ctx.fill();
+    }
+  }
+  const s=o.step*p.spread, la=o.lineA*p.lineK; ctx.lineWidth=1;
+  for(let k=0;k<600;k++){
+    const r=(k+p.phase)*s; if(r>far) break; if(r<.5) continue;
+    ctx.strokeStyle=rgba(WHITE,la*Math.min(1,r/o.step));
+    ctx.beginPath(); ctx.arc(cx,cy,r,0,TAU); ctx.stroke();
+  }
+  if(o.glow) for(const [f,a] of p.hl){
+    if(a<.004) continue;
+    ctx.lineWidth=1.5; ctx.strokeStyle=rgba(o.glow,a);
+    ctx.beginPath(); ctx.arc(cx,cy,f*far,0,TAU); ctx.stroke();
+  }
+  if(p.ripple>=0&&o.glow){
+    const r0=o.rippleFrom||0, r=r0+p.ripple*(far-r0);
+    ctx.lineWidth=2; ctx.strokeStyle=rgba(o.glow,.65*(1-p.ripple));
+    ctx.beginPath(); ctx.arc(cx,cy,r,0,TAU); ctx.stroke();
+  }
+  if(o.emb){ ctx.fillStyle=rgba(o.glow,1); ctx.beginPath(); ctx.arc(cx,cy,o.emb*p.sym,0,TAU); ctx.fill(); }
+}
+const CARD=(W,H)=>({center:[W*1.08,-H*.14],step:13,lineA:.055,glow:LIME,glowA:.42});
+const DOT={IDLE:'breath',LOOK:'pulse',CHECK:'check'};
+function swap(...els){ els.forEach((el,i)=>{el.classList.remove('swap','d1'); void el.offsetWidth; el.classList.add('swap'); if(i) el.classList.add('d1');}); }
+
+const BARS=[.35,.75,1,.6,.9,.45,.25].map((h,i)=>`<i style="--h:${h};--d:${(i*.17).toFixed(2)}"></i>`).join('');
+const SB=dark=>`<div class="sb${dark?' dark':''}"><span>9:41</span><span class="ms">signal_cellular_alt wifi battery_full</span></div>`;
+const cardHTML=()=>`<div class="card"><canvas></canvas><div class="cin">
+    <div class="crow"><span class="dot"></span><span class="status"></span><span class="gl"><span class="ms" style="font-size:17px">eyeglasses</span>Ray-Ban Meta</span></div>
+    <div class="ctitle"></div><div class="cbody"></div><div class="cbtn"></div></div></div>`;
+function fillCard(root,s,animate){
+  const q=x=>root.querySelector(x), st=q('.status'), ti=q('.ctitle'), bo=q('.cbody');
+  const changed=st.textContent!==s.status||ti.textContent!==s.title;
+  st.textContent=s.status; ti.textContent=s.title; bo.textContent=s.body||'';
+  q('.cbtn').innerHTML=s.stop?'<div class="bo">Zastavit</div>':'<div class="bl"><span class="ms">photo_camera</span>Podívat se</div>';
+  q('.dot').className='dot '+(OLD&&s.m!=='LOOK'?(s.m==='CHECK'?'pulse':''):(DOT[s.m]||''));
+  if(animate&&changed) swap(ti,bo);
+}
+function phoneHTML(){return `
+<div class="phone"><div class="screen">
+ <div class="view home">${SB(false)}
+  <div class="top"><span class="logo"><svg width="28" height="28" viewBox="0 0 40 40"><use href="#sym"/></svg>iris</span><span class="av">M</span></div>
+  <h1>Dobrý den, Marie</h1><p class="mut">Iris hlídá vaše platby.</p>
+  ${cardHTML()}
+  <div class="rh"><span>Poslední aktivita</span><b>Vše</b></div>
+  <div class="recent">
+    <div class="ri"><span class="rico ms">bolt</span><div><b>Energie Praha</b><small>20. 10. · ověřeno podle historie</small></div><div class="ra"><b>−1 210 Kč</b><small>Zaplaceno</small></div></div>
+    <div class="ri"><span class="rico ms">smartphone</span><div><b>O2</b><small>15. 10. · ověřeno podle historie</small></div><div class="ra"><b>−1 249 Kč</b><small>Zaplaceno</small></div></div>
+  </div>
+  <nav><span class="on"><span class="ms">home</span>Domů</span><span><span class="ms">history</span>Aktivita</span><span><span class="ms">settings</span>Nastavení</span></nav>
+ </div>
+ <div class="view dec" data-hue="lime">
+  <div class="herobox"><canvas></canvas>${SB(true)}<div class="hin"><span class="ms xbtn">close</span>
+    <div class="emb"><div class="embi"><span class="ms ic"></span></div></div><h4></h4><p class="sub"></p><div class="chip"></div></div></div>
+  <div class="sheet"><div class="st"></div><div class="reasons"></div>
+    <div class="says"><div class="badge"><span class="wave">${BARS}</span></div><p><b>Iris:</b> <span class="said"></span></p></div>
+    <div class="acts"></div><div class="lis"><span class="wave live">${BARS}</span><span class="lt"></span></div></div>
+ </div>
+</div></div>`;}
+
+class PhonePlayer{
+  constructor(host,steps){
+    host.innerHTML=phoneHTML(); this.steps=steps; this.sm=new Smooth();
+    const q=s=>host.querySelector(s);
+    Object.assign(this,{home:q('.home'),dec:q('.dec'),card:q('.card'),cardCv:q('.card canvas'),heroCv:q('.herobox canvas'),hin:q('.hin'),emb:q('.emb'),
+      ic:q('.ic'),h4:q('.dec h4'),sub:q('.sub'),chip:q('.chip'),st:q('.st'),reasons:q('.reasons'),said:q('.said'),acts:q('.acts'),lis:q('.lis'),lt:q('.lt')});
+    this.list=host.parentElement.querySelector('.steps');
+    this.list.innerHTML=steps.map((s,i)=>`<li data-i="${i}"><b>${s.label}</b><span>${s.desc}</span></li>`).join('');
+    this.list.addEventListener('click',e=>{const li=e.target.closest('li'); if(li) this.go(+li.dataset.i);});
+    this.go(0);
+  }
+  go(i){
+    const prev=this.steps[this.i]; this.i=i; this.t0=T; const s=this.steps[i];
+    this.home.classList.toggle('on',s.view==='home'); this.dec.classList.toggle('on',s.view==='hero');
+    if(s.view==='home'){
+      fillCard(this.card,s,prev&&prev.view==='home');
+    } else {
+      this.dec.dataset.hue=s.hue; this.ic.textContent=s.icon; this.h4.textContent=s.title; this.sub.textContent=s.sub||'';
+      this.chip.style.display=s.chip?'inline-flex':'none'; this.chip.innerHTML=s.chip||'';
+      this.st.textContent=s.sheet||''; this.st.style.display=s.sheet?'block':'none';
+      this.reasons.style.display=s.reasons?'block':'none';
+      this.reasons.innerHTML=(s.reasons||[]).map(([ic,tx])=>`<div><span class="ms">${ic}</span><span>${tx}</span></div>`).join('');
+      this.said.textContent=s.says||'';
+      this.acts.innerHTML=(s.acts||[]).map(([c,ic,tx])=>`<div class="btn ${c}">${ic?`<span class="ms">${ic}</span>`:''}${tx}</div>`).join('');
+      this.lis.style.display=s.listen?'flex':'none'; this.lt.textContent=s.listen||'';
+    }
+    [...this.list.children].forEach((li,j)=>li.classList.toggle('on',j===i));
+  }
+  tick(){
+    let s=this.steps[this.i];
+    if(T-this.t0>=s.dur){this.go((this.i+1)%this.steps.length); s=this.steps[this.i];}
+    const p=this.sm.apply(this.i,P(s.m,T-this.t0));
+    if(s.view==='home'){
+      drawRings(this.cardCv,CARD(this.cardCv.clientWidth,this.cardCv.clientHeight),p);
+    } else {
+      this.emb.style.transform=`scale(${p.sym.toFixed(4)})`;
+      const cx=this.hin.offsetLeft+this.emb.offsetLeft+this.emb.offsetWidth/2;
+      const cy=this.hin.offsetTop+this.emb.offsetTop+this.emb.offsetHeight/2;
+      drawRings(this.heroCv,{center:[cx,cy],step:18,lineA:.065,glow:s.hue==='red'?RED:LIME,glowA:.42,glowRadius:170,rippleFrom:54},p);
+    }
+  }
+}
+
+const READY={view:'home',m:'IDLE',dur:3,status:'Připravená',title:'Ťukněte na brýle a podívejte se na platbu.',
+  body:'Podívejte se na QR kód, fakturu nebo dopis, nebo se rovnou na něco zeptejte.',label:'Připravená',desc:'IDLE – záře pomalu dýchá, kruhy stojí.'};
+const LOOKING={view:'home',m:'LOOK',dur:2.8,status:'Dívám se',title:'Moment, dívám se.',body:'Podívejte se na QR kód nebo fakturu.',stop:true,
+  label:'Dívám se',desc:'LOOK – kruhy plynou dovnitř, zaostřovací kruh se stahuje.'};
+const checking=(body)=>({view:'home',m:'CHECK',dur:2.4,status:'Pracuji',title:'Kontroluji příjemce',body,stop:true,
+  label:'Kontroluji příjemce',desc:'CHECK – kruhy stojí, od rohu odcházejí signály.'});
+const O2_WHY=[['event_repeat','Tomuto účtu platíte každý měsíc.'],['history','12 plateb za poslední rok, vždy 1 249 Kč. Naposledy 15. 10.']];
+const SCENE_A=[READY,LOOKING,checking('O2 · 1 249 Kč'),
+  {view:'hero',hue:'lime',m:'ASK',dur:4.8,icon:'verified_user',title:'Zaplatit 1 249 Kč?',sub:'O2 · účet … 7890',sheet:'Co Iris ví',reasons:O2_WHY,
+   says:'Platba tisíc dvě stě čtyřicet devět korun pro O2. Tomuto účtu platíte každý měsíc. Zaplatit?',acts:[['pri','','Ano, zaplatit'],['sec','','Ne']],
+   listen:'Poslouchám. Stačí říct „ano“ nebo „ne“.',label:'Zaplatit?',desc:'OPEN → LISTEN – clona se otevře, pak Iris poslouchá.'},
+  {view:'hero',hue:'lime',m:'WORK',dur:2.2,icon:'fingerprint',title:'Přiložte prst',sub:'O2 · 1 249 Kč',sheet:'Co Iris ví',reasons:O2_WHY,
+   says:'Přiložte prst.',label:'Otisk',desc:'WORK – pomalé plynutí ven.'},
+  {view:'hero',hue:'lime',m:'DONE',dur:3.6,icon:'check',title:'Zaplaceno',sub:'O2 · 1 249 Kč · účet … 7890',
+   says:'Zaplaceno.',acts:[['pri','','Hotovo']],label:'Zaplaceno',desc:'OPEN + jedna limetková vlna od znaku.'}];
+const SCENE_B=[READY,LOOKING,checking('Parkování Praha · 80 Kč'),
+  {view:'hero',hue:'red',m:'WARN',dur:6.5,icon:'front_hand',title:'Platbu jsem zastavila',sub:'Parkování Praha · 80 Kč · účet … 2233',
+   chip:'<span class="ms" style="font-size:18px">block</span>Nic se nezaplatilo',sheet:'Proč',
+   reasons:[['error','Jiní klienti tento účet nahlásili jako podvodný.'],['history','Tomuto účtu jste nikdy neplatila.'],['qr_code','Jméno „Parkování Praha“ je jen z QR kódu, banka ho neověřuje.']],
+   says:'Pozor. Tomuto účtu jste nikdy neplatila a jiní klienti ho nahlásili jako podvodný. Doporučuji neplatit. Chcete zavolat Lence?',
+   acts:[['pri','call','Zavolat Lence']],listen:'Poslouchám.',label:'Platbu jsem zastavila',desc:'CLOSE → LISTEN – clona cvakne, znak ruky naskočí.'}];
+
+/* trojice karet */
+class CardPlayer{
+  constructor(host,s){
+    this.s=s; this.sm=new Smooth();
+    host.innerHTML=`<div class="panel">${cardHTML()}<div class="cap"><b>${s.label}</b><code>${s.m}</code><p>${s.desc2}</p></div></div>`;
+    this.card=host.querySelector('.card'); this.cv=host.querySelector('canvas'); fillCard(this.card,s,false);
+  }
+  refresh(){ fillCard(this.card,this.s,false); }
+  tick(){ drawRings(this.cv,CARD(this.cv.clientWidth,this.cv.clientHeight),this.sm.apply(0,P(this.s.m,T))); }
+}
+const trioEl=document.getElementById('trio');
+const trio=[
+  {...READY,desc2:'Záře pomalu dýchá (4,8 s), kruhy stojí. Tečka u stavu dýchá s ní. Iris je vzhůru, ale nic nedělá.'},
+  {...LOOKING,desc2:'Kruhy plynou dovnitř a zjasní se. Jeden limetkový kruh se stahuje k rohu (1,4 s): zornice zaostřuje.'},
+  {...checking('O2 · 1 249 Kč'),desc2:'Kruhy stojí. Od rohu odcházejí dva slabé signály (1,2 s): Iris se ptá banky. Tečka pulzuje stejně.'},
+].map(s=>{const d=document.createElement('div');trioEl.appendChild(d);return new CardPlayer(d,s);});
+
+/* projektor */
+const PROJ={
+  A:[{m:'IDLE',dur:3,cap:'Ťukněte na brýle…',idle:true,label:'Připravená'},
+     {m:'LOOK',dur:2.8,cap:'<b>Iris:</b> Moment, dívám se.',label:'LOOK – dívám se'},
+     {m:'CHECK',dur:2.4,cap:'Kontroluji příjemce…',idle:true,label:'CHECK – kontroluji příjemce'},
+     {m:'ASK',dur:4.6,cap:'<b>Iris:</b> Platba tisíc dvě stě čtyřicet devět korun pro O2. Tomuto účtu platíte každý měsíc. Zaplatit?',label:'OPEN → LISTEN'},
+     {m:'WORK',dur:1.8,cap:'<b>Iris:</b> Přiložte prst.',label:'WORK – otisk'},
+     {m:'DONE',dur:3.6,bar:'ok',cap:'<b>Iris:</b> Zaplaceno.',label:'Zaplaceno + vlna'}],
+  B:[{m:'IDLE',dur:3,cap:'Ťukněte na brýle…',idle:true,label:'Připravená'},
+     {m:'LOOK',dur:2.8,cap:'<b>Iris:</b> Moment, dívám se.',label:'LOOK – dívám se'},
+     {m:'CHECK',dur:2.4,cap:'Kontroluji příjemce…',idle:true,label:'CHECK – kontroluji příjemce'},
+     {m:'WARN',dur:6.5,hue:'red',bar:'stop',cap:'<b>Iris:</b> Pozor. Tomuto účtu jste nikdy neplatila a jiní klienti ho nahlásili jako podvodný. Doporučuji neplatit.',label:'CLOSE → LISTEN'}]};
+const proj={el:document.getElementById('proj'),cv:document.querySelector('#proj canvas'),bar:document.getElementById('pBar'),cap:document.getElementById('pCap'),lab:document.getElementById('pLabel'),scene:'A',i:0,t0:0,sm:new Smooth(),
+  go(i){this.i=i;this.t0=T;const s=PROJ[this.scene][i];
+    this.bar.className='pbar'+(s.bar?' '+s.bar:'');
+    this.bar.innerHTML=s.bar==='ok'?'<span class="ms">check</span>ZAPLACENO':s.bar==='stop'?'<span class="ms">front_hand</span>PLATBA ZASTAVENA':'';
+    this.el.classList.toggle('hasbar',!!s.bar);
+    this.cap.className='pcap swap'+(s.idle?' idle':''); this.cap.innerHTML=s.cap; swap(this.cap);
+    this.lab.textContent=`${this.i+1}/${PROJ[this.scene].length} · ${s.label}`;},
+  play(sc){this.scene=sc;document.getElementById('pA').setAttribute('aria-pressed',sc==='A');document.getElementById('pB').setAttribute('aria-pressed',sc==='B');this.go(0);},
+  tick(){const steps=PROJ[this.scene];let s=steps[this.i];if(T-this.t0>=s.dur){this.go((this.i+1)%steps.length);s=steps[this.i];}
+    const p=this.sm.apply(this.scene+this.i,P(s.m,T-this.t0)),W=this.cv.clientWidth,red=s.hue==='red';
+    drawRings(this.cv,{center:[W,0],step:W/55,lineA:.05,glow:red?RED:LIME,stops:red?[.45,.12]:[.32,.08]},p);}};
+document.getElementById('pA').onclick=()=>proj.play('A');
+document.getElementById('pB').onclick=()=>proj.play('B');
+
+/* slovník */
+const VOCAB=[
+  ['IDLE','Připravená','IDLE','Záře pomalu dýchá (4,8 s), kruhy stojí. Iris je vzhůru, ale nic nedělá.',LIME,0,1],
+  ['LOOK','Dívám se','LOOK','Kruhy plynou dovnitř a zjasní se, zaostřovací kruh se stahuje. Zornice zaostřuje.',LIME,0,1],
+  ['CHECK','Kontroluji příjemce','CHECK','Kruhy stojí, od zdroje odcházejí dva slabé signály. Iris se ptá banky.',LIME,0,1],
+  ['LISTEN','Poslouchám','LISTEN','Kruhy pomalu plynou ven a dýchají. Iris čeká na „ano“ nebo „ne“.',LIME,0,0],
+  ['WORK','Pracuji','WORK','Pomalé plynutí ven při otisku a odesílání platby.',LIME,0,0],
+  ['OPEN','V pořádku','OPEN','Clona se otevře: kruhy se rozestoupí, záře se rozsvítí. 700 ms.',LIME,2.6,0],
+  ['CLOSE','Zastavila jsem','CLOSE','Clona se zavře: kruhy pružně cvaknou k sobě, znak naskočí. ~350 ms.',RED,2.6,0],
+  ['DONE','Zaplaceno','OPEN + vlna','Clona otevřená a jedna limetková vlna od znaku ven. Jen jednou.',LIME,2.6,0]];
+const grid=document.getElementById('grid');
+const tiles=VOCAB.map(([m,name,code,desc,hue,loop,isNew])=>{
+  const d=document.createElement('div');d.className='tile'+(isNew?' new':'');
+  d.innerHTML=`<div class="cv"><canvas></canvas></div><div class="tx"><b>${name}<code>${code}</code></b><p>${desc}</p></div>`;
+  grid.appendChild(d);const cv=d.querySelector('canvas');
+  return {tick(){const t=loop?T%loop:T;const W=cv.clientWidth,H=cv.clientHeight;
+    drawRings(cv,{center:[W/2,H/2],step:14,lineA:.08,glow:hue,glowA:.42,glowRadius:95,rippleFrom:20,emb:20},P(m,t));}};
+});
+
+const phones=[new PhonePlayer(document.getElementById('phA'),SCENE_A),new PhonePlayer(document.getElementById('phB'),SCENE_B)];
+proj.play('A');
+
+/* ovládání */
+const root=document.documentElement;
+document.getElementById('bOld').onclick=e=>{OLD=!OLD;e.currentTarget.setAttribute('aria-pressed',OLD);document.body.classList.toggle('old',OLD);
+  trio.forEach(c=>c.refresh()); phones.forEach(p=>{const s=p.steps[p.i]; if(s.view==='home') fillCard(p.card,s,false);});};
+document.getElementById('bPause').onclick=e=>{PAUSED=!PAUSED;const b=e.currentTarget;b.setAttribute('aria-pressed',PAUSED);b.innerHTML=PAUSED?'<span class="ms">play_arrow</span>Přehrát':'<span class="ms">pause</span>Pauza';root.classList.toggle('paused',PAUSED);};
+document.getElementById('bSlow').onclick=e=>{SLOW=SLOW===1?3:1;e.currentTarget.setAttribute('aria-pressed',SLOW===3);root.style.setProperty('--slow',SLOW);};
+document.getElementById('bReduce').onclick=e=>{REDUCE=!REDUCE;e.currentTarget.setAttribute('aria-pressed',REDUCE);root.classList.toggle('reduce',REDUCE);};
+
+function frame(now){
+  const dt=Math.min(.1,(now-last)/1000); last=now;
+  DT=PAUSED?0:dt/SLOW; T+=DT;
+  trio.forEach(c=>c.tick()); phones.forEach(p=>p.tick()); proj.tick(); tiles.forEach(t=>t.tick());
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
