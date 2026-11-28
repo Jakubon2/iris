@@ -4,6 +4,8 @@ Záznam toho, co se dělalo, zatímco byl tým pryč. Nejnovější nahoře.
 
 ## Pá 27. 11. – noc
 
+- **APK v41** (`iris-v41.apk`, sha256 začíná `907919dcca4772e3`, commit `6b96766`) – kamera telefonu čeká na QR kód (tlačítko Vyfotit, vibrace, bez falešného Mám to), tlačítko Podívat se bez brýlí rovnou kamera Nainstalováno: Pixel 10.
+
 - **APK v40** (`iris-v40.apk`, sha256 začíná `d3e29bccea1cb299`, commit `2290b70`) – doklad DEMO-, tlačítka varování nahoře, po zamítnutém otisku Zrušeno
 
 - **APK v39** (`iris-v39.apk`, sha256 začíná `a9a50cbf0d4c186c`, commit `a4e7198`) – brýle: když neodpovídají (SERVICE_NOT_FOUND), nabídne restart a Aktualizovat v Meta AI
